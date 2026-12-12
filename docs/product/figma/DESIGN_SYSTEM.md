@@ -21,11 +21,13 @@ Use Mira across connected frames. Separate examples within r4 unless explicitly 
 Daily starts at level 5 with 470/500 XP. Number Sprint Classic target 12. Independent Reverse example starts at level 5 with 496/500 XP and one daily step done, best 10 → 12, 8 correct, 00:42, +8 XP → level 6 with 4/500 XP. Keep plan at 1/3.
 The coordinator adds exact values and frame links before dependent tasks start.
 
+Independent week per [Today 16:396](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=16-396) · Mon/Thu complete, Tue/Fri/Sat practice, Wed/Sun rest. Reverse record Saturday.
+
 | Scenario | Source | Values to record |
 | --- | --- | --- |
-| Daily plan | 06 | Order, modes, targets, missed and successful attempts, resume step |
-| Level change | 08 | 496 XP into a level, eight correct answers, four XP into the next level |
-| Independent record | 09 and 15 | Reverse Memory Grid best before and after, history entry, unchanged daily plan |
+| Daily plan | 06 | Level 5 starts 470. Number Sprint Classic target 12 miss 9, 6 correct 00:32 →476. Retry 12, 8 correct 00:42 →484. Resume Wide Eye Words target 6 score 7, 7 correct 00:35 →491. Don’t Tap Four letters target 8 score 8, 8 correct 00:40 →499. +29 XP. [Section 06](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=14-19) 14:20/63/105/129/172/257/213 |
+| Level change | 08 | 496 + 8 correct → L6 4/500. Reverse 18:312/406. Classic best 14 vs target 12. [Section 08](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=18-245) |
+| Independent record | 09 and 15 | Tue 8 Fri 10 Sat 12, 8 correct 00:42 +8 XP, daily unchanged 1/3. Lifetime 2,504 correct, 310 sessions, 98 active days, 46 plans, 6h12. [Section 09](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=20-287) 20:391/427. |
 
 ## Revision history
 
