@@ -23,6 +23,8 @@ The coordinator adds exact values and frame links before dependent tasks start.
 
 Independent week per [Today 16:396](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=16-396) · Mon/Thu complete, Tue/Fri/Sat practice, Wed/Sun rest. Reverse record Saturday.
 
+Mode bests for training result copies at r5 are Classic 14, Words 9 and Four letters 10. These illustrative comparisons are separate from targets 12, 6 and 8.
+
 | Scenario | Source | Values to record |
 | --- | --- | --- |
 | Daily plan | 06 | Level 5 starts 470. Number Sprint Classic target 12 miss 9, 6 correct 00:32 →476. Retry 12, 8 correct 00:42 →484. Resume Wide Eye Words target 6 score 7, 7 correct 00:35 →491. Don’t Tap Four letters target 8 score 8, 8 correct 00:40 →499. +29 XP. [Section 06](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=14-19) 14:20/63/105/129/172/257/213 |
@@ -39,3 +41,4 @@ Record each accepted revision with its changed references and downstream review 
 | r2 | [Section 02](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=8-2) | Matched specimens across modes with Cyrillic coverage. | Applies to subsequent tasks. No prior approvals affected. |
 | r3 | [Section 03](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=10-2) | Auto Layout and shared states fit 320 px. | Applies to subsequent tasks. No prior approvals affected. |
 | r4 | [Section 04](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=12-11) | All five journeys include return paths. | Applies to subsequent tasks. No prior approvals affected. |
+| r5 | Training mode comparisons | Restore omitted personal bests without changing score, XP, steps or timing. | 06, 14 and 25 corrected. 08, 12 and 13 reconciled. [Final review passed](TASKS.md#independent-review). |
