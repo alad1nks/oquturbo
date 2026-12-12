@@ -1,5 +1,9 @@
 # Daily Mind — Figma design brief
 
+To delegate this brief, start with the [orchestrator prompt](ORCHESTRATOR.md#start-or-resume).
+The [task queue](TASKS.md) links all 27 assignments and tracks their review status.
+The [design system record](DESIGN_SYSTEM.md) keeps decisions consistent across sessions.
+
 Design a multilingual brain-training app that makes short, regular practice enjoyable. Someone with a few
 minutes to spare should be able to start an exercise, understand how they did, and decide what to try next.
 
