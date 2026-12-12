@@ -8,8 +8,8 @@ The task number and title identify its Figma area. Task 27 is read-only.
 
 - Figma file and key — [Daily Mind](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T) `hbjbyUd56mWvJtANWn7P4T` · Drafts · base e84954b
 - Approved direction and design system revision — Sunprint r4
-- Current writer and task — dm12 / 12
-- Latest checkpoint and next action — 16 IN_PROGRESS · Review plan and grant in order
+- Current writer and task — dm22 / 22
+- Latest checkpoint and next action — 24 IN_PROGRESS · Review plan and grant in order
 
 ## Assignments
 
@@ -26,19 +26,19 @@ The task number and title identify its Figma area. Task 27 is read-only.
 | 09 | [Progress and history](tasks/09-progress-and-history.md) | 04 | DONE | dm09 / 1 | [Section 09](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=20-287) 20:288 matches week, 361 lifetime, 391 text and chart points, 427 Saturday, 447/470/484 empty/sparse/unavailable. 29 instances. |
 | 10 | [Profile and milestones](tasks/10-profile-and-milestones.md) | 08 | DONE | dm10 / 1 | [Section 10](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=22-347) 22:348/393 new vs established 2504 correct, 438→475 earned title, 521 locks, 591→625 cancel retains sun. 30 instances. |
 | 11 | [Preferences and reminders](tasks/11-preferences-and-reminders.md) | 04 | DONE | dm11 / 1 | [Section 11](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=23-405) 23:406/432 off and time, 460/473/486 permission, settings recovery and unavailable. 499/520/541 retain 19:30 and off action. Device untested. |
-| 12 | [Number Sprint](tasks/12-number-sprint.md) | 07, 08 | IN_PROGRESS | dm12 / 1 | Exclusive grant on Page 1 (0:1). |
-| 13 | [Wide Eye](tasks/13-wide-eye.md) | 07, 08 | IN_PROGRESS | dm13 / 1 | Planning only. Await exclusive grant. |
-| 14 | [Don’t Tap](tasks/14-dont-tap.md) | 07, 08 | IN_PROGRESS | dm14 / 1 | Planning only. Await exclusive grant. |
-| 15 | [Memory Grid](tasks/15-memory-grid.md) | 07, 08, 09 | IN_PROGRESS | dm15 / 1 | Planning only. Await exclusive grant. |
-| 16 | [Word Flow](tasks/16-word-flow.md) | 07, 08 | IN_PROGRESS | dm16 / 1 | Planning only. Await exclusive grant. |
-| 17 | [Dual Focus](tasks/17-dual-focus.md) | 07, 08 | PENDING | — | — |
-| 18 | [Rotation Match](tasks/18-rotation-match.md) | 07, 08 | PENDING | — | — |
-| 19 | [Number Trail](tasks/19-number-trail.md) | 07, 08 | PENDING | — | — |
-| 20 | [Symbol Count](tasks/20-symbol-count.md) | 07, 08 | PENDING | — | — |
-| 21 | [Rule Switch](tasks/21-rule-switch.md) | 07, 08 | PENDING | — | — |
-| 22 | [Responsive layouts](tasks/22-responsive-layouts.md) | 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 | PENDING | — | — |
-| 23 | [Themes and motion](tasks/23-themes-and-motion.md) | 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 | PENDING | — | — |
-| 24 | [Localization and accessibility](tasks/24-localization-and-accessibility.md) | 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 | PENDING | — | — |
+| 12 | [Number Sprint](tasks/12-number-sprint.md) | 07, 08 | DONE | dm12 / 1 | [Section 12](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=24-449) 24:450–489 distinct Classic and Custom plus invalid time. 542 hidden, 628 explicitly swaps 8/3, 663→784 longer retry meets 12. 89 instances. |
+| 13 | [Wide Eye](tasks/13-wide-eye.md) | 07, 08 | DONE | dm13 / 1 | [Section 13](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=27-561) 27:577/592 lake left, 675/692 coat above, both hidden in recall. 645/660 characters and wide line, 630 result 7/6. 33 instances. |
+| 14 | [Don’t Tap](tasks/14-dont-tap.md) | 07, 08 | DONE | dm14 / 1 | [Section 14](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=27-745) 27:761→808 book tap and sun skip score 2. 825 rule at 0.9 s, 857/875 both errors, 893 8/8 and 499 XP. 29 instances. |
+| 15 | [Memory Grid](tasks/15-memory-grid.md) | 07, 08, 09 | DONE | dm15 / 1 | [Section 15](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=29-672) 29:706–886 watch 159 then 951, 921 center error, 955 record, 1043 forward, 1077→1143 Flash 249 accepts 924. Stable boards, 162 instances. |
+| 16 | [Word Flow](tasks/16-word-flow.md) | 07, 08 | DONE | dm16 / 1 | [Section 16](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=31-841) 31:854 compass only, 873–954 correct/error/timeout, review and result. 969 enlarged 320 keeps blank and choices visible at fixed y=444. 38 instances. |
+| 17 | [Dual Focus](tasks/17-dual-focus.md) | 07, 08 | DONE | dm17 / 1 | [Section 17](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=33-895) 33:925 circles left only, 986 squares right only, 1016/1048 hide and resume, 1078 left error, 1109 result. 34 instances. |
+| 18 | [Rotation Match](tasks/18-rotation-match.md) | 07, 08 | DONE | dm18 / 1 | [Section 18](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=35-940) 35:982 clockwise, 1073 reflection differs at all four turns, 1164 counterclockwise 4×4, equal frames, review and result. 29 instances. |
+| 19 | [Number Trail](tasks/19-number-trail.md) | 07, 08 | DONE | dm19 / 1 | [Section 19](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=38-987) 38:1009 unique 1–9, 1045 expects 4, 1083 complete, 1122/1161 stop at 3, 1200 retains taps, 1239 3 points vs 5 seconds. 89 instances. |
+| 20 | [Symbol Count](tasks/20-symbol-count.md) | 07, 08 | DONE | dm20 / 1 | [Section 20](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=39-1096) 39:1113 four circles excluding legend and one 4, 1174 reveal, 1239 wrong, 1304/1384 six and timeout. Both results, 44 instances. |
+| 21 | [Rule Switch](tasks/21-rule-switch.md) | 07, 08 | DONE | dm21 / 1 | [Section 21](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=41-1159) 41:1173–1302 8 even → 3 below → 7 odd → 9 above, no 5 stimulus, fixed positions, faster timer, 1322/1362 terminal paths. 51 instances. |
+| 22 | [Responsive layouts](tasks/22-responsive-layouts.md) | 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 | IN_PROGRESS | dm22 / 1 | Exclusive grant on Page 1 (0:1). |
+| 23 | [Themes and motion](tasks/23-themes-and-motion.md) | 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 | IN_PROGRESS | dm23 / 1 | Planning only. Await exclusive grant. |
+| 24 | [Localization and accessibility](tasks/24-localization-and-accessibility.md) | 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 | IN_PROGRESS | dm24 / 1 | Planning only. Await exclusive grant. |
 | 25 | [Daily training prototype](tasks/25-daily-training-prototype.md) | 22, 23, 24 | PENDING | — | — |
 | 26 | [Personal best prototype](tasks/26-personal-best-prototype.md) | 22, 23, 24 | PENDING | — | — |
 | 27 | [Independent design review](tasks/27-independent-design-review.md) | 25, 26 | PENDING | — | — |
@@ -93,3 +93,40 @@ Append one entry per review, correction, interruption, or restart. Retain previo
 | 11 / dm11 / 1 | DONE | [Section 11](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=23-405) 23:406/432 off and time, 460/473/486 permission, settings recovery and unavailable. 499/520/541 retain 19:30 and off action. Device untested. | 12 |
 | 12 / dm12 / 1 | IN_PROGRESS | Exclusive grant on Page 1 (0:1). | Review 12 |
 | 16 / dm16 / 1 | IN_PROGRESS | Planning only. Await exclusive grant. | Review plan and grant in order |
+| 12 / dm12 / 1 | IN_REVIEW | [Section 12](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=24-449)  | Inspect artwork and structure |
+| 12 / dm12 / 1 | DONE | [Section 12](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=24-449) 24:450–489 distinct Classic and Custom plus invalid time. 542 hidden, 628 explicitly swaps 8/3, 663→784 longer retry meets 12. 89 instances. | 13 |
+| 13 / dm13 / 1 | IN_PROGRESS | Exclusive grant on Page 1 (0:1). | Review 13 |
+| 17 / dm17 / 1 | IN_PROGRESS | Planning only. Await exclusive grant. | Review plan and grant in order |
+| 13 / dm13 / 1 | IN_REVIEW | [Section 13](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=27-561)  | Inspect artwork and structure |
+| 13 / dm13 / 1 | DONE | [Section 13](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=27-561) 27:577/592 lake left, 675/692 coat above, both hidden in recall. 645/660 characters and wide line, 630 result 7/6. 33 instances. | 14 |
+| 14 / dm14 / 1 | IN_PROGRESS | Exclusive grant on Page 1 (0:1). | Review 14 |
+| 18 / dm18 / 1 | IN_PROGRESS | Planning only. Await exclusive grant. | Review plan and grant in order |
+| 14 / dm14 / 1 | IN_REVIEW | [Section 14](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=27-745)  | Inspect artwork and structure |
+| 14 / dm14 / 1 | DONE | [Section 14](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=27-745) 27:761→808 book tap and sun skip score 2. 825 rule at 0.9 s, 857/875 both errors, 893 8/8 and 499 XP. 29 instances. | 15 |
+| 15 / dm15 / 1 | IN_PROGRESS | Exclusive grant on Page 1 (0:1). | Review 15 |
+| 19 / dm19 / 1 | IN_PROGRESS | Planning only. Await exclusive grant. | Review plan and grant in order |
+| 15 / dm15 / 1 | IN_REVIEW | [Section 15](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=29-672)  | Inspect artwork and structure |
+| 15 / dm15 / 1 | DONE | [Section 15](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=29-672) 29:706–886 watch 159 then 951, 921 center error, 955 record, 1043 forward, 1077→1143 Flash 249 accepts 924. Stable boards, 162 instances. | 16 |
+| 16 / dm16 / 1 | IN_PROGRESS | Exclusive grant on Page 1 (0:1). | Review 16 |
+| 20 / dm20 / 1 | IN_PROGRESS | Planning only. Await exclusive grant. | Review plan and grant in order |
+| 16 / dm16 / 1 | IN_REVIEW | [Section 16](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=31-841)  | Inspect artwork and structure |
+| 16 / dm16 / 1 | DONE | [Section 16](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=31-841) 31:854 compass only, 873–954 correct/error/timeout, review and result. 969 enlarged 320 keeps blank and choices visible at fixed y=444. 38 instances. | 17 |
+| 17 / dm17 / 1 | IN_PROGRESS | Exclusive grant on Page 1 (0:1). | Review 17 |
+| 21 / dm21 / 1 | IN_PROGRESS | Planning only. Await exclusive grant. | Review plan and grant in order |
+| 17 / dm17 / 1 | IN_REVIEW | [Section 17](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=33-895)  | Inspect artwork and structure |
+| 17 / dm17 / 1 | DONE | [Section 17](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=33-895) 33:925 circles left only, 986 squares right only, 1016/1048 hide and resume, 1078 left error, 1109 result. 34 instances. | 18 |
+| 18 / dm18 / 1 | IN_PROGRESS | Exclusive grant on Page 1 (0:1). | Review 18 |
+| 18 / dm18 / 1 | IN_REVIEW | [Section 18](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=35-940)  | Inspect artwork and structure |
+| 18 / dm18 / 1 | DONE | [Section 18](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=35-940) 35:982 clockwise, 1073 reflection differs at all four turns, 1164 counterclockwise 4×4, equal frames, review and result. 29 instances. | 19 |
+| 19 / dm19 / 1 | IN_PROGRESS | Exclusive grant on Page 1 (0:1). | Review 19 |
+| 19 / dm19 / 1 | IN_REVIEW | [Section 19](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=38-987)  | Inspect artwork and structure |
+| 19 / dm19 / 1 | DONE | [Section 19](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=38-987) 38:1009 unique 1–9, 1045 expects 4, 1083 complete, 1122/1161 stop at 3, 1200 retains taps, 1239 3 points vs 5 seconds. 89 instances. | 20 |
+| 20 / dm20 / 1 | IN_PROGRESS | Exclusive grant on Page 1 (0:1). | Review 20 |
+| 20 / dm20 / 1 | IN_REVIEW | [Section 20](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=39-1096)  | Inspect artwork and structure |
+| 20 / dm20 / 1 | DONE | [Section 20](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=39-1096) 39:1113 four circles excluding legend and one 4, 1174 reveal, 1239 wrong, 1304/1384 six and timeout. Both results, 44 instances. | 21 |
+| 21 / dm21 / 1 | IN_PROGRESS | Exclusive grant on Page 1 (0:1). | Review 21 |
+| 21 / dm21 / 1 | IN_REVIEW | [Section 21](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=41-1159)  | Inspect artwork and structure |
+| 21 / dm21 / 1 | DONE | [Section 21](https://www.figma.com/design/hbjbyUd56mWvJtANWn7P4T?node-id=41-1159) 41:1173–1302 8 even → 3 below → 7 odd → 9 above, no 5 stimulus, fixed positions, faster timer, 1322/1362 terminal paths. 51 instances. | 22 |
+| 22 / dm22 / 1 | IN_PROGRESS | Exclusive grant on Page 1 (0:1). | Review 22 |
+| 23 / dm23 / 1 | IN_PROGRESS | Planning only. Await exclusive grant. | Review plan and grant in order |
+| 24 / dm24 / 1 | IN_PROGRESS | Planning only. Await exclusive grant. | Review plan and grant in order |
