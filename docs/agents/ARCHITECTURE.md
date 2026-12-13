@@ -91,5 +91,5 @@ by an existing shared game. Do not introduce a new layer merely to make examples
 
 ## Shared UI design ownership
 
-See [UI_DESIGN.md](UI_DESIGN.md) for foundation tokens, reusable card/stage recipes, responsive header policy,
-complete UI migration inventory, intentional gameplay exceptions and screenshot coverage to update for design changes.
+Keep theme primitives in `core/designsystem` and reusable compound UI in `core/ui`.
+The [Daily Mind implementation plan](../product/daily-mind/PLAN.md) maps layout work to modules and consumers.
