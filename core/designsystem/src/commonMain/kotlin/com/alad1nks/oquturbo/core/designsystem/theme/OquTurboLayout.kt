@@ -4,7 +4,12 @@ import androidx.compose.ui.unit.dp
 
 /** Shared chrome metrics. Board, artwork and animation geometry remain feature-owned. */
 object OquTurboLayout {
-    val pageGutter = 24.dp
+    val tileRadius = 12.dp
+    val cardRadius = 20.dp
+    val sheetRadius = 32.dp
+    val focusStroke = 3.dp
+    val minTouchTarget = 48.dp
+    val pageGutter = 20.dp
     val compactGameGutter = 16.dp
     val pageMaxWidth = 760.dp
     val playMaxWidth = 560.dp
@@ -17,9 +22,9 @@ object OquTurboLayout {
     val stageHorizontalInset = 24.dp
     val stageVerticalInset = 28.dp
     val actionMinHeight = 56.dp
-    val backActionSize = 48.dp
+    val backActionSize = minTouchTarget
     val headerActionSize = 52.dp
-    val headerIconSize = 26.dp
+    val headerIconSize = 24.dp
     val menuIconTileSize = 56.dp
     val menuIconSize = 28.dp
 }
