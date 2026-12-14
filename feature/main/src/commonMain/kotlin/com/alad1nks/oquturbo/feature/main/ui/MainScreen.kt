@@ -44,8 +44,8 @@ fun MainScreen(
         val darkTheme by viewModel.darkTheme.collectAsState(false)
         val language by viewModel.language.collectAsState(null)
 
-        OquTurboTheme(darkTheme = darkTheme) {
-            CompositionLocalProvider(LocalAppLocale provides language?.code) {
+        CompositionLocalProvider(LocalAppLocale provides language?.code) {
+            OquTurboTheme(darkTheme = darkTheme, languageCode = language?.code) {
                 key(language) {
                     Scaffold(
                         modifier = Modifier.fillMaxSize().appBackground(),
