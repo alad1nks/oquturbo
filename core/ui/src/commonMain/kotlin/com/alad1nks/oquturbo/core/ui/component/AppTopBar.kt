@@ -11,7 +11,8 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
@@ -65,7 +66,7 @@ private fun AppTopBarContent(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -93,5 +94,5 @@ private fun AppTopBarContent(
 }
 
 // CenterAlignedTopAppBar already adds 4.dp before its navigation slot.
-// The remaining padding keeps the button itself 24.dp from the screen start.
+// The remaining padding keeps the button itself at the page gutter.
 private val AppTopBarBackButtonPadding = OquTurboLayout.pageGutter - 4.dp

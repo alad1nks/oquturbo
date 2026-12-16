@@ -1,15 +1,21 @@
 package com.alad1nks.oquturbo.core.ui.component
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.unit.dp
+import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
 
 enum class AppCardTone { Neutral, Primary, Secondary, Subdued }
 
@@ -24,10 +30,10 @@ fun AppCard(
 ) {
     Card(
         modifier = modifier,
-        shape = if (compact) MaterialTheme.shapes.medium else MaterialTheme.shapes.large,
+        shape = if (compact) MaterialTheme.shapes.small else MaterialTheme.shapes.large,
         colors = appCardColors(tone, containerColor),
         border = appCardBorder(tone),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (compact || tone.isAccent) 0.dp else 1.dp),
+        elevation = flatCardElevation(),
         content = content,
     )
 }
@@ -42,14 +48,17 @@ fun AppCard(
     containerColor: Color = Color.Unspecified,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
     Card(
         onClick = onClick,
-        modifier = modifier,
+        interactionSource = interactions,
+        modifier = modifier.sizeIn(minWidth = OquTurboLayout.minTouchTarget, minHeight = OquTurboLayout.minTouchTarget),
         enabled = enabled,
-        shape = if (compact) MaterialTheme.shapes.medium else MaterialTheme.shapes.large,
+        shape = if (compact) MaterialTheme.shapes.small else MaterialTheme.shapes.large,
         colors = appCardColors(tone, containerColor),
-        border = appCardBorder(tone),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (compact || tone.isAccent) 0.dp else 1.dp),
+        border = if (focused && enabled) appFocusBorder() else appCardBorder(tone),
+        elevation = flatCardElevation(),
         content = content,
     )
 }
@@ -86,3 +95,7 @@ private fun appCardBorder(tone: AppCardTone): BorderStroke? =
             MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (tone == AppCardTone.Subdued) 0.42f else 0.55f),
         )
     }
+
+@Composable
+private fun flatCardElevation() =
+    CardDefaults.cardElevation(defaultElevation = 0.dp, focusedElevation = 0.dp, hoveredElevation = 0.dp)
