@@ -44,6 +44,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(libs.compose.animation)
+            implementation(libs.compose.components.resources)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material.icons.extended)
             implementation(libs.compose.material3)
@@ -53,6 +54,7 @@ kotlin {
             implementation(libs.navigation.compose)
 
             implementation(projects.core.designsystem)
+            implementation(projects.resources)
         }
     }
 }

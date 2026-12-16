@@ -1,6 +1,8 @@
 package com.alad1nks.oquturbo.resources
 
 import oquturbo.resources.generated.resources.Res
+import oquturbo.resources.generated.resources.app_back
+import oquturbo.resources.generated.resources.app_selected_label
 import oquturbo.resources.generated.resources.baspa_all_words
 import oquturbo.resources.generated.resources.baspa_categories
 import oquturbo.resources.generated.resources.baspa_colors
@@ -828,6 +830,8 @@ object AppResource {
     }
 
     object String {
+        val app_back = Res.string.app_back
+        val app_selected_label = Res.string.app_selected_label
         val daily_mind_app_name = Res.string.daily_mind_app_name
         val number_trail_completed_boards = Res.string.number_trail_completed_boards
         val number_trail_active_time = Res.string.number_trail_active_time
