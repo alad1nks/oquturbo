@@ -18,6 +18,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(projects.app.oquturbo.shared)
     implementation(projects.core.ui)
     implementation(projects.feature.baspagame)
     implementation(projects.feature.baspagamemenu)

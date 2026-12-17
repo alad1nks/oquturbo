@@ -45,6 +45,7 @@
     <string name="games_motivation_subtitle">Ежедневные тренировки помогают улучшать результаты во всех играх</string>
     <string name="oquturbo_navigation_home">Главная</string>
     <string name="oquturbo_navigation_games">Игры</string>
+    <string name="oquturbo_navigation_progress">Прогресс</string>
     <string name="oquturbo_navigation_stats">Статистика</string>
     <string name="oquturbo_navigation_profile">Профиль</string>
     <string name="oquturbo_stats_subtitle">Следите за своими результатами</string>

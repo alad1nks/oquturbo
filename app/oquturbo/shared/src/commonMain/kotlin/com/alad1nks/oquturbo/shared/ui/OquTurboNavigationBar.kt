@@ -1,57 +1,123 @@
 package com.alad1nks.oquturbo.shared.ui
 
-import androidx.compose.material3.Icon
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Surface
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavDestination
+import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
 import com.alad1nks.oquturbo.shared.navigation.OquTurboTopLevelDestination
-import com.alad1nks.oquturbo.shared.navigation.routeSerialName
 import org.jetbrains.compose.resources.stringResource
+
+private val tabShape = RoundedCornerShape(OquTurboLayout.tileRadius)
+private val gap = OquTurboLayout.tightGap
 
 @Composable
 internal fun OquTurboNavigationBar(
-    destinations: List<OquTurboTopLevelDestination>,
-    currentDestination: NavDestination?,
+    currentTab: OquTurboTopLevelDestination,
     onNavigateToDestination: (OquTurboTopLevelDestination) -> Unit,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 2.dp,
-        shadowElevation = 10.dp,
+    val tabs = OquTurboTopLevelDestination.entries
+    val labels = tabs.associateWith { stringResource(it.labelStringResource) }
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.bodyMedium
+    Box(
+        Modifier.fillMaxWidth().windowInsetsPadding(NavigationBarDefaults.windowInsets),
+        contentAlignment = Alignment.Center,
     ) {
-        NavigationBar(
-            containerColor = Color.Transparent,
-            tonalElevation = 0.dp,
+        BoxWithConstraints(
+            Modifier.widthIn(max = OquTurboLayout.pageMaxWidth).fillMaxWidth(),
         ) {
-            destinations.forEach { destination ->
-                val selected = currentDestination?.route == destination.routeSerialName()
-                NavigationBarItem(
-                    selected = selected,
-                    onClick = { onNavigateToDestination(destination) },
-                    icon = {
-                        Icon(
-                            imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
-                            contentDescription = null,
-                        )
-                    },
-                    label = { Text(stringResource(destination.labelStringResource)) },
-                    colors =
-                        NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                )
+            val gutter = ((maxWidth - 320.dp) / 2).coerceIn(0.dp, OquTurboLayout.pageGutter)
+            val inset = 6.dp
+            val fits =
+                with(LocalDensity.current) {
+                    val available = constraints.maxWidth - 2 * (gutter.roundToPx() + inset.roundToPx())
+                    val cell = (available - (tabs.size - 1) * gap.roundToPx()) / tabs.size
+                    labels.values.all { measurer.measure(it, style).size.width <= cell - 2 * gap.roundToPx() }
+                }
+            Column(
+                Modifier
+                    .padding(horizontal = gutter)
+                    .background(MaterialTheme.colorScheme.surface, tabShape)
+                    .selectableGroup()
+                    .padding(horizontal = inset, vertical = OquTurboLayout.textGap),
+                verticalArrangement = Arrangement.spacedBy(gap),
+            ) {
+                tabs.chunked(if (fits) tabs.size else 2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        row.forEach { tab ->
+                            NavigationTab(
+                                label = labels.getValue(tab),
+                                selected = currentTab == tab,
+                                onClick = { onNavigateToDestination(tab) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun NavigationTab(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
+    val pressed by interactions.collectIsPressedAsState()
+    val press by animateFloatAsState(if (pressed) 1f else 0f, tween(120))
+    val colors = MaterialTheme.colorScheme
+    val background = if (selected) colors.primaryContainer else Color.Transparent
+    Box(
+        modifier
+            .heightIn(min = OquTurboLayout.minTouchTarget)
+            .background(lerp(background, colors.primary.copy(alpha = 0.12f), press), tabShape)
+            .then(if (focused) Modifier.border(OquTurboLayout.focusStroke, colors.onSurface, tabShape) else Modifier)
+            .selectable(
+                selected = selected,
+                interactionSource = interactions,
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick,
+            ).padding(gap),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = if (selected) colors.primary else colors.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+        )
     }
 }

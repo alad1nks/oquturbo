@@ -45,6 +45,7 @@
     <string name="games_motivation_subtitle">Daily training helps improve results in every game</string>
     <string name="oquturbo_navigation_home">Home</string>
     <string name="oquturbo_navigation_games">Games</string>
+    <string name="oquturbo_navigation_progress">Progress</string>
     <string name="oquturbo_navigation_stats">Stats</string>
     <string name="oquturbo_navigation_profile">Profile</string>
     <string name="oquturbo_stats_subtitle">Track your results</string>

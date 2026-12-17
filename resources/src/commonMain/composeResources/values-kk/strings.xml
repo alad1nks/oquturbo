@@ -45,6 +45,7 @@
     <string name="games_motivation_subtitle">Күнделікті жаттығулар барлық ойындағы нәтижелерді жақсартуға көмектеседі</string>
     <string name="oquturbo_navigation_home">Басты бет</string>
     <string name="oquturbo_navigation_games">Ойындар</string>
+    <string name="oquturbo_navigation_progress">Прогресс</string>
     <string name="oquturbo_navigation_stats">Статистика</string>
     <string name="oquturbo_navigation_profile">Профиль</string>
     <string name="oquturbo_stats_subtitle">Нәтижелеріңізді қадағалаңыз</string>

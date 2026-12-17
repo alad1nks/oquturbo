@@ -324,6 +324,7 @@ import oquturbo.resources.generated.resources.number_trail_wrong_title
 import oquturbo.resources.generated.resources.oquturbo_navigation_games
 import oquturbo.resources.generated.resources.oquturbo_navigation_home
 import oquturbo.resources.generated.resources.oquturbo_navigation_profile
+import oquturbo.resources.generated.resources.oquturbo_navigation_progress
 import oquturbo.resources.generated.resources.oquturbo_navigation_stats
 import oquturbo.resources.generated.resources.oquturbo_profile_subtitle
 import oquturbo.resources.generated.resources.oquturbo_stats_subtitle
@@ -1322,6 +1323,7 @@ object AppResource {
         val games_motivation_subtitle = Res.string.games_motivation_subtitle
         val oquturbo_navigation_home = Res.string.oquturbo_navigation_home
         val oquturbo_navigation_games = Res.string.oquturbo_navigation_games
+        val oquturbo_navigation_progress = Res.string.oquturbo_navigation_progress
         val oquturbo_navigation_stats = Res.string.oquturbo_navigation_stats
         val oquturbo_navigation_profile = Res.string.oquturbo_navigation_profile
         val oquturbo_stats_subtitle = Res.string.oquturbo_stats_subtitle
