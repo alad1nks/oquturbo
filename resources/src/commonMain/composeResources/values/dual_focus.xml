@@ -1,0 +1,19 @@
+<resources>
+    <string name="dual_focus_complete">Round complete</string>
+    <string name="dual_focus_count">%1$d correct</string>
+    <string name="dual_focus_example">Here, only the left shape matches.</string>
+    <string name="dual_focus_hidden">Hidden</string>
+    <string name="dual_focus_ignore">Let other shapes pass.</string>
+    <string name="dual_focus_leave">Leave round</string>
+    <string name="dual_focus_left">Left target</string>
+    <string name="dual_focus_logged">Practice logged. Daily plan unchanged.</string>
+    <string name="dual_focus_match_rule">Tap only matching shapes.</string>
+    <string name="dual_focus_practice">DUAL FOCUS   /   FREE PRACTICE</string>
+    <string name="dual_focus_review">See result</string>
+    <string name="dual_focus_right">Right target</string>
+    <string name="dual_focus_tap_left">Tap left</string>
+    <string name="dual_focus_tap_right">Tap right</string>
+    <string name="dual_focus_tapped_left">Left tapped</string>
+    <string name="dual_focus_tapped_right">Right tapped</string>
+    <string name="dual_focus_xp">+%1$d XP</string>
+</resources>

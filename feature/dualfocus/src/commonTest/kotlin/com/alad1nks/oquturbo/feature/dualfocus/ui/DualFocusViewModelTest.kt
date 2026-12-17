@@ -58,6 +58,7 @@ class DualFocusViewModelTest {
                 assertNull(session.variantId)
                 assertEquals(0, session.score)
                 assertEquals(0, session.correctAnswers)
+                assertTrue(viewModel.uiState.value.isSaved)
                 assertFalse(session.isNewRecord)
             } finally {
                 Dispatchers.resetMain()
@@ -315,6 +316,7 @@ class DualFocusViewModelTest {
                 assertEquals(DualFocusPhase.Active, replay.game.phase)
                 assertTrue(replay.game.cards.isNotEmpty())
                 assertNull(replay.correctFeedbackLane)
+                assertFalse(replay.isSaved)
                 assertFalse(replay.isNewRecord)
 
                 storage.releaseGameSessionWrite.complete(Unit)

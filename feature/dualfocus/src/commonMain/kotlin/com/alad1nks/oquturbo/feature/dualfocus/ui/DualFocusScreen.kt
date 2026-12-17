@@ -6,14 +6,18 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -21,17 +25,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -40,38 +35,36 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
-import com.alad1nks.oquturbo.core.ui.component.AppBackButton
-import com.alad1nks.oquturbo.core.ui.component.GameHeader
-import com.alad1nks.oquturbo.core.ui.component.GameHeaderActionButton
+import com.alad1nks.oquturbo.core.ui.component.AppButton
+import com.alad1nks.oquturbo.core.ui.component.AppButtonState
+import com.alad1nks.oquturbo.core.ui.component.GameResultAction
+import com.alad1nks.oquturbo.core.ui.component.GameResultActions
 import com.alad1nks.oquturbo.core.ui.component.GameResultCard
-import com.alad1nks.oquturbo.core.ui.component.GameStage
-import com.alad1nks.oquturbo.core.ui.component.GameStagePanel
+import com.alad1nks.oquturbo.core.ui.component.GameResultSummary
 import com.alad1nks.oquturbo.core.ui.component.appBackground
 import com.alad1nks.oquturbo.core.ui.preview.ScreenshotPreview
 import com.alad1nks.oquturbo.feature.dualfocus.model.DualFocusCard
@@ -117,155 +110,182 @@ internal fun DualFocusScreen(
     onPauseClick: () -> Unit = {},
     onResumeClick: () -> Unit = {},
     scrollState: ScrollState = rememberScrollState(),
-) {
-    var headerHeight by remember { mutableIntStateOf(0) }
-    val headerInset = with(LocalDensity.current) { headerHeight.toDp() }
-    Box(modifier.fillMaxSize().appBackground()) {
-        Column(
-            Modifier.align(
-                Alignment.TopCenter,
-            ).widthIn(
-                max = OquTurboLayout.playMaxWidth,
-            ).fillMaxWidth().padding(top = maxOf(104.dp, headerInset + OquTurboLayout.textGap))
-                .clipToBounds()
-                .verticalScroll(scrollState)
-                .navigationBarsPadding().padding(
-                    start = OquTurboLayout.compactGameGutter,
-                    end = OquTurboLayout.compactGameGutter,
-                    bottom = 32.dp,
-                ),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            when (state.game.phase) {
-                DualFocusPhase.Ready -> ReadyContent(state, onStartClick)
-                DualFocusPhase.Active -> ActiveContent(state, onCardClick, onPauseClick)
-                DualFocusPhase.Paused -> PausedContent(onResumeClick)
-                DualFocusPhase.Result -> ResultContent(state, onStartClick, onBackClick)
-            }
-        }
-        GameHeader(
-            scoreLabel = stringResource(AppResource.String.dual_focus_score),
-            score = state.game.score.toString(),
-            recordLabel = stringResource(AppResource.String.dual_focus_record),
-            record =
-                if (state.isRecordLoading) {
-                    stringResource(
-                        AppResource.String.dual_focus_loading_record_placeholder,
-                    )
-                } else {
-                    state.record.toString()
-                },
-            leadingContent =
-                onBackClick?.let {
-                    callback ->
-                    {
-                        AppBackButton(
-                            onClick = callback,
-                            contentDescription = stringResource(AppResource.String.dual_focus_back),
-                        )
-                    }
-                },
-            modifier =
-                Modifier.onSizeChanged { headerHeight = it.height }.align(
-                    Alignment.TopCenter,
-                ).widthIn(
-                    max = OquTurboLayout.pageMaxWidth,
-                ).fillMaxWidth().statusBarsPadding().padding(
-                    horizontal = OquTurboLayout.compactGameGutter,
-                    vertical = OquTurboLayout.gap,
-                ),
-        )
-    }
-}
-
-@Composable
-private fun ReadyContent(state: DualFocusUiState, onStartClick: () -> Unit) {
-    GameStagePanel(
-        stage = GameStage.Ready,
-        modifier = Modifier.widthIn(max = OquTurboLayout.playMaxWidth).fillMaxWidth(),
-    ) {
-        Text(
-            stringResource(AppResource.String.dual_focus_title),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            stringResource(AppResource.String.dual_focus_instructions),
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val stacked = maxWidth < 320.dp || LocalDensity.current.fontScale > 1.2f
-            if (stacked) {
-                Column(verticalArrangement = Arrangement.spacedBy(OquTurboLayout.textGap)) {
-                    DualFocusLane.entries.forEach { lane ->
-                        TargetBadge(
-                            lane,
-                            state.game.targets[lane] ?: if (lane == DualFocusLane.One) DualFocusShape.Circle else DualFocusShape.Triangle,
-                            Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(OquTurboLayout.textGap)) {
-                    DualFocusLane.entries.forEach { lane ->
-                        TargetBadge(
-                            lane,
-                            state.game.targets[lane] ?: if (lane == DualFocusLane.One) DualFocusShape.Circle else DualFocusShape.Triangle,
-                            Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
-        }
-        Text(
-            if (state.isRecordLoading) {
-                stringResource(
-                    AppResource.String.dual_focus_loading_record,
-                )
-            } else {
-                stringResource(AppResource.String.dual_focus_record_value, state.record)
-            },
-        )
-        Button(
-            onStartClick,
-            enabled = !state.isRecordLoading,
-            modifier = Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight),
-        ) {
-            Icon(Icons.Default.PlayArrow, null)
-            Text(stringResource(AppResource.String.dual_focus_start))
-        }
-    }
-}
-
-@Composable
-private fun ActiveContent(
-    state: DualFocusUiState,
-    onCardClick: (DualFocusLane, Long) -> Unit,
-    onPauseClick: () -> Unit,
+    initialSummary: Boolean = false,
 ) {
     val game = state.game
-    Column(
-        Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+    val ready = game.phase == DualFocusPhase.Ready
+    val paused = game.phase == DualFocusPhase.Paused
+    val active = game.phase == DualFocusPhase.Active
+    var summary by remember(game.phase) { mutableStateOf(initialSummary) }
+    val colors = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    val strings = AppResource.String
+    BoxWithConstraints(
+        modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding(),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        GameHeaderActionButton(
-            icon = Icons.Filled.Pause,
-            onClick = onPauseClick,
-            contentDescription = stringResource(AppResource.String.dual_focus_pause),
-            modifier = Modifier.align(Alignment.End),
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DualFocusLane.entries.forEach { lane ->
-                LanePanel(
-                    lane,
-                    game.targets.getValue(lane),
-                    game.cards[lane],
-                    game.nowMillis,
-                    state.correctFeedbackLane == lane,
-                    onCardClick,
-                    Modifier.weight(1f),
+        val compact = maxHeight < 740.dp || LocalDensity.current.fontScale > 1.15f || maxWidth < 360.dp
+        val short = maxHeight < 480.dp || (maxHeight < 600.dp && LocalDensity.current.fontScale > 1.3f)
+        val gap =
+            if (short) {
+                4.dp
+            } else if (compact) {
+                8.dp
+            } else {
+                16.dp
+            }
+        val scroll = if (ready) scrollState else key(game.phase, summary) { rememberScrollState() }
+        Column(
+            Modifier.widthIn(max = OquTurboLayout.playMaxWidth).fillMaxWidth()
+                .then(
+                    if (active) Modifier.fillMaxHeight() else Modifier.verticalScroll(scroll).heightIn(min = maxHeight),
+                )
+                .padding(horizontal = if (compact) 12.dp else 20.dp, vertical = gap),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(gap, if (active) Alignment.Top else Alignment.CenterVertically),
+        ) {
+            if (!compact || !active) {
+                Text(
+                    stringResource(strings.dual_focus_practice),
+                    style = type.labelMedium,
+                    color = colors.primary,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            if (summary && game.result != null) {
+                ResultContent(state, onStartClick, onBackClick)
+                return@Column
+            }
+            val title = stringResource(if (paused) strings.dual_focus_paused_title else strings.dual_focus_title)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = if (compact) 32.dp else 80.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (!ready) {
+                    Surface(shape = MaterialTheme.shapes.small) {
+                        Text(
+                            stringResource(strings.dual_focus_score_value, game.score),
+                            Modifier.padding(8.dp),
+                            style = type.titleMedium,
+                        )
+                    }
+                }
+                if (active && compact) {
+                    AppButton(stringResource(strings.dual_focus_pause), onPauseClick)
+                } else {
+                    Text(
+                        title,
+                        Modifier.semantics {
+                            heading()
+                        },
+                        style = if (ready) type.headlineLarge else type.titleLarge,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp),
+            ) {
+                DualFocusLane.entries.forEach { lane ->
+                    LanePanel(state, lane, compact, short, onCardClick, Modifier.weight(1f).fillMaxHeight())
+                }
+            }
+            val correct = state.correctFeedbackLane.takeIf { active }
+            val failure = game.result
+            val message =
+                when {
+                    failure != null ->
+                        stringResource(
+                            if (failure.failure == DualFocusFailure.WrongTap) strings.dual_focus_wrong_title else strings.dual_focus_missed_title,
+                        )
+                    paused -> stringResource(strings.dual_focus_paused_message)
+                    correct != null -> stringResource(strings.dual_focus_correct)
+                    ready && state.isRecordLoading -> stringResource(strings.dual_focus_loading_record)
+                    else -> stringResource(strings.dual_focus_match_rule)
+                }
+            val detail =
+                when {
+                    failure != null ->
+                        stringResource(
+                            strings.dual_focus_failure_detail,
+                            laneLabel(failure.lane),
+                            shapeLabel(failure.targetShape),
+                            shapeLabel(failure.shownShape ?: failure.targetShape),
+                        )
+                    paused -> null
+                    correct != null -> tappedLabel(correct)
+                    ready -> stringResource(strings.dual_focus_example)
+                    else -> stringResource(strings.dual_focus_ignore)
+                }
+            val accent =
+                when {
+                    failure != null -> colors.error
+                    correct != null -> colors.tertiary
+                    else -> colors.onSurface
+                }
+            val feedback = failure != null || correct != null
+            Surface(
+                Modifier.fillMaxWidth().heightIn(
+                    min = if (compact) 48.dp else 76.dp,
+                ).semantics { liveRegion = LiveRegionMode.Polite },
+                shape = MaterialTheme.shapes.small,
+                color = if (feedback) colors.surface else Color.Transparent,
+                border = if (feedback) BorderStroke(2.dp, accent) else null,
+            ) {
+                Column(
+                    Modifier.then(
+                        if (active && compact) Modifier.verticalScroll(rememberScrollState()) else Modifier,
+                    ).padding(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(message, style = type.titleMedium, color = accent, textAlign = TextAlign.Center)
+                    if (!short || !active) {
+                        detail?.let {
+                            Text(
+                                it,
+                                style = type.bodyMedium,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
+            }
+            when {
+                ready ->
+                    AppButton(
+                        stringResource(strings.dual_focus_start),
+                        onStartClick,
+                        Modifier.fillMaxWidth(),
+                        if (state.isRecordLoading) AppButtonState.Disabled else AppButtonState.Default,
+                    )
+                paused -> AppButton(stringResource(strings.dual_focus_resume), onResumeClick, Modifier.fillMaxWidth())
+                failure != null ->
+                    AppButton(
+                        stringResource(strings.dual_focus_review),
+                        { summary = true },
+                        Modifier.fillMaxWidth(),
+                    )
+                !compact -> AppButton(stringResource(strings.dual_focus_pause), onPauseClick, Modifier.fillMaxWidth())
+            }
+            if (onBackClick != null && (ready || paused)) {
+                val source = remember { MutableInteractionSource() }
+                val focused by source.collectIsFocusedAsState()
+                OutlinedButton(
+                    onBackClick,
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    interactionSource = source,
+                    border = BorderStroke(if (focused) 3.dp else 1.dp, colors.onSurface),
+                ) {
+                    Text(stringResource(if (paused) strings.dual_focus_leave else strings.dual_focus_back_to_games))
+                }
+            }
+            if (ready && !state.isRecordLoading) {
+                Text(
+                    stringResource(strings.dual_focus_record_value, state.record),
+                    style = type.bodyMedium,
                 )
             }
         }
@@ -273,199 +293,174 @@ private fun ActiveContent(
 }
 
 @Composable
-private fun PausedContent(onResumeClick: () -> Unit) {
-    GameStagePanel(
-        stage = GameStage.Paused,
-        modifier =
-            Modifier.widthIn(max = OquTurboLayout.stateMaxWidth).fillMaxWidth().semantics {
-                liveRegion = LiveRegionMode.Polite
-            },
-    ) {
-        Surface(
-            modifier = Modifier.size(72.dp),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primaryContainer,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    Icons.Filled.Pause,
-                    contentDescription = null,
-                    modifier = Modifier.size(36.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
-        Text(
-            stringResource(AppResource.String.dual_focus_paused_title),
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            stringResource(AppResource.String.dual_focus_paused_message),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Button(
-            onClick = onResumeClick,
-            modifier = Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight),
-        ) {
-            Icon(Icons.Filled.PlayArrow, contentDescription = null)
-            Text(stringResource(AppResource.String.dual_focus_resume))
-        }
-    }
-}
+private fun tappedLabel(
+    lane: DualFocusLane,
+) = stringResource(
+    if (lane == DualFocusLane.One) AppResource.String.dual_focus_tapped_left else AppResource.String.dual_focus_tapped_right,
+)
 
 @Composable
 private fun LanePanel(
+    state: DualFocusUiState,
     lane: DualFocusLane,
-    target: DualFocusShape,
-    card: DualFocusCard?,
-    nowMillis: Long,
-    showCorrectFeedback: Boolean,
+    compact: Boolean,
+    short: Boolean,
     onCardClick: (DualFocusLane, Long) -> Unit,
     modifier: Modifier,
 ) {
-    val accent = if (lane == DualFocusLane.One) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
+    val game = state.game
+    val left = lane == DualFocusLane.One
+    val strings = AppResource.String
+    val colors = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    val active = game.phase == DualFocusPhase.Active
+    val paused = game.phase == DualFocusPhase.Paused
+    val target = game.targets[lane] ?: return
+    val card = game.cards[lane]
+    val correct = active && state.correctFeedbackLane == lane
+    val wrong = game.result?.lane == lane && game.result.failure == DualFocusFailure.WrongTap
+    val shown =
+        when {
+            paused -> null
+            game.phase == DualFocusPhase.Ready -> game.targets[DualFocusLane.One]
+            correct -> target
+            else -> card?.shownShape
+        }
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val tap = stringResource(if (left) strings.dual_focus_tap_left else strings.dual_focus_tap_right)
+    val tapped = tappedLabel(lane)
+    val label =
+        when {
+            paused -> stringResource(strings.dual_focus_paused_title)
+            correct || wrong -> tapped
+            else -> tap
+        }
+    val heading = stringResource(if (left) strings.dual_focus_left else strings.dual_focus_right)
+    val desc =
+        shown?.let {
+            stringResource(
+                strings.dual_focus_card_accessibility,
+                heading,
+                shapeLabel(it),
+                shapeLabel(target),
+                stringResource(if (it == target) strings.dual_focus_match else strings.dual_focus_non_match),
+            )
+        }
+    val click =
+        if (active && card != null) {
+            Modifier.clickable(
+                interactionSource = source,
+                indication = null,
+                role = Role.Button,
+            ) { onCardClick(lane, card.id) }
+        } else {
+            Modifier
+        }
     Surface(
-        modifier,
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(2.dp, accent),
+        modifier.semantics(mergeDescendants = true) { if (desc != null) contentDescription = desc }.then(click),
+        shape = MaterialTheme.shapes.medium,
+        border = if (focused) BorderStroke(3.dp, colors.onSurface) else null,
     ) {
         Column(
-            Modifier.padding(10.dp),
+            Modifier.padding(if (compact) 6.dp else 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 14.dp, Alignment.CenterVertically),
         ) {
-            TargetBadge(lane, target, Modifier.fillMaxWidth())
-            if (card == null) {
-                Box(Modifier.fillMaxWidth().aspectRatio(0.82f), contentAlignment = Alignment.Center) {
-                    if (showCorrectFeedback) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Default.Check, contentDescription = null)
-                            Text(stringResource(AppResource.String.dual_focus_correct), fontWeight = FontWeight.Bold)
-                        }
+            if (!short) Text(heading, style = type.labelMedium, textAlign = TextAlign.Center)
+            ShapeGlyph(target, colors.primary, Modifier.size(if (compact) 24.dp else 30.dp))
+            if (!short) Text(shapeLabel(target), style = type.labelLarge, textAlign = TextAlign.Center)
+            Surface(
+                Modifier.fillMaxWidth().height(
+                    if (short) {
+                        64.dp
+                    } else if (compact) {
+                        112.dp
+                    } else {
+                        176.dp
+                    },
+                ),
+                color = colors.primaryContainer,
+                shape = MaterialTheme.shapes.medium,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (shown != null) {
+                        ShapeGlyph(shown, colors.onPrimaryContainer, Modifier.size(if (short) 48.dp else 72.dp))
                     } else {
                         Text(
-                            stringResource(AppResource.String.dual_focus_waiting),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            stringResource(if (paused) strings.dual_focus_hidden else strings.dual_focus_waiting),
+                            style = type.bodyMedium,
                         )
                     }
                 }
-            } else {
-                val description =
-                    stringResource(
-                        AppResource.String.dual_focus_card_accessibility,
-                        laneLabel(lane),
-                        shapeLabel(card.shownShape),
-                        shapeLabel(target),
-                        stringResource(
-                            if (card.isTarget) AppResource.String.dual_focus_match else AppResource.String.dual_focus_non_match,
-                        ),
-                    )
-                Surface(
-                    Modifier.fillMaxWidth().aspectRatio(
-                        0.82f,
-                    ).heightIn(min = 48.dp).semantics(mergeDescendants = true) {
-                        role = Role.Button
-                        contentDescription = description
-                    }
-                        .clickable { onCardClick(lane, card.id) },
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                    ) { ShapeGlyph(card.shownShape, accent, Modifier.size(76.dp)) }
-                }
-                LinearProgressIndicator(
-                    progress = {
-                        ((card.expiresAtMillis - nowMillis).toFloat() / (card.expiresAtMillis - card.appearedAtMillis)).coerceIn(
-                            0f,
-                            1f,
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = accent,
-                )
             }
-        }
-    }
-}
-
-@Composable
-private fun TargetBadge(lane: DualFocusLane, shape: DualFocusShape, modifier: Modifier) {
-    val accent = if (lane == DualFocusLane.One) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
-    Surface(modifier, shape = MaterialTheme.shapes.large, color = accent.copy(alpha = 0.12f)) {
-        Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                stringResource(AppResource.String.dual_focus_lane_target, laneLabel(lane)),
-                style = MaterialTheme.typography.labelMedium,
-            )
-            ShapeGlyph(shape, accent, Modifier.size(44.dp))
-            Text(shapeLabel(shape), fontWeight = FontWeight.Bold)
+            val fill =
+                when {
+                    wrong -> colors.error
+                    correct -> colors.primary
+                    paused -> colors.primaryContainer
+                    else -> colors.surface
+                }
+            Surface(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                color = fill,
+                shape = MaterialTheme.shapes.small,
+                border = if (paused || correct || wrong) null else BorderStroke(1.dp, colors.outline),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    // Measure both localized states so feedback never moves either lane.
+                    if (active) {
+                        Text(
+                            if (correct) tap else tapped,
+                            Modifier.alpha(0f).clearAndSetSemantics {},
+                            style = type.labelLarge,
+                        )
+                    }
+                    Text(label, style = type.labelLarge, textAlign = TextAlign.Center)
+                }
+            }
         }
     }
 }
 
 @Composable
 private fun ResultContent(state: DualFocusUiState, onReplayClick: () -> Unit, onBackClick: (() -> Unit)?) {
-    val result = state.game.result ?: return
-    Icon(Icons.Default.Close, null, tint = MaterialTheme.colorScheme.error)
+    val strings = AppResource.String
     Text(
-        stringResource(
-            if (result.failure == DualFocusFailure.WrongTap) AppResource.String.dual_focus_wrong_title else AppResource.String.dual_focus_missed_title,
-        ),
-        modifier =
-            Modifier.semantics {
-                heading()
-            },
-        style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.Bold,
-    )
-    Text(
-        stringResource(
-            AppResource.String.dual_focus_failure_detail,
-            laneLabel(
-                result.lane,
-            ),
-            shapeLabel(result.targetShape),
-            result.shownShape?.let {
-                shapeLabel(it)
-            } ?: stringResource(AppResource.String.dual_focus_missed_shape),
-        ),
+        stringResource(strings.dual_focus_complete),
+        Modifier.semantics {
+            heading()
+        },
+        style = MaterialTheme.typography.headlineLarge,
         textAlign = TextAlign.Center,
     )
-    if (state.isNewRecord) {
+    GameResultCard(
+        GameResultSummary(
+            outcome =
+                stringResource(
+                    if (state.isNewRecord) strings.dual_focus_new_record else strings.dual_focus_title,
+                ),
+            score = stringResource(strings.dual_focus_score_value, state.game.score),
+            correctCount = stringResource(strings.dual_focus_count, state.game.correctAnswers),
+            duration = durationText(state.durationMillis),
+            earnedXp = if (state.isSaved) stringResource(strings.dual_focus_xp, state.game.correctAnswers) else null,
+            personalBest =
+                stringResource(
+                    strings.dual_focus_record_value,
+                    if (state.isSaved) state.record else state.previousRecord,
+                ),
+        ),
+    )
+    if (state.isSaved && onBackClick != null) {
         Text(
-            stringResource(AppResource.String.dual_focus_new_record),
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold,
+            stringResource(strings.dual_focus_logged),
+            textAlign = TextAlign.Center,
         )
     }
-    GameResultCard(
-        primaryText = stringResource(AppResource.String.dual_focus_score_value, state.game.score),
-        secondaryText =
-            stringResource(
-                AppResource.String.dual_focus_result_details,
-                state.previousRecord,
-                state.game.correctAnswers,
-                durationText(state.durationMillis),
-            ),
-        modifier = Modifier.fillMaxWidth(),
+    GameResultActions(
+        primary = GameResultAction(stringResource(strings.dual_focus_replay), onReplayClick),
+        secondary = onBackClick?.let { GameResultAction(stringResource(strings.dual_focus_back_to_games), it) },
     )
-    Button(onReplayClick, Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight)) {
-        Icon(Icons.Default.Replay, null)
-        Text(stringResource(AppResource.String.dual_focus_replay))
-    }
-    if (onBackClick != null) {
-        OutlinedButton(onBackClick, Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight)) {
-            Text(stringResource(AppResource.String.dual_focus_back_to_games))
-        }
-    }
 }
 
 @Composable
@@ -522,26 +517,9 @@ private fun shapeLabel(shape: DualFocusShape) =
 @Composable
 private fun ShapeGlyph(shape: DualFocusShape, color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier) {
-        val stroke = Stroke(width = size.minDimension * 0.08f)
         when (shape) {
-            DualFocusShape.Circle -> {
-                drawCircle(color.copy(alpha = 0.28f))
-                drawCircle(color, style = stroke)
-            }
-            DualFocusShape.Square -> {
-                val inset = size.minDimension * 0.12f
-                drawRect(
-                    color.copy(alpha = 0.28f),
-                    Offset(inset, inset),
-                    Size(size.width - inset * 2, size.height - inset * 2),
-                )
-                drawRect(
-                    color,
-                    Offset(inset, inset),
-                    Size(size.width - inset * 2, size.height - inset * 2),
-                    style = stroke,
-                )
-            }
+            DualFocusShape.Circle -> drawCircle(color)
+            DualFocusShape.Square -> drawRect(color)
             DualFocusShape.Triangle ->
                 polygon(
                     listOf(
@@ -550,7 +528,6 @@ private fun ShapeGlyph(shape: DualFocusShape, color: Color, modifier: Modifier =
                         Offset(size.width * 0.1f, size.height * 0.88f),
                     ),
                     color,
-                    stroke,
                 )
             DualFocusShape.Diamond ->
                 polygon(
@@ -561,21 +538,19 @@ private fun ShapeGlyph(shape: DualFocusShape, color: Color, modifier: Modifier =
                         Offset(size.width * 0.05f, size.height / 2),
                     ),
                     color,
-                    stroke,
                 )
         }
     }
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.polygon(points: List<Offset>, color: Color, stroke: Stroke) {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.polygon(points: List<Offset>, color: Color) {
     val path =
         Path().apply {
             moveTo(points.first().x, points.first().y)
             points.drop(1).forEach { lineTo(it.x, it.y) }
             close()
         }
-    drawPath(path, color.copy(alpha = 0.28f))
-    drawPath(path, color, style = stroke)
+    drawPath(path, color)
 }
 
 private fun previewState(
@@ -583,7 +558,8 @@ private fun previewState(
     score: Int = 3,
     durationMillis: Long = 4_300,
 ): DualFocusUiState {
-    val targets = mapOf(DualFocusLane.One to DualFocusShape.Circle, DualFocusLane.Two to DualFocusShape.Triangle)
+    val targets = mapOf(DualFocusLane.One to DualFocusShape.Circle, DualFocusLane.Two to DualFocusShape.Square)
+    val shown = if (score >= 15 || failure != null) DualFocusShape.Square else DualFocusShape.Circle
     val windowMillis = DualFocusGame.timingFor(score).windowMillis
     val laneOneAppearedAtMillis = if (score >= 15) 500L else 0L
     val cards =
@@ -592,7 +568,7 @@ private fun previewState(
                 DualFocusCard(
                     1,
                     DualFocusLane.One,
-                    DualFocusShape.Circle,
+                    shown,
                     DualFocusShape.Circle,
                     laneOneAppearedAtMillis,
                     laneOneAppearedAtMillis + windowMillis,
@@ -601,8 +577,8 @@ private fun previewState(
                 DualFocusCard(
                     2,
                     DualFocusLane.Two,
-                    DualFocusShape.Diamond,
-                    DualFocusShape.Triangle,
+                    shown,
+                    DualFocusShape.Square,
                     700,
                     700 + windowMillis,
                 ),
@@ -611,9 +587,9 @@ private fun previewState(
         failure?.let {
             DualFocusResult(
                 it,
-                DualFocusLane.Two,
-                DualFocusShape.Triangle,
-                if (it == DualFocusFailure.WrongTap) DualFocusShape.Diamond else null,
+                if (it == DualFocusFailure.WrongTap) DualFocusLane.One else DualFocusLane.Two,
+                if (it == DualFocusFailure.WrongTap) DualFocusShape.Circle else DualFocusShape.Square,
+                if (it == DualFocusFailure.WrongTap) shown else null,
             )
         }
     return DualFocusUiState(
@@ -622,17 +598,25 @@ private fun previewState(
             score,
             score,
             targets,
-            if (failure == null) cards else emptyMap(),
+            cards,
             result = result,
             nowMillis = 800,
         ),
-        record = 5,
+        record = maxOf(5, score),
         previousRecord = 5,
         durationMillis = durationMillis,
         isRecordLoading = false,
         isNewRecord = score > 5,
+        isSaved = failure != null,
     )
 }
+
+private fun readyPreviewState(): DualFocusUiState =
+    DualFocusUiState(
+        game = DualFocusState(targets = previewState().game.targets),
+        record = 4,
+        isRecordLoading = false,
+    )
 
 private fun pausedPreviewState(): DualFocusUiState =
     previewState(score = 15).copy(
@@ -644,14 +628,14 @@ private fun pausedPreviewState(): DualFocusUiState =
 @ScreenshotPreview
 @Composable
 private fun DualFocusLoadingPreview() {
-    OquTurboTheme { DualFocusScreen(DualFocusUiState(), {}, { _, _ -> }, null) }
+    OquTurboTheme { DualFocusScreen(readyPreviewState().copy(isRecordLoading = true), {}, { _, _ -> }, null) }
 }
 
 @Preview(name = "Dual Focus — ready", widthDp = 390, heightDp = 844)
 @ScreenshotPreview
 @Composable
 private fun DualFocusReadyPreview() {
-    OquTurboTheme { DualFocusScreen(DualFocusUiState(record = 4, isRecordLoading = false), {}, { _, _ -> }, null) }
+    OquTurboTheme { DualFocusScreen(readyPreviewState(), {}, { _, _ -> }, {}) }
 }
 
 @Preview(name = "Dual Focus — early active", widthDp = 390, heightDp = 844)
@@ -753,6 +737,7 @@ private fun DualFocusNewRecordCompactPreview() {
             {},
             { _, _ -> },
             {},
+            initialSummary = true,
         )
     }
 }
@@ -761,7 +746,7 @@ private fun DualFocusNewRecordCompactPreview() {
 @ScreenshotPreview
 @Composable
 private fun DualFocusReadyRussianPreview() {
-    OquTurboTheme { DualFocusScreen(DualFocusUiState(record = 4, isRecordLoading = false), {}, { _, _ -> }, null) }
+    OquTurboTheme { DualFocusScreen(readyPreviewState(), {}, { _, _ -> }, null) }
 }
 
 @Preview(name = "Dual Focus — result Russian", widthDp = 390, heightDp = 1000, locale = "ru")
@@ -774,6 +759,7 @@ private fun DualFocusResultRussianPreview() {
             {},
             { _, _ -> },
             {},
+            initialSummary = true,
         )
     }
 }
@@ -788,6 +774,7 @@ private fun DualFocusResultKazakhPreview() {
             {},
             { _, _ -> },
             {},
+            initialSummary = true,
         )
     }
 }
@@ -802,7 +789,7 @@ private fun DualFocusResultKazakhPreview() {
 @ScreenshotPreview
 @Composable
 private fun DualFocusReadyCompactLargeTextPreview() {
-    OquTurboTheme { DualFocusScreen(DualFocusUiState(record = 4, isRecordLoading = false), {}, { _, _ -> }, {}) }
+    OquTurboTheme { DualFocusScreen(readyPreviewState(), {}, { _, _ -> }, {}) }
 }
 
 @Preview(
@@ -819,11 +806,25 @@ private fun DualFocusReadyScrolledCompactLargeTextPreview() {
     LaunchedEffect(scrollState.maxValue) { scrollState.scrollTo(scrollState.maxValue) }
     OquTurboTheme {
         DualFocusScreen(
-            state = DualFocusUiState(record = 4, isRecordLoading = false),
+            state = readyPreviewState(),
             onStartClick = {},
             onCardClick = { _, _ -> },
             onBackClick = {},
             scrollState = scrollState,
         )
     }
+}
+
+@Preview(name = "Dual Focus wide", widthDp = 800, heightDp = 390)
+@ScreenshotPreview
+@Composable
+private fun DualFocusWidePreview() {
+    OquTurboTheme(darkTheme = true) { DualFocusScreen(previewState(), {}, { _, _ -> }, null) }
+}
+
+@Preview(name = "Dual Focus large", widthDp = 320, heightDp = 640, locale = "kk", fontScale = 1.5f)
+@ScreenshotPreview
+@Composable
+private fun DualFocusLargePreview() {
+    OquTurboTheme { DualFocusScreen(previewState(), {}, { _, _ -> }, null) }
 }

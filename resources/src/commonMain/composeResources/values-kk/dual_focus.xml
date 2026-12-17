@@ -1,0 +1,19 @@
+<resources>
+    <string name="dual_focus_complete">Раунд аяқталды</string>
+    <string name="dual_focus_count">%1$d дұрыс</string>
+    <string name="dual_focus_example">Мұнда тек сол жақтағы пішін сәйкес келеді.</string>
+    <string name="dual_focus_hidden">Жасырын</string>
+    <string name="dual_focus_ignore">Басқа пішіндерді өткізіңіз.</string>
+    <string name="dual_focus_leave">Раундтан шығу</string>
+    <string name="dual_focus_left">Сол жақтағы нысана</string>
+    <string name="dual_focus_logged">Жаттығу сақталды. Күндік жоспар өзгерген жоқ.</string>
+    <string name="dual_focus_match_rule">Тек сәйкес пішіндерді басыңыз.</string>
+    <string name="dual_focus_practice">ҚОС НАЗАР   /   ЖАТТЫҒУ</string>
+    <string name="dual_focus_review">Нәтижені көру</string>
+    <string name="dual_focus_right">Оң жақтағы нысана</string>
+    <string name="dual_focus_tap_left">Сол жақты басу</string>
+    <string name="dual_focus_tap_right">Оң жақты басу</string>
+    <string name="dual_focus_tapped_left">Сол жақ басылды</string>
+    <string name="dual_focus_tapped_right">Оң жақ басылды</string>
+    <string name="dual_focus_xp">+%1$d XP</string>
+</resources>

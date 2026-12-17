@@ -66,20 +66,29 @@ import oquturbo.resources.generated.resources.daily_mind_app_name
 import oquturbo.resources.generated.resources.dual_focus_back
 import oquturbo.resources.generated.resources.dual_focus_back_to_games
 import oquturbo.resources.generated.resources.dual_focus_card_accessibility
+import oquturbo.resources.generated.resources.dual_focus_complete
 import oquturbo.resources.generated.resources.dual_focus_correct
+import oquturbo.resources.generated.resources.dual_focus_count
 import oquturbo.resources.generated.resources.dual_focus_duration_less_than_one_second
 import oquturbo.resources.generated.resources.dual_focus_duration_minutes
 import oquturbo.resources.generated.resources.dual_focus_duration_minutes_seconds
 import oquturbo.resources.generated.resources.dual_focus_duration_seconds
+import oquturbo.resources.generated.resources.dual_focus_example
 import oquturbo.resources.generated.resources.dual_focus_failure_detail
+import oquturbo.resources.generated.resources.dual_focus_hidden
+import oquturbo.resources.generated.resources.dual_focus_ignore
 import oquturbo.resources.generated.resources.dual_focus_instructions
 import oquturbo.resources.generated.resources.dual_focus_lane_one
 import oquturbo.resources.generated.resources.dual_focus_lane_target
 import oquturbo.resources.generated.resources.dual_focus_lane_two
+import oquturbo.resources.generated.resources.dual_focus_leave
+import oquturbo.resources.generated.resources.dual_focus_left
 import oquturbo.resources.generated.resources.dual_focus_loading_record
 import oquturbo.resources.generated.resources.dual_focus_loading_record_placeholder
+import oquturbo.resources.generated.resources.dual_focus_logged
 import oquturbo.resources.generated.resources.dual_focus_match
 import oquturbo.resources.generated.resources.dual_focus_match_mode
+import oquturbo.resources.generated.resources.dual_focus_match_rule
 import oquturbo.resources.generated.resources.dual_focus_missed_shape
 import oquturbo.resources.generated.resources.dual_focus_missed_title
 import oquturbo.resources.generated.resources.dual_focus_new_record
@@ -87,11 +96,14 @@ import oquturbo.resources.generated.resources.dual_focus_non_match
 import oquturbo.resources.generated.resources.dual_focus_pause
 import oquturbo.resources.generated.resources.dual_focus_paused_message
 import oquturbo.resources.generated.resources.dual_focus_paused_title
+import oquturbo.resources.generated.resources.dual_focus_practice
 import oquturbo.resources.generated.resources.dual_focus_record
 import oquturbo.resources.generated.resources.dual_focus_record_value
 import oquturbo.resources.generated.resources.dual_focus_replay
 import oquturbo.resources.generated.resources.dual_focus_result_details
 import oquturbo.resources.generated.resources.dual_focus_resume
+import oquturbo.resources.generated.resources.dual_focus_review
+import oquturbo.resources.generated.resources.dual_focus_right
 import oquturbo.resources.generated.resources.dual_focus_score
 import oquturbo.resources.generated.resources.dual_focus_score_value
 import oquturbo.resources.generated.resources.dual_focus_shape_circle
@@ -99,9 +111,14 @@ import oquturbo.resources.generated.resources.dual_focus_shape_diamond
 import oquturbo.resources.generated.resources.dual_focus_shape_square
 import oquturbo.resources.generated.resources.dual_focus_shape_triangle
 import oquturbo.resources.generated.resources.dual_focus_start
+import oquturbo.resources.generated.resources.dual_focus_tap_left
+import oquturbo.resources.generated.resources.dual_focus_tap_right
+import oquturbo.resources.generated.resources.dual_focus_tapped_left
+import oquturbo.resources.generated.resources.dual_focus_tapped_right
 import oquturbo.resources.generated.resources.dual_focus_title
 import oquturbo.resources.generated.resources.dual_focus_waiting
 import oquturbo.resources.generated.resources.dual_focus_wrong_title
+import oquturbo.resources.generated.resources.dual_focus_xp
 import oquturbo.resources.generated.resources.focus_active
 import oquturbo.resources.generated.resources.focus_cancel
 import oquturbo.resources.generated.resources.focus_check
@@ -1225,6 +1242,23 @@ object AppResource {
         val dual_focus_correct = Res.string.dual_focus_correct
         val dual_focus_duration_less_than_one_second = Res.string.dual_focus_duration_less_than_one_second
         val dual_focus_duration_minutes_seconds = Res.string.dual_focus_duration_minutes_seconds
+        val dual_focus_complete = Res.string.dual_focus_complete
+        val dual_focus_count = Res.string.dual_focus_count
+        val dual_focus_example = Res.string.dual_focus_example
+        val dual_focus_hidden = Res.string.dual_focus_hidden
+        val dual_focus_ignore = Res.string.dual_focus_ignore
+        val dual_focus_leave = Res.string.dual_focus_leave
+        val dual_focus_left = Res.string.dual_focus_left
+        val dual_focus_logged = Res.string.dual_focus_logged
+        val dual_focus_match_rule = Res.string.dual_focus_match_rule
+        val dual_focus_practice = Res.string.dual_focus_practice
+        val dual_focus_review = Res.string.dual_focus_review
+        val dual_focus_right = Res.string.dual_focus_right
+        val dual_focus_tap_left = Res.string.dual_focus_tap_left
+        val dual_focus_tap_right = Res.string.dual_focus_tap_right
+        val dual_focus_tapped_left = Res.string.dual_focus_tapped_left
+        val dual_focus_tapped_right = Res.string.dual_focus_tapped_right
+        val dual_focus_xp = Res.string.dual_focus_xp
         val dual_focus_title = Res.string.dual_focus_title
         val dual_focus_instructions = Res.string.dual_focus_instructions
         val dual_focus_start = Res.string.dual_focus_start
