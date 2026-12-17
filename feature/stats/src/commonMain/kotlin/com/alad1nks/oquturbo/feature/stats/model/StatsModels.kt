@@ -1,5 +1,6 @@
 package com.alad1nks.oquturbo.feature.stats.model
 
+import com.alad1nks.oquturbo.core.data.model.GameSession
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -53,6 +54,8 @@ enum class StatsPeriod {
 internal enum class ActivityStatus {
     DailyComplete,
     DailyPartial,
+    Missing,
+    PracticeUnknownPlan,
     GamesOnly,
     None,
 }
@@ -105,6 +108,7 @@ internal data class StatsDayActivity(
     val status: ActivityStatus,
     val games: Int,
     val minutes: Int,
+    val practiced: Boolean = games > 0,
 )
 
 internal data class ModeTrend(
@@ -116,6 +120,7 @@ internal data class ModeTrend(
     val averageResult: Int?,
     val gamesPlayed: Int,
     val comparisonPercent: Int? = null,
+    val sessions: List<GameSession> = emptyList(),
     val hasNewRecord: Boolean = false,
 )
 
@@ -157,6 +162,9 @@ internal data class StatsPeriodSnapshot(
     val skills: List<SkillInsight>,
     val games: List<GameStatsRow>,
     val recentActivity: List<RecentActivity>,
+    val unavailable: Boolean = false,
+    val historyError: Boolean = false,
+    val loading: Boolean = false,
 ) {
     val hasActivity: Boolean
         get() = summary.games > 0 || summary.trainings > 0 || games.isNotEmpty()
@@ -201,4 +209,6 @@ internal data class StatsDetailUiState(
     val period: StatsPeriod,
     val modes: List<ModeTrend>,
     val selectedMode: StatsMode? = null,
+    val unavailable: Boolean = false,
+    val loading: Boolean = false,
 )

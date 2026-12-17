@@ -155,6 +155,8 @@ internal fun ActivityStatus.titleResource(): StringResource =
         ActivityStatus.DailyComplete -> AppResource.String.stats_activity_completed
         ActivityStatus.DailyPartial -> AppResource.String.stats_activity_started
         ActivityStatus.GamesOnly -> AppResource.String.stats_activity_games_only
+        ActivityStatus.Missing -> AppResource.String.practice_day_unknown
+        ActivityStatus.PracticeUnknownPlan -> AppResource.String.stats_progress_unknown
         ActivityStatus.None -> AppResource.String.stats_activity_none
     }
 

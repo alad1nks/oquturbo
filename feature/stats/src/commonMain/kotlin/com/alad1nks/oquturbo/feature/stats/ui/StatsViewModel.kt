@@ -13,7 +13,11 @@ import com.alad1nks.oquturbo.feature.stats.model.StatsUiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -24,16 +28,20 @@ internal class StatsViewModel(
 ) : ViewModel() {
     private val selection = MutableStateFlow(StatsSelection())
 
+    private val refresh = MutableStateFlow(0)
+
+    fun retry() = refresh.update { it + 1 }
+
     val uiState =
-        selection
+        selection.combine(refresh) { value, _ -> value }
             .flatMapLatest { selection ->
-                dataSource.observeSnapshot(selection.period).map { snapshot ->
+                dataSource.recoverableSnapshot(selection.period).map { snapshot ->
                     createState(selection, snapshot)
                 }
             }.stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = StatsUiState(),
+                initialValue = StatsUiState(snapshot = StatsPeriodSnapshot.Empty.copy(loading = true)),
             )
 
     fun selectPeriod(period: StatsPeriod) {
@@ -106,20 +114,25 @@ internal class StatsGameDetailViewModel(
         selectedPeriod.value = period
     }
 
+    private val refresh = MutableStateFlow(0)
+
+    fun retry() = refresh.update { it + 1 }
+
     val uiState =
-        selectedPeriod
+        selectedPeriod.combine(refresh) { value, _ -> value }
             .flatMapLatest { period ->
-                dataSource.observeSnapshot(period).map { snapshot ->
+                dataSource.recoverableSnapshot(period).map { snapshot ->
                     StatsDetailUiState(
                         game = game,
                         period = period,
+                        unavailable = snapshot.unavailable,
                         modes = snapshot.gameTrend(game)?.modes.orEmpty(),
                     )
                 }
             }.stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = StatsDetailUiState(game = game, period = period, modes = emptyList()),
+                initialValue = StatsDetailUiState(game = game, period = period, modes = emptyList(), loading = true),
             )
 }
 
@@ -136,13 +149,18 @@ internal class StatsModeDetailViewModel(
         selectedPeriod.value = period
     }
 
+    private val refresh = MutableStateFlow(0)
+
+    fun retry() = refresh.update { it + 1 }
+
     val uiState =
-        selectedPeriod
+        selectedPeriod.combine(refresh) { value, _ -> value }
             .flatMapLatest { period ->
-                dataSource.observeSnapshot(period).map { snapshot ->
+                dataSource.recoverableSnapshot(period).map { snapshot ->
                     StatsDetailUiState(
                         game = game,
                         period = period,
+                        unavailable = snapshot.unavailable,
                         modes = snapshot.gameTrend(game)?.modes?.filter { it.mode == mode }.orEmpty(),
                         selectedMode = mode,
                     )
@@ -155,6 +173,7 @@ internal class StatsModeDetailViewModel(
                         game = game,
                         period = period,
                         modes = emptyList(),
+                        loading = true,
                         selectedMode = mode,
                     ),
             )
@@ -173,3 +192,7 @@ private fun ModeTrend.sameSeries(other: ModeTrend): Boolean =
 
 private fun StatsPeriodSnapshot.gameTrend(game: StatsGame) =
     trends.firstOrNull { it.game == game }
+
+private fun StatsDataSource.recoverableSnapshot(period: StatsPeriod) =
+    flow { emitAll(observeSnapshot(period)) }
+        .catch { emit(StatsPeriodSnapshot.Empty.copy(unavailable = true)) }

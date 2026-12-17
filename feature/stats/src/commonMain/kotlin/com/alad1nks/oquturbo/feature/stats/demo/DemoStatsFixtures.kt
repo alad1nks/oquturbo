@@ -164,7 +164,7 @@ internal object DemoStatsFixtures {
             List(count) { index ->
                 when (index % 7) {
                     0, 3, 6 -> ActivityStatus.DailyComplete
-                    1 -> ActivityStatus.DailyPartial
+                    1 -> ActivityStatus.PracticeUnknownPlan
                     2, 5 -> ActivityStatus.GamesOnly
                     else -> ActivityStatus.None
                 }
@@ -182,7 +182,7 @@ internal object DemoStatsFixtures {
                 }
             val activityIndex = activeIndexes.indexOf(index)
             StatsDayActivity(
-                id = index,
+                id = 20332 + index,
                 dayNumber = index + 1,
                 weekday = StatsWeekday.entries[index % StatsWeekday.entries.size],
                 status = status,

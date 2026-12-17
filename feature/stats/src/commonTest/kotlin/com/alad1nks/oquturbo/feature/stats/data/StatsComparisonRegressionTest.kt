@@ -1,9 +1,11 @@
 package com.alad1nks.oquturbo.feature.stats.data
 
+import com.alad1nks.oquturbo.core.data.model.DayHistory
 import com.alad1nks.oquturbo.core.data.model.GameActivityTotals
 import com.alad1nks.oquturbo.core.data.model.GameId
 import com.alad1nks.oquturbo.core.data.model.GameModeId
 import com.alad1nks.oquturbo.core.data.model.GameSession
+import com.alad1nks.oquturbo.feature.stats.model.ActivityStatus
 import com.alad1nks.oquturbo.feature.stats.model.StatsMode
 import com.alad1nks.oquturbo.feature.stats.model.StatsPeriod
 import com.alad1nks.oquturbo.feature.stats.model.StatsSkill
@@ -121,6 +123,37 @@ class StatsComparisonRegressionTest {
             assertNull(it.averageChangePercent)
             assertFalse(it.showComparison)
         }
+    }
+
+    @Test
+    fun retainedSessionsAndDayCoverageAreIndependentOfTotalsAndPlanCredit() {
+        val sessions = group(listOf(8, 10, 12), game = GameId.MemoryGrid, mode = GameModeId.MemoryGridReverse)
+        val data =
+            createSnapshot(
+                StatsPeriod.AllTime,
+                sessions.reversed(),
+                emptyList(),
+                GameActivityTotals(sessionCount = 1500, correctAnswers = 2504),
+                100,
+                practice = DayHistory(96, listOf(98, 99, 100)),
+                training = DayHistory(96, listOf(98)),
+            )
+        assertEquals(28, data.activityDays.size)
+        assertEquals(
+            listOf(
+                ActivityStatus.Missing,
+                ActivityStatus.None,
+                ActivityStatus.DailyComplete,
+                ActivityStatus.GamesOnly,
+                ActivityStatus.GamesOnly,
+            ),
+            data.activityDays.takeLast(5).map { it.status },
+        )
+        assertEquals(1500, data.summary.games)
+        assertEquals(2504, data.summary.correctAnswers)
+        assertEquals(sessions, data.trends.single().modes.single().sessions)
+        assertEquals(3, data.recentActivity.size)
+        assertEquals(ActivityStatus.PracticeUnknownPlan, snapshot(sessions).activityDays.last().status)
     }
 
     private fun snapshot(sessions: List<GameSession>, period: StatsPeriod = StatsPeriod.SevenDays) =

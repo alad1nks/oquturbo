@@ -1,0 +1,27 @@
+<resources>
+    <string name="stats_progress_active">Подтверждено активных дней: %1$d</string>
+    <string name="stats_progress_compare">Сравнение недоступно</string>
+    <string name="stats_progress_dash">– %1$s</string>
+    <string name="stats_progress_day">%1$s · %2$s</string>
+    <string name="stats_progress_dot">● %1$s</string>
+    <string name="stats_progress_history">Сохранённые игры · баллы</string>
+    <string name="stats_progress_journal">Игр в журнале: %1$d</string>
+    <string name="stats_progress_lifetime">За всё время</string>
+    <string name="stats_progress_marks">◆ %1$s</string>
+    <string name="stats_progress_missing">? Нет данных. Такие дни не считаются отдыхом.</string>
+    <string name="stats_progress_no_dates">В журнале нет игр с датами.</string>
+    <string name="stats_progress_ordinary">Без нового рекорда</string>
+    <string name="stats_progress_older">Предыдущие игры</string>
+    <string name="stats_progress_newer">Следующие игры</string>
+    <string name="stats_progress_plans">Подтверждено выполненных планов: %1$d</string>
+    <string name="stats_progress_points">%1$d балл.</string>
+    <string name="stats_progress_practice">Практика без завершённого плана</string>
+    <string name="stats_progress_question">? %1$s</string>
+    <string name="stats_progress_recent">Активность · Последние 28 дней</string>
+    <string name="stats_progress_rest">День отдыха</string>
+    <string name="stats_progress_scope">Выбор периода не влияет на итоги за всё время.</string>
+    <string name="stats_progress_session">%1$s · +%2$d опыта</string>
+    <string name="stats_progress_start">Отдельные игры считаются практикой. Чтобы завершить план, выполните все цели на вкладке «Сегодня».</string>
+    <string name="stats_progress_unavailable">История недоступна</string>
+    <string name="stats_progress_unknown">Практика · статус плана неизвестен</string>
+</resources>

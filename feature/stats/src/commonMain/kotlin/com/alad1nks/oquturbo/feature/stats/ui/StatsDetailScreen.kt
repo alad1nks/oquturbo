@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -23,10 +25,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
+import com.alad1nks.oquturbo.core.ui.component.AppBackButton
 import com.alad1nks.oquturbo.core.ui.component.AppCard
-import com.alad1nks.oquturbo.core.ui.component.AppTopBar
 import com.alad1nks.oquturbo.core.ui.component.PageHeader
 import com.alad1nks.oquturbo.core.ui.component.appBackground
 import com.alad1nks.oquturbo.feature.stats.model.ModeTrend
@@ -48,6 +52,7 @@ internal fun StatsGameDetailRouteContent(
     val uiState by viewModel.uiState.collectAsState()
     StatsGameDetailScreen(
         uiState = uiState,
+        onRetry = viewModel::retry,
         onPeriodSelected = viewModel::selectPeriod,
         onBackClick = onBackClick,
         onModeClick = onModeClick,
@@ -64,6 +69,7 @@ internal fun StatsModeDetailRouteContent(
     val uiState by viewModel.uiState.collectAsState()
     StatsModeDetailScreen(
         uiState = uiState,
+        onRetry = viewModel::retry,
         onPeriodSelected = viewModel::selectPeriod,
         onBackClick = onBackClick,
         modifier = modifier,
@@ -73,6 +79,7 @@ internal fun StatsModeDetailRouteContent(
 @Composable
 internal fun StatsGameDetailScreen(
     uiState: StatsDetailUiState,
+    onRetry: () -> Unit = {},
     onPeriodSelected: (StatsPeriod) -> Unit,
     onBackClick: () -> Unit,
     onModeClick: (StatsGame, StatsMode, StatsPeriod) -> Unit,
@@ -90,7 +97,11 @@ internal fun StatsGameDetailScreen(
             )
         }
         item { PeriodSelector(selectedPeriod = uiState.period, onPeriodSelected = onPeriodSelected) }
-        if (uiState.modes.isEmpty()) {
+        if (uiState.loading) {
+            item { Text(stringResource(AppResource.String.weekly_sessions_loading)) }
+        } else if (uiState.unavailable) {
+            item { HistoryError(onRetry) }
+        } else if (uiState.modes.isEmpty()) {
             item { NotEnoughDynamics() }
         } else {
             uiState.modes.forEach { trend ->
@@ -108,6 +119,7 @@ internal fun StatsGameDetailScreen(
 @Composable
 internal fun StatsModeDetailScreen(
     uiState: StatsDetailUiState,
+    onRetry: () -> Unit = {},
     onPeriodSelected: (StatsPeriod) -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -124,7 +136,11 @@ internal fun StatsModeDetailScreen(
             )
         }
         item { PeriodSelector(selectedPeriod = uiState.period, onPeriodSelected = onPeriodSelected) }
-        if (uiState.modes.isEmpty()) {
+        if (uiState.loading) {
+            item { Text(stringResource(AppResource.String.weekly_sessions_loading)) }
+        } else if (uiState.unavailable) {
+            item { HistoryError(onRetry) }
+        } else if (uiState.modes.isEmpty()) {
             item { NotEnoughDynamics() }
         } else {
             uiState.modes.forEach { trend ->
@@ -145,14 +161,14 @@ private fun ModeDetailCard(
             Modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.large)
-                .clickable(enabled = onClick != null, onClick = { onClick?.invoke() }),
+                .then(if (onClick != null) Modifier.statsFocus().clickable(onClick = onClick) else Modifier),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             androidx.compose.foundation.layout.Row(
-                modifier = Modifier.padding(horizontal = 18.dp).fillMaxWidth(),
+                modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -180,10 +196,12 @@ private fun ModeDetailCard(
                     )
                 }
             }
-            ModeTrendContent(
-                trend = trend,
-                horizontalContentPadding = PaddingValues(horizontal = 18.dp),
-            )
+            if (onClick == null) {
+                ModeTrendContent(
+                    trend = trend,
+                    horizontalContentPadding = PaddingValues(horizontal = 16.dp),
+                )
+            }
         }
     }
 }
@@ -198,7 +216,14 @@ internal fun StatsDetailLayout(
 ) {
     Box(modifier = modifier.fillMaxSize().appBackground()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            AppTopBar(title = title, onBackClick = onBackClick)
+            Row(
+                Modifier.statusBarsPadding().padding(horizontal = OquTurboLayout.pageGutter, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppBackButton(onBackClick)
+                Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            }
             Box(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentAlignment = Alignment.TopCenter,
@@ -213,7 +238,7 @@ internal fun StatsDetailLayout(
                             end = OquTurboLayout.pageGutter,
                             bottom = 32.dp,
                         ),
-                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                     content = content,
                 )
             }
