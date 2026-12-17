@@ -34,7 +34,6 @@ import com.alad1nks.oquturbo.core.data.practice.PracticeRhythm
 import com.alad1nks.oquturbo.core.data.practice.practiceDate
 import com.alad1nks.oquturbo.core.ui.component.AppButton
 import com.alad1nks.oquturbo.core.ui.component.AppCard
-import com.alad1nks.oquturbo.core.ui.component.PageHeader
 import com.alad1nks.oquturbo.feature.stats.data.dayStatus
 import com.alad1nks.oquturbo.feature.stats.data.toStatsGame
 import com.alad1nks.oquturbo.feature.stats.data.toStatsMode
@@ -88,7 +87,7 @@ internal fun WeeklyReviewScreen(
     val title = stringResource(AppResource.String.weekly_review_title)
     StatsDetailLayout(title, onBackClick, modifier, listState) {
         item(key = "weekly-header") {
-            PageHeader(title, subtitle = weeklyRange(state.todayEpochDay - 6, state.todayEpochDay))
+            WeeklyText(weeklyRange(state.todayEpochDay - 6, state.todayEpochDay))
         }
         item(key = "weekly-regularity") {
             WeeklyCard {
