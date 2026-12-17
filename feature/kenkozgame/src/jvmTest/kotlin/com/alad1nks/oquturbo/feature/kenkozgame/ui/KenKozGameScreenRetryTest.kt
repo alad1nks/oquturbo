@@ -18,7 +18,7 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class)
 class KenKozGameScreenRetryTest {
     @Test
-    fun retryHidesNewRecordWhileResultOverlayFadesOut() =
+    fun retryImmediatelyClearsReviewAndShowsNewStimuli() =
         runComposeUiTest {
             var uiState by
                 mutableStateOf(
@@ -59,7 +59,8 @@ class KenKozGameScreenRetryTest {
             mainClock.advanceTimeByFrame()
             waitForIdle()
 
-            onNodeWithText(TRY_AGAIN_TEXT).assertExists()
+            onNodeWithText(TRY_AGAIN_TEXT).assertDoesNotExist()
+            onNodeWithText("alpha").assertExists()
             onNodeWithText(NEW_RECORD_TEXT).assertDoesNotExist()
             onAllNodes(newRecordLiveRegionMatcher).assertCountEquals(0)
         }

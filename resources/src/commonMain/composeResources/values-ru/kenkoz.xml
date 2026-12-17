@@ -1,0 +1,14 @@
+<resources>
+    <string name="kenkoz_cue_characters">Запомните расположение символов.</string>
+    <string name="kenkoz_cue_words">Запомните расположение слов.</string>
+    <string name="kenkoz_cue_difference">Найдите отличающееся слово и запомните его место.</string>
+    <string name="kenkoz_cue_line">Читайте слева направо и запомните порядок слов.</string>
+    <string name="kenkoz_cue_watch">Смотрите в центр</string>
+    <string name="kenkoz_cue_across">Читайте строку</string>
+    <string name="kenkoz_cue_recall">Вспомните</string>
+    <string name="kenkoz_cue_review">Проверьте ответ</string>
+    <string name="kenkoz_cue_exposure">Показ</string>
+    <string name="kenkoz_cue_millis">%1$d мс</string>
+    <string name="kenkoz_cue_target">Цель %1$d</string>
+    <string name="kenkoz_cue_mode">%1$s   /   %2$s</string>
+</resources>

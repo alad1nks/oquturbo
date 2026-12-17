@@ -37,6 +37,30 @@ import kotlin.time.ExperimentalTime
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class KenKozGameViewModelTest {
     @Test
+    fun displayedExposureMatchesActualRoundTimingAndResetsOnRetry() =
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            try {
+                val vm = createViewModel(mode = KenKozGameMode.Words, storage = RecordingStorage())
+                vm.start()
+                listOf(2_000L, 1_900L).forEach { exposure ->
+                    assertEquals(exposure, vm.uiState.value.showingDurationMillis)
+                    advanceTimeBy(exposure)
+                    assertEquals(KenKozGameUiState.Phase.Showing, vm.uiState.value.phase)
+                    runCurrent()
+                    assertEquals(KenKozGameUiState.Phase.Answering, vm.uiState.value.phase)
+                    vm.selectAnswer(vm.uiState.value.correctAnswer)
+                }
+                finishCurrentRoundWithMistake(vm)
+                vm.start()
+                assertEquals(2_000L, vm.uiState.value.showingDurationMillis)
+                advanceUntilIdle()
+            } finally {
+                Dispatchers.resetMain()
+            }
+        }
+
+    @Test
     fun verifiedNewRecordIsPendingAndPreservesPayloadForEveryMode() =
         runTest {
             Dispatchers.setMain(StandardTestDispatcher(testScheduler))
