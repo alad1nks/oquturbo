@@ -9,7 +9,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -102,6 +104,42 @@ class BaspaCorrectDecisionsSemanticsTest {
                     onNodeWithText(action, useUnmergedTree = true).performScrollTo().performClick()
                     assertEquals(1, continues)
                 }
+            }
+        } finally {
+            Locale.setDefault(originalLocale)
+        }
+    }
+
+    @Test
+    fun pauseRetainsFocusThroughFeedbackAndNextRound() {
+        val originalLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.ENGLISH)
+            runDesktopComposeUiTest(width = 720, height = 360) {
+                val playing =
+                    BaspaGameUiState(
+                        mode = BaspaGameMode.WordLength,
+                        wordLength = 4,
+                        phase = BaspaGameUiState.Phase.Playing,
+                        stimulus = "sun",
+                    )
+                val state = mutableStateOf(playing)
+                setContent {
+                    OquTurboTheme {
+                        BaspaGameScreen(state.value, {}, {}, {}, {}, {})
+                    }
+                }
+                val pause = onNodeWithContentDescription("Pause")
+                pause.performSemanticsAction(SemanticsActions.RequestFocus)
+                pause.assertIsFocused()
+                runOnIdle {
+                    state.value = playing.copy(stimulus = "", previousStimulus = "sun", decision = Decision.Skip)
+                }
+                pause.assertIsFocused()
+                runOnIdle {
+                    state.value = playing.copy(stimulus = "book", stimulusRoundId = 1)
+                }
+                pause.assertIsFocused()
             }
         } finally {
             Locale.setDefault(originalLocale)

@@ -100,10 +100,7 @@ internal fun BaspaGameScreen(
     Box(Modifier.fillMaxSize().appBackground().systemBarsPadding(), contentAlignment = Alignment.Center) {
         when (uiState.phase) {
             BaspaGameUiState.Phase.Initial -> Ready(uiState, onPauseClick, onBackClick)
-            BaspaGameUiState.Phase.Playing ->
-                key(uiState.stimulusRoundId) {
-                    Play(uiState, onPauseClick, onTap)
-                }
+            BaspaGameUiState.Phase.Playing -> Play(uiState, onPauseClick, onTap)
             else ->
                 Column(Modifier.fillMaxSize()) {
                     AppBackButton(
@@ -215,14 +212,20 @@ private fun Play(state: BaspaGameUiState, pause: () -> Unit, tap: () -> Unit) {
         } else {
             Modifier
         }
+    // Drop the gesture handler during gaps without disposing the pause control or scroll state.
+    val response =
+        if (state.stimulus.isEmpty()) {
+            Modifier
+        } else {
+            Modifier.clickable(
+                interactionSource = interactions,
+                indication = null,
+                onClickLabel = stringResource(AppResource.String.baspa_game_tap_hint),
+                onClick = tap,
+            )
+        }
     BoxWithConstraints(
-        Modifier.fillMaxSize().then(ring).clickable(
-            interactionSource = interactions,
-            indication = null,
-            enabled = state.stimulus.isNotEmpty(),
-            onClickLabel = stringResource(AppResource.String.baspa_game_tap_hint),
-            onClick = tap,
-        ).padding(horizontal = 20.dp),
+        Modifier.fillMaxSize().then(ring).then(response).padding(horizontal = 20.dp),
         contentAlignment = Alignment.Center,
     ) {
         val compact = maxHeight < 640.dp || LocalDensity.current.fontScale > 1.2f
