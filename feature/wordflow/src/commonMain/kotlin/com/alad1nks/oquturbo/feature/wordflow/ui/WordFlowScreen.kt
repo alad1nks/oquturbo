@@ -43,7 +43,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
 import com.alad1nks.oquturbo.core.ui.component.AppBackButton
@@ -53,6 +52,7 @@ import com.alad1nks.oquturbo.core.ui.component.GameFeedback
 import com.alad1nks.oquturbo.core.ui.component.GameHeader
 import com.alad1nks.oquturbo.core.ui.component.GameOutcome
 import com.alad1nks.oquturbo.core.ui.component.GameResultCard
+import com.alad1nks.oquturbo.core.ui.component.GameScoreBadge
 import com.alad1nks.oquturbo.core.ui.component.GameStage
 import com.alad1nks.oquturbo.core.ui.component.GameStagePanel
 import com.alad1nks.oquturbo.core.ui.component.appBackground
@@ -121,41 +121,59 @@ internal fun WordFlowScreen(
     val page = if (timed) WordFlowPhase.Active else game.phase
     val scroll = key(page, game.round?.prompt?.id) { rememberScrollState() }
     BoxWithConstraints(modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding()) {
-        val short = maxHeight < 480.dp * LocalDensity.current.fontScale
+        val fontScale = LocalDensity.current.fontScale
+        val compactReading = timed && fontScale > 1f && maxWidth < 360.dp * fontScale
+        val short = compactReading || maxHeight < 480.dp * fontScale
         val readingHeight = if (!short && maxHeight >= 800.dp && LocalDensity.current.fontScale <= 1f) 288.dp else 0.dp
         Column(
             Modifier.align(Alignment.TopCenter).widthIn(max = OquTurboLayout.playMaxWidth).fillMaxWidth()
                 .then(if (short) Modifier.verticalScroll(scroll) else Modifier)
                 .padding(horizontal = OquTurboLayout.pageGutter),
         ) {
-            GameHeader(
-                scoreLabel = stringResource(AppResource.String.word_flow_score),
-                score = game.score.toString(),
-                recordLabel =
-                    stringResource(
-                        if (timed) AppResource.String.word_flow_time else AppResource.String.word_flow_record,
-                    ),
-                record =
-                    if (timed) {
-                        stringResource(AppResource.String.word_flow_seconds, seconds)
-                    } else if (state.isRecordLoading) {
+            if (compactReading) {
+                // Give the prompt room by keeping short score/time values side by side.
+                Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GameScoreBadge(
+                        stringResource(AppResource.String.word_flow_score),
+                        game.score.toString(),
+                        Modifier.weight(1f),
+                    )
+                    GameScoreBadge(
+                        stringResource(AppResource.String.word_flow_time),
+                        stringResource(AppResource.String.word_flow_seconds, seconds),
+                        Modifier.weight(1f),
+                    )
+                }
+            } else {
+                GameHeader(
+                    scoreLabel = stringResource(AppResource.String.word_flow_score),
+                    score = game.score.toString(),
+                    recordLabel =
                         stringResource(
-                            AppResource.String.word_flow_loading_record,
-                        )
-                    } else {
-                        state.record.toString()
-                    },
-                leadingContent =
-                    onBackClick?.let { callback ->
-                        {
-                            AppBackButton(
-                                onClick = callback,
-                                contentDescription = stringResource(AppResource.String.word_flow_back),
+                            if (timed) AppResource.String.word_flow_time else AppResource.String.word_flow_record,
+                        ),
+                    record =
+                        if (timed) {
+                            stringResource(AppResource.String.word_flow_seconds, seconds)
+                        } else if (state.isRecordLoading) {
+                            stringResource(
+                                AppResource.String.word_flow_loading_record,
                             )
-                        }
-                    },
-                modifier = Modifier.padding(vertical = 12.dp),
-            )
+                        } else {
+                            state.record.toString()
+                        },
+                    leadingContent =
+                        onBackClick?.let { callback ->
+                            {
+                                AppBackButton(
+                                    onClick = callback,
+                                    contentDescription = stringResource(AppResource.String.word_flow_back),
+                                )
+                            }
+                        },
+                    modifier = Modifier.padding(vertical = 12.dp),
+                )
+            }
             Column(
                 modifier =
                     Modifier.fillMaxWidth()
@@ -174,14 +192,25 @@ internal fun WordFlowScreen(
                             progress = { round.remainingTimeMillis.toFloat() / round.totalTimeMillis },
                             modifier = Modifier.fillMaxWidth().semantics { contentDescription = description },
                         )
-                        if (game.phase == WordFlowPhase.Active) {
-                            AppButton(
-                                label = stringResource(AppResource.String.word_flow_pause),
-                                onClick = onPauseClick,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        } else {
-                            GameFeedback(GameOutcome.Correct)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (compactReading && onBackClick != null) {
+                                AppBackButton(
+                                    onClick = onBackClick,
+                                    contentDescription = stringResource(AppResource.String.word_flow_back),
+                                )
+                            }
+                            if (game.phase == WordFlowPhase.Active) {
+                                AppButton(
+                                    label = stringResource(AppResource.String.word_flow_pause),
+                                    onClick = onPauseClick,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            } else {
+                                GameFeedback(GameOutcome.Correct)
+                            }
                         }
                         val sentence =
                             round.prompt.sentenceWithBlank(
@@ -195,6 +224,7 @@ internal fun WordFlowScreen(
                                     sentence,
                                 ),
                             modifier = Modifier.heightIn(min = readingHeight),
+                            compact = compactReading,
                         )
                         ChoiceList(state, onChoiceClick)
                         Text(stringResource(AppResource.String.word_flow_record_value, state.record))
@@ -281,6 +311,7 @@ private fun PausedContent(onResumeClick: () -> Unit) {
 private fun SentenceCard(
     sentence: String,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
     label: String? = null,
     accessibilityDescription: String? = null,
 ) {
@@ -290,7 +321,7 @@ private fun SentenceCard(
         color = MaterialTheme.colorScheme.surface,
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(16.dp),
+            Modifier.fillMaxWidth().padding(if (compact) 12.dp else 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         ) {
@@ -305,11 +336,11 @@ private fun SentenceCard(
                         if (accessibilityDescription != null) contentDescription = accessibilityDescription
                     },
                 style =
-                    MaterialTheme.typography.headlineSmall.copy(
-                        fontSize = 22.sp,
-                        lineHeight = 30.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
+                    if (compact) {
+                        MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
+                    } else {
+                        MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
+                    },
                 textAlign = TextAlign.Center,
             )
         }

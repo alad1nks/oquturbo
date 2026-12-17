@@ -156,11 +156,16 @@ class WordFlowScreenSemanticsTest {
         }
 
     @Test
-    fun compactKazakhActiveKeepsAllThreeAnswersVisibleWithoutScrolling() {
+    fun compactKazakhActiveKeepsAllThreeAnswersVisibleWithoutScrolling() = checkKazakhPrompt(1f)
+
+    @Test
+    fun enlargedKazakhPromptFitsWithAllChoicesAfterScrolling() = checkKazakhPrompt(1.5f)
+
+    private fun checkKazakhPrompt(scale: Float) {
         val previousLocale = Locale.getDefault()
         try {
             Locale.setDefault(Locale.forLanguageTag("kk"))
-            runSkikoComposeUiTest(size = Size(320f, 844f)) {
+            runSkikoComposeUiTest(size = Size(320f, 844f), density = Density(1f, fontScale = scale)) {
                 val prompt =
                     WordFlowPrompt(
                         "compact-kk",
@@ -197,6 +202,12 @@ class WordFlowScreenSemanticsTest {
                     }
                 }
                 onNodeWithText("Ұпай").assertIsDisplayed()
+                if (scale > 1f) {
+                    onNodeWithText("ұмытылғанға").performScrollTo()
+                    val sentence = onNodeWithText(prompt.sentenceWithBlank("_____")).assertIsDisplayed()
+                    val node = sentence.fetchSemanticsNode()
+                    assertEquals(node.size.height.toFloat(), node.boundsInRoot.height, 1f)
+                }
                 for (answer in listOf("жоғалғанға", "жиналғанға", "ұмытылғанға")) {
                     val node = onNodeWithText(answer).assertIsDisplayed()
                     assertTrue(node.fetchSemanticsNode().boundsInRoot.bottom <= 844f)
