@@ -10,6 +10,8 @@ import com.alad1nks.oquturbo.core.ui.navigation.enumNavType
 import com.alad1nks.oquturbo.feature.kenkozgame.model.KenKozGameMode
 import com.alad1nks.oquturbo.feature.kenkozgame.ui.KenKozGameRoute
 import com.alad1nks.oquturbo.feature.kenkozgame.ui.KenKozGameViewModel
+import com.alad1nks.oquturbo.feature.kenkozgame.ui.differenceStimuli
+import com.alad1nks.oquturbo.feature.kenkozgame.ui.uniqueStimuli
 import com.alad1nks.oquturbo.resources.AppResource
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.stringArrayResource
@@ -79,16 +81,9 @@ fun NavGraphBuilder.kenKozGameScreen(
         require(route.trainingRequiredScore == null || route.trainingRequiredScore > 0) {
             "Wide Eye training required score must be positive"
         }
-        val characters = stringResource(AppResource.String.kenkoz_game_characters).map(Char::toString)
-        val words = stringArrayResource(AppResource.Array.kenkoz_game_words)
-        val differencePairs =
-            stringArrayResource(AppResource.Array.kenkoz_game_difference_pairs).map { item ->
-                val parts = item.split(',').map(String::trim)
-                require(parts.size == 2 && parts.all(String::isNotEmpty)) {
-                    "Invalid KenKoz difference pair: $item"
-                }
-                parts[0] to parts[1]
-            }
+        val characters = uniqueStimuli(stringResource(AppResource.String.kenkoz_game_characters).map(Char::toString))
+        val words = uniqueStimuli(stringArrayResource(AppResource.Array.kenkoz_game_words))
+        val differencePairs = differenceStimuli(stringArrayResource(AppResource.Array.kenkoz_game_difference_pairs))
         val viewModel =
             koinViewModel<KenKozGameViewModel>(
                 parameters = { parametersOf(route, characters, words, differencePairs) },
