@@ -170,7 +170,17 @@ import oquturbo.resources.generated.resources.home_recent_records
 import oquturbo.resources.generated.resources.home_retry_training
 import oquturbo.resources.generated.resources.home_start_training
 import oquturbo.resources.generated.resources.home_title
+import oquturbo.resources.generated.resources.home_today_brand
+import oquturbo.resources.generated.resources.home_today_explore
+import oquturbo.resources.generated.resources.home_today_games
+import oquturbo.resources.generated.resources.home_today_goal
+import oquturbo.resources.generated.resources.home_today_invite
+import oquturbo.resources.generated.resources.home_today_level
+import oquturbo.resources.generated.resources.home_today_next
+import oquturbo.resources.generated.resources.home_today_resume
+import oquturbo.resources.generated.resources.home_today_sequence
 import oquturbo.resources.generated.resources.home_today_training
+import oquturbo.resources.generated.resources.home_today_welcome
 import oquturbo.resources.generated.resources.home_training_completed
 import oquturbo.resources.generated.resources.home_training_completed_message
 import oquturbo.resources.generated.resources.home_training_congratulations
@@ -1193,6 +1203,16 @@ object AppResource {
         val home_personal_result_unknown_language = Res.string.home_personal_result_unknown_language
         val home_personal_result_unknown_variant = Res.string.home_personal_result_unknown_variant
         val home_start_training = Res.string.home_start_training
+        val home_today_brand = Res.string.home_today_brand
+        val home_today_explore = Res.string.home_today_explore
+        val home_today_games = Res.string.home_today_games
+        val home_today_goal = Res.string.home_today_goal
+        val home_today_invite = Res.string.home_today_invite
+        val home_today_level = Res.string.home_today_level
+        val home_today_next = Res.string.home_today_next
+        val home_today_resume = Res.string.home_today_resume
+        val home_today_sequence = Res.string.home_today_sequence
+        val home_today_welcome = Res.string.home_today_welcome
         val home_today_training = Res.string.home_today_training
         val home_training_completed = Res.string.home_training_completed
         val home_training_completed_message = Res.string.home_training_completed_message

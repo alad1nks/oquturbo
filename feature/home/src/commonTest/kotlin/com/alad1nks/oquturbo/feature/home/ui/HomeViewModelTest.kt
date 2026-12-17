@@ -49,6 +49,8 @@ class HomeViewModelTest {
         exercise {
             runCurrent()
             val plan = repository.ensureTodayTraining()
+            assertTrue(vm.uiState.value.noActivity)
+            assertEquals(0, vm.uiState.value.currentLevelXp)
             assertEquals(0, vm.uiState.value.dailyTraining!!.completedCount)
             assertEquals(plan.entries.size, vm.uiState.value.dailyTraining!!.totalCount)
             var launched: DailyTrainingEntry? = null
@@ -224,6 +226,9 @@ class HomeViewModelTest {
             )
             runCurrent()
             val known = vm.uiState.value
+            assertFalse(known.noActivity)
+            assertEquals(100, known.currentLevelXp)
+            assertEquals(500, known.xpPerLevel)
             assertEquals(0.2f, known.levelProgress)
             assertEquals(100, known.recentRecords.single().score)
             storage.failAllReads = true

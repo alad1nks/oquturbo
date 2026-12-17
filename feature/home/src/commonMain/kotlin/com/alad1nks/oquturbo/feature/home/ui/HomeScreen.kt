@@ -1,15 +1,14 @@
 package com.alad1nks.oquturbo.feature.home.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -22,18 +21,13 @@ import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.ViewColumn
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,15 +41,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -65,10 +58,13 @@ import com.alad1nks.oquturbo.core.data.model.GameModeId
 import com.alad1nks.oquturbo.core.data.model.GameSeriesKey
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
+import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboType
+import com.alad1nks.oquturbo.core.designsystem.theme.decorativeAccent
 import com.alad1nks.oquturbo.core.designsystem.theme.success
+import com.alad1nks.oquturbo.core.ui.component.AppButton
+import com.alad1nks.oquturbo.core.ui.component.AppButtonState
 import com.alad1nks.oquturbo.core.ui.component.AppCard
 import com.alad1nks.oquturbo.core.ui.component.AppCardTone
-import com.alad1nks.oquturbo.core.ui.component.PageHeader
 import com.alad1nks.oquturbo.core.ui.component.appBackground
 import com.alad1nks.oquturbo.core.ui.preview.ScreenshotPreview
 import com.alad1nks.oquturbo.resources.AppResource
@@ -152,20 +148,15 @@ internal fun HomeScreen(
                     end = OquTurboLayout.pageGutter,
                     bottom = 32.dp,
                 ),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item {
-                PageHeader(title = stringResource(AppResource.String.home_title))
-            }
-            item {
-                LevelProgress(
-                    level = uiState.overallLevel,
-                    rankNumber = uiState.rankNumber,
-                    progress = uiState.levelProgress,
-                )
-            }
+            val welcome =
+                uiState.noActivity && uiState.personalResult is PersonalResultState.Loaded &&
+                    uiState.dailyTraining?.completedCount == 0 && !uiState.trainingLoadFailed
+            item { TodayHeader(uiState, welcome) }
             item {
                 TrainingCard(
+                    welcome = welcome,
                     training = uiState.dailyTraining,
                     focus = uiState.focus,
                     failed = uiState.trainingLoadFailed,
@@ -174,6 +165,12 @@ internal fun HomeScreen(
                     onRetryTrainingClick = onRetryTrainingClick,
                     onStartTrainingClick = onStartTrainingClick,
                 )
+            }
+            item(key = "practice-rhythm") {
+                PracticeRhythmCard(uiState.practiceRhythm, onRetryPracticeHistoryClick) {
+                    captureChildReturnPosition()
+                    onWeeklyReviewClick()
+                }
             }
             item(key = "personal-result") {
                 PersonalResultCard(
@@ -185,12 +182,6 @@ internal fun HomeScreen(
                     },
                 )
             }
-            item(key = "practice-rhythm") {
-                PracticeRhythmCard(uiState.practiceRhythm, onRetryPracticeHistoryClick) {
-                    captureChildReturnPosition()
-                    onWeeklyReviewClick()
-                }
-            }
             item {
                 RecentRecords(records = uiState.recentRecords)
             }
@@ -199,61 +190,94 @@ internal fun HomeScreen(
 }
 
 @Composable
-private fun LevelProgress(
-    level: Int,
-    rankNumber: Int,
-    progress: Float,
-) {
-    AppCard(
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(OquTurboLayout.cardInset),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = stringResource(AppResource.String.home_overall_level, level),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    val rankNames = stringArrayResource(AppResource.Array.profile_rank_names)
-                    val rankName =
-                        rankNames.getOrNull(rankNumber - 1)
-                            ?: stringResource(AppResource.String.profile_rank_neutral_format, rankNumber)
-                    Text(
-                        text = stringResource(AppResource.String.home_rank, rankName),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                ) {
-                    Box(
-                        modifier = Modifier.size(54.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.EmojiEvents,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
+private fun TodayHeader(state: HomeUiState, welcome: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(
+            stringResource(
+                AppResource.String.home_today_brand,
+                stringResource(AppResource.String.home_title),
+                stringResource(AppResource.String.stats_today),
+            ).uppercase(),
+            style = OquTurboType.metadata,
+            color = colors.primary,
+        )
+        if (welcome || state.dailyTraining == null || state.trainingLoadFailed) {
+            TodaySun(Modifier.align(Alignment.CenterHorizontally).padding(top = 32.dp).size(124.dp))
+            if (welcome) {
+                Text(
+                    stringResource(AppResource.String.home_today_welcome),
+                    Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.headlineLarge,
+                )
+                Text(
+                    stringResource(AppResource.String.home_today_invite),
+                    Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                    color = colors.onSurfaceVariant,
+                )
             }
-            LinearProgressIndicator(
-                progress = { progress.coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth().height(10.dp).clip(MaterialTheme.shapes.small),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.primaryContainer,
-                strokeCap = StrokeCap.Round,
-            )
+            Column(Modifier.align(Alignment.CenterHorizontally), horizontalAlignment = Alignment.CenterHorizontally) {
+                TodayLevel(state)
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        stringResource(AppResource.String.home_today_training),
+                        style = MaterialTheme.typography.headlineLarge,
+                    )
+                    TodayLevel(state)
+                }
+                TodaySun(Modifier.size(68.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TodayLevel(state: HomeUiState) {
+    val colors = MaterialTheme.colorScheme
+    if (state.currentLevelXp != null && state.xpPerLevel != null) {
+        val xp =
+            stringResource(AppResource.String.profile_xp_format, state.currentLevelXp, state.xpPerLevel)
+        Text(
+            stringResource(AppResource.String.home_today_level, state.overallLevel, xp),
+            style = OquTurboType.metadata,
+            color = colors.onSurfaceVariant,
+        )
+        val rank =
+            stringArrayResource(AppResource.Array.profile_rank_names).getOrNull(state.rankNumber - 1)
+                ?: stringResource(AppResource.String.profile_rank_neutral_format, state.rankNumber)
+        Text(
+            stringResource(AppResource.String.home_rank, rank),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+        )
+    }
+}
+
+// Normalized geometry from the 96-unit Sunprint illustration.
+@Composable
+private fun TodaySun(modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Canvas(modifier) {
+        val unit = size.minDimension / 96
+        repeat(12) {
+            rotate(it * 30f) {
+                drawLine(
+                    colors.decorativeAccent,
+                    Offset(48 * unit, 11 * unit),
+                    Offset(48 * unit, 23 * unit),
+                    strokeWidth = 12 * unit,
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
+        drawCircle(colors.onBackground, radius = 25 * unit)
+        for (x in listOf(40, 56)) {
+            drawOval(colors.background, Offset((x - 3.5f) * unit, 41.5f * unit), Size(7 * unit, 11 * unit))
         }
     }
 }
@@ -264,109 +288,137 @@ private fun TrainingCard(
     training: HomeUiState.DailyTraining?,
     failed: Boolean,
     starting: Boolean,
+    welcome: Boolean,
     onStartTrainingClick: () -> Unit,
     onViewProgressClick: () -> Unit,
     onRetryTrainingClick: () -> Unit,
 ) {
-    AppCard(modifier = Modifier.fillMaxWidth(), tone = AppCardTone.Primary) {
+    val colors = MaterialTheme.colorScheme
+    if (failed || training == null || training.items.isEmpty()) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(OquTurboLayout.cardInset),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (training?.isCompleted == true) {
-                CompletedTrainingHeader()
-            } else {
-                Text(
-                    text = stringResource(AppResource.String.home_today_training),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
-            when {
-                failed ->
-                    Text(
-                        text = stringResource(AppResource.String.home_training_unavailable),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                training == null -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.CenterHorizontally).size(32.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        text = stringResource(AppResource.String.home_training_loading),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                }
-                else -> {
-                    Text(
-                        text =
-                            stringResource(
-                                AppResource.String.home_training_progress,
-                                training.completedCount,
-                                training.totalCount,
-                            ),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                    training.items.forEach { item -> TrainingItem(item) }
-                }
-            }
-            if (failed || training != null) {
-                val completed = training?.isCompleted == true
-                Button(
-                    onClick =
-                        when {
-                            failed -> onRetryTrainingClick
-                            completed -> onViewProgressClick
-                            else -> onStartTrainingClick
-                        },
-                    enabled = !starting,
-                    modifier =
-                        Modifier.align(Alignment.CenterHorizontally).widthIn(max = 360.dp)
-                            .fillMaxWidth().heightIn(min = 52.dp),
-                    shape = MaterialTheme.shapes.medium,
-                    contentPadding = PaddingValues(horizontal = OquTurboLayout.pageGutter, vertical = 12.dp),
+            Text(
+                if (failed) {
+                    stringResource(AppResource.String.home_training_unavailable)
+                } else {
+                    stringResource(AppResource.String.home_training_loading)
+                },
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+            )
+            AppButton(
+                label = stringResource(AppResource.String.home_retry_training),
+                onClick = onRetryTrainingClick,
+                modifier = Modifier.fillMaxWidth(),
+                state = if (failed && !starting) AppButtonState.Default else AppButtonState.Loading,
+            )
+            TrainingFocusStatus(focus)
+        }
+        return
+    }
+    val next = training.nextItem
+    val count = stringResource(AppResource.String.home_training_progress, training.completedCount, training.totalCount)
+    AppCard(
+        modifier = Modifier.fillMaxWidth(),
+        tone = AppCardTone.Primary,
+        containerColor = if (welcome) colors.background else colors.primaryContainer,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(if (welcome) 0.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (next == null) CompletedTrainingHeader()
+            if (!welcome) Text(count.uppercase(), style = OquTurboType.metadata, color = colors.primary)
+            if (next != null) {
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = colors.surface,
+                    border = BorderStroke(2.dp, colors.primary),
                 ) {
-                    val label =
-                        stringResource(
-                            when {
-                                failed -> AppResource.String.home_retry_training
-                                completed -> AppResource.String.home_view_progress
-                                training?.completedCount != 0 -> AppResource.String.home_continue_training
-                                else -> AppResource.String.home_start_training
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            if (welcome) {
+                                count
+                            } else {
+                                stringResource(
+                                    AppResource.String.home_today_next,
+                                    training.items.indexOf(next) + 1,
+                                ).uppercase()
                             },
+                            style = OquTurboType.metadata,
+                            color = colors.primary,
                         )
-                    if (LocalDensity.current.fontScale > 1.2f) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            TrainingActionLabel(label)
-                            if (!failed && !completed) TrainingPlayIcon()
-                        }
-                    } else {
-                        TrainingActionLabel(label, Modifier.weight(1f, fill = false))
-                        if (!failed && !completed) TrainingPlayIcon(Modifier.padding(start = 8.dp))
+                        Text(stringResource(next.game.titleResource()), style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            stringResource(
+                                AppResource.String.home_today_goal,
+                                stringResource(next.mode.titleResource()),
+                                next.requiredScore,
+                            ),
+                            color = colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                     }
                 }
             }
+            Column {
+                training.items.forEachIndexed { index, item ->
+                    if (item != next) TrainingItem(index + 1, item)
+                }
+            }
+            if (next == null) Text(stringResource(AppResource.String.home_today_games))
+            AppButton(
+                label =
+                    when {
+                        next == null -> stringResource(AppResource.String.home_today_explore)
+                        training.completedCount == 0 -> stringResource(AppResource.String.home_start_training)
+                        else ->
+                            stringResource(
+                                AppResource.String.home_today_resume,
+                                stringResource(next.game.titleResource()),
+                            )
+                    },
+                onClick = if (next == null) onViewProgressClick else onStartTrainingClick,
+                modifier = Modifier.fillMaxWidth(),
+                state = if (starting) AppButtonState.Loading else AppButtonState.Default,
+            )
             TrainingFocusStatus(focus)
         }
     }
 }
 
 @Composable
-private fun TrainingActionLabel(label: String, modifier: Modifier = Modifier) {
-    Text(
-        text = label,
-        modifier = modifier,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        textAlign = TextAlign.Center,
-    )
-}
-
-@Composable
-private fun TrainingPlayIcon(modifier: Modifier = Modifier) {
-    Icon(imageVector = Icons.Filled.PlayArrow, contentDescription = null, modifier = modifier)
+private fun TrainingItem(position: Int, item: HomeUiState.TrainingItem) {
+    val completed = stringResource(AppResource.String.home_training_item_completed)
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+            if (item.isCompleted) stateDescription = completed
+        },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(
+                AppResource.String.home_today_sequence,
+                position,
+                stringResource(item.game.titleResource()),
+                stringResource(
+                    AppResource.String.home_today_goal,
+                    stringResource(item.mode.titleResource()),
+                    item.requiredScore,
+                ),
+            ),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (item.isCompleted) {
+            Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.success)
+        }
+    }
 }
 
 @Composable
@@ -463,83 +515,6 @@ private fun RecentRecords(records: List<HomeUiState.RecentRecord>) {
             }
         }
     }
-}
-
-@Composable
-private fun TrainingItem(item: HomeUiState.TrainingItem) {
-    val completedState = stringResource(AppResource.String.home_training_item_completed)
-    BoxWithConstraints {
-        val compact = maxWidth < 300.dp || LocalDensity.current.fontScale > 1.2f
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 3.dp)
-                    .semantics {
-                        if (item.isCompleted) stateDescription = completedState
-                    },
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.62f),
-            ) {
-                Box(
-                    modifier = Modifier.size(40.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = item.game.icon(),
-                        contentDescription = null,
-                        modifier = Modifier.size(21.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = stringResource(item.game.titleResource()),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    textDecoration = if (item.isCompleted) TextDecoration.LineThrough else null,
-                )
-                Text(
-                    text = stringResource(item.mode.titleResource()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
-                    textDecoration = if (item.isCompleted) TextDecoration.LineThrough else null,
-                )
-                if (compact) TrainingScore(item)
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (!compact) TrainingScore(item)
-                if (item.isCompleted) {
-                    Icon(
-                        imageVector = Icons.Filled.CheckCircle,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.success,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TrainingScore(item: HomeUiState.TrainingItem) {
-    Text(
-        text = stringResource(AppResource.String.home_training_score_goal, item.requiredScore),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
-        textDecoration = if (item.isCompleted) TextDecoration.LineThrough else null,
-    )
 }
 
 internal fun HomeUiState.Game.titleResource(): StringResource =
@@ -649,12 +624,7 @@ internal fun HomeUiState.Game.icon(): ImageVector =
 @ScreenshotPreview
 @Composable
 private fun HomeScreenPreview() {
-    OquTurboTheme {
-        HomeScreen(
-            uiState = HomeUiState(personalResult = previewNoRecentResult()),
-            onStartTrainingClick = {},
-        )
-    }
+    TrainingStatePreview(completedCount = 0)
 }
 
 @Preview(
@@ -672,7 +642,8 @@ private fun HomeScreenPopulatedPreview() {
                     personalResult = previewNoRecentResult(),
                     overallLevel = 17,
                     rankNumber = 4,
-                    levelProgress = 0.68f,
+                    currentLevelXp = 340,
+                    xpPerLevel = 500,
                     dailyTraining = previewDailyTraining(completed = false),
                     recentRecords =
                         listOf(
@@ -714,7 +685,8 @@ private fun HomeScreenCompletedTrainingPreview() {
                     personalResult = previewNoRecentResult(),
                     overallLevel = 21,
                     rankNumber = 5,
-                    levelProgress = 0.1f,
+                    currentLevelXp = 50,
+                    xpPerLevel = 500,
                     dailyTraining = previewDailyTraining(completed = true),
                 ),
             onStartTrainingClick = {},
@@ -830,7 +802,7 @@ private fun SymbolCountHomeRecordPreview() {
 @ScreenshotPreview
 @Composable
 private fun HomeFreshTrainingPreview() {
-    TrainingStatePreview(completedCount = 0)
+    TrainingStatePreview(completedCount = 0, returning = true)
 }
 
 @Preview(name = "Home loading training", widthDp = 390, heightDp = 1000)
@@ -892,13 +864,23 @@ private fun HomeDarkErrorPreview() {
 }
 
 @Composable
-private fun TrainingStatePreview(completedCount: Int, starting: Boolean = false) {
+private fun TrainingStatePreview(completedCount: Int, starting: Boolean = false, returning: Boolean = false) {
     val training = previewDailyTraining(completed = false)
-    OquTurboTheme {
+    OquTurboTheme(darkTheme = returning) {
         HomeScreen(
             uiState =
                 HomeUiState(
                     personalResult = previewNoRecentResult(),
+                    noActivity = completedCount == 0 && !returning,
+                    practiceRhythm = if (returning) previewPractice() else PracticeRhythmState.Loading,
+                    currentLevelXp =
+                        when {
+                            returning -> 470
+                            completedCount == 0 -> 0
+                            else -> 484
+                        },
+                    xpPerLevel = 500,
+                    overallLevel = if (completedCount == 0 && !returning) 1 else 5,
                     dailyTraining =
                         training.copy(
                             items =
