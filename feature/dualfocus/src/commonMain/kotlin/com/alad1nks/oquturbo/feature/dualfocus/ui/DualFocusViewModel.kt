@@ -27,6 +27,7 @@ internal data class DualFocusUiState(
     val previousRecord: Int = 0,
     val durationMillis: Long = 0,
     val isRecordLoading: Boolean = true,
+    val isSaved: Boolean = false,
     val isNewRecord: Boolean = false,
     val correctFeedbackLane: DualFocusLane? = null,
 )
@@ -211,7 +212,7 @@ internal class DualFocusViewModel(
                 }
             if (token != attemptToken) return@launch
             record = maxOf(record, session.score)
-            publish(isNewRecord = session.isNewRecord, durationMillis = duration)
+            publish(isSaved = true, isNewRecord = session.isNewRecord, durationMillis = duration)
         }
     }
 
@@ -221,6 +222,7 @@ internal class DualFocusViewModel(
 
     private fun publish(
         isRecordLoading: Boolean = _uiState.value.isRecordLoading,
+        isSaved: Boolean = game.state.phase == DualFocusPhase.Result && _uiState.value.isSaved,
         isNewRecord: Boolean = _uiState.value.isNewRecord,
         durationMillis: Long = _uiState.value.durationMillis,
         correctFeedbackLane: DualFocusLane? = _uiState.value.correctFeedbackLane,
@@ -232,6 +234,7 @@ internal class DualFocusViewModel(
                 previousRecord = previousRecord,
                 durationMillis = durationMillis,
                 isRecordLoading = isRecordLoading,
+                isSaved = isSaved,
                 isNewRecord = isNewRecord,
                 correctFeedbackLane = correctFeedbackLane,
             )

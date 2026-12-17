@@ -1,0 +1,19 @@
+<resources>
+    <string name="dual_focus_complete">Раунд завершён</string>
+    <string name="dual_focus_count">Верно %1$d</string>
+    <string name="dual_focus_example">Здесь совпадает только фигура слева.</string>
+    <string name="dual_focus_hidden">Скрыто</string>
+    <string name="dual_focus_ignore">Пропускайте остальные фигуры.</string>
+    <string name="dual_focus_leave">Выйти из раунда</string>
+    <string name="dual_focus_left">Цель слева</string>
+    <string name="dual_focus_logged">Практика записана. План на день не изменился.</string>
+    <string name="dual_focus_match_rule">Нажимайте только на совпадающие фигуры.</string>
+    <string name="dual_focus_practice">ДВОЙНОЙ ФОКУС   /   ПРАКТИКА</string>
+    <string name="dual_focus_review">К результату</string>
+    <string name="dual_focus_right">Цель справа</string>
+    <string name="dual_focus_tap_left">Нажать слева</string>
+    <string name="dual_focus_tap_right">Нажать справа</string>
+    <string name="dual_focus_tapped_left">Нажато слева</string>
+    <string name="dual_focus_tapped_right">Нажато справа</string>
+    <string name="dual_focus_xp">+%1$d XP</string>
+</resources>

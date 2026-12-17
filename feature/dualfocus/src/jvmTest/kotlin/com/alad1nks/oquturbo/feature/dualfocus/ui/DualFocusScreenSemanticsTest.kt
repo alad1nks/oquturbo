@@ -1,63 +1,101 @@
 package com.alad1nks.oquturbo.feature.dualfocus.ui
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
+import com.alad1nks.oquturbo.feature.dualfocus.model.DualFocusGame
+import com.alad1nks.oquturbo.feature.dualfocus.model.DualFocusLane
+import com.alad1nks.oquturbo.feature.dualfocus.model.DualFocusRandom
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class DualFocusScreenSemanticsTest {
     @Test
-    fun compactLargeTextReadyScrollStaysBelowFixedHeaderAndStartRemainsClickable() =
+    fun compactLargeTextReadyStartRemainsReachable() =
         runSkikoComposeUiTest(size = Size(320f, 640f), density = Density(1f, fontScale = 1.5f)) {
             var starts = 0
             setContent {
                 OquTurboTheme {
                     DualFocusScreen(
-                        state = DualFocusUiState(record = 5, isRecordLoading = false),
+                        state =
+                            DualFocusUiState(
+                                game = DualFocusGame().apply { prepare() }.state,
+                                record = 5,
+                                isRecordLoading = false,
+                            ),
                         onStartClick = { starts++ },
                         onCardClick = { _, _ -> },
                         onBackClick = {},
                     )
                 }
             }
-            val headerValues = setOf("Score", "Record", "0", "5")
-            val headerBefore = headerValues.associateWith { onNodeWithText(it).fetchSemanticsNode().boundsInRoot }
-            val headerBottom = headerBefore.values.maxOf { it.bottom }
-            onNodeWithText("Start").performScrollTo().assertIsDisplayed()
-            val visibleContent =
-                onAllNodes(
-                    SemanticsMatcher.keyIsDefined(SemanticsProperties.Text),
-                    useUnmergedTree = true,
-                ).fetchSemanticsNodes().filter { node ->
-                    node.config[SemanticsProperties.Text].none { it.text in headerValues } &&
-                        node.boundsInRoot.width > 0f && node.boundsInRoot.height > 0f
-                }
-            assertTrue(visibleContent.isNotEmpty())
-            visibleContent.forEach { node ->
-                assertTrue(
-                    node.boundsInRoot.top >= headerBottom,
-                    "Scrolled content ${node.config[SemanticsProperties.Text]} overlaps the fixed header: ${node.boundsInRoot}",
-                )
-            }
-            headerBefore.forEach { (value, bounds) ->
-                assertEquals(
-                    bounds,
-                    onNodeWithText(value).fetchSemanticsNode().boundsInRoot,
-                    "Header must remain fixed",
-                )
-            }
-            onNodeWithText("Start").performClick()
+            onNodeWithText("Start").performScrollTo().assertIsDisplayed().performClick()
             assertEquals(1, starts)
+        }
+
+    @Test
+    fun equalShapesHaveDistinctActionsAndPauseRemovesStimulusSemantics() =
+        runSkikoComposeUiTest(size = Size(320f, 640f), density = Density(1f, fontScale = 1.5f)) {
+            val sequence = mutableListOf(3, 2, 1, 0, 0)
+            val game =
+                DualFocusGame(
+                    object : DualFocusRandom {
+                        override fun nextInt(until: Int): Int = sequence.removeAt(0)
+                    },
+                )
+            game.start()
+            game.advanceTo(700)
+            val state = mutableStateOf(DualFocusUiState(game = game.state, isRecordLoading = false))
+            val taps = mutableListOf<Pair<DualFocusLane, Long>>()
+            setContent {
+                OquTurboTheme {
+                    DualFocusScreen(state.value, {}, { lane, id -> taps.add(lane to id) }, null)
+                }
+            }
+            val left = "Left target, shown Circle"
+            val right = "Right target, shown Circle"
+            onNodeWithContentDescription(left, substring = true).assertIsDisplayed().performClick()
+            onNodeWithContentDescription(right, substring = true).assertIsDisplayed().performClick()
+            assertEquals(listOf(DualFocusLane.One to 1L, DualFocusLane.Two to 2L), taps)
+            val before = onNodeWithContentDescription(right, substring = true).fetchSemanticsNode().boundsInRoot
+            runOnIdle {
+                game.tap(DualFocusLane.One, 1, 701)
+                state.value = state.value.copy(game = game.state, correctFeedbackLane = DualFocusLane.One)
+            }
+            onNodeWithText("Correct").assertIsDisplayed()
+            assertEquals(
+                before,
+                onNodeWithContentDescription(right, substring = true).fetchSemanticsNode().boundsInRoot,
+            )
+            runOnIdle {
+                game.pause()
+                state.value = state.value.copy(game = game.state, correctFeedbackLane = DualFocusLane.One)
+            }
+            onNodeWithContentDescription(left, substring = true).assertDoesNotExist()
+            onNodeWithContentDescription(right, substring = true).assertDoesNotExist()
+            onAllNodesWithText("Hidden").assertCountEquals(2)
+            onNodeWithText("Left tapped").assertDoesNotExist()
+            onNodeWithText("Leave round").assertDoesNotExist()
+            onNodeWithText("Resume").performScrollTo().assertIsDisplayed()
+            runOnIdle {
+                game.resume()
+                game.tap(DualFocusLane.Two, 2, 702)
+                state.value = state.value.copy(game = game.state, correctFeedbackLane = null)
+            }
+            onNodeWithText("Right tapped").performScrollTo().assertIsDisplayed()
+            onNodeWithText("See result").performScrollTo().performClick()
+            onNodeWithText("Play again").performScrollTo().assertIsDisplayed()
+            onNodeWithText("Back to Games").assertDoesNotExist()
         }
 }

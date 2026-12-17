@@ -61,7 +61,6 @@ class DualFocusGame(
 
     fun start(nowMillis: Long = 0) {
         val targets = state.targets.takeIf { state.phase == DualFocusPhase.Ready && it.size == 2 } ?: chooseTargets()
-        nextCardId = 1
         eventsSinceTarget[DualFocusLane.One] = 0
         eventsSinceTarget[DualFocusLane.Two] = 0
         state =
@@ -191,7 +190,7 @@ class DualFocusGame(
         state =
             state.copy(
                 phase = DualFocusPhase.Result,
-                cards = emptyMap(),
+                cards = state.cards + (card.lane to card),
                 nextEventsAtMillis = emptyMap(),
                 result = DualFocusResult(failure, card.lane, card.targetShape, shownShape),
             )

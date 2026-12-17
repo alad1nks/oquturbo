@@ -215,6 +215,35 @@ class DualFocusGameTest {
         assertEquals(active, game.state)
     }
 
+    @Test
+    fun identicalCirclesResolveOnlyAgainstTheirOwnTargets() {
+        fun pairedGame() =
+            DualFocusGame(FakeRandom(3, 2, 1, 0, 0)).apply {
+                start()
+                advanceTo(700)
+            }
+        val game = pairedGame()
+        val pair = game.state.cards
+        assertEquals(listOf(DualFocusShape.Circle, DualFocusShape.Circle), pair.values.map { it.shownShape })
+        val left = pair.getValue(DualFocusLane.One)
+        val right = pair.getValue(DualFocusLane.Two)
+        game.tap(left.lane, left.id, 701)
+        game.tap(left.lane, left.id, 702)
+        assertEquals(1, game.state.score)
+        assertEquals(right, game.state.cards[right.lane])
+
+        val wrong = pairedGame()
+        wrong.tap(right.lane, right.id, 701)
+        assertEquals(0, wrong.state.score)
+        assertEquals(right.lane, wrong.state.result?.lane)
+        assertEquals(DualFocusFailure.WrongTap, wrong.state.result?.failure)
+        assertEquals(pair, wrong.state.cards)
+        wrong.start()
+        val fresh = wrong.state
+        wrong.tap(left.lane, left.id, 0)
+        assertEquals(fresh, wrong.state)
+    }
+
     private class FakeRandom(vararg values: Int) : DualFocusRandom {
         private val values = values.toMutableList()
 
