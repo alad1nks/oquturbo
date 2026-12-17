@@ -15,7 +15,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.time.TimeSource
@@ -32,17 +32,18 @@ internal class MemoryGridViewModel(
     private var startedAt = timeSource.markNow()
     private var completedDurationMillis: Long? = null
     private var record = 0
+    private var interrupted = false
+    private var saved: Boolean? = null
     private var sessionRecorded = false
     private var completedWithNewRecord = false
     private var currentAttemptId = 0L
 
     init {
         viewModelScope.launch {
-            record =
-                activityRepository.observeRecords().first()
-                    .filter { it.game == GameId.MemoryGrid && it.mode == mode.activityMode }
-                    .maxOfOrNull { it.score } ?: 0
-            publish()
+            activityRepository.observeRecords().catch { emit(emptyList()) }.collect { records ->
+                record = maxOf(record, records.bestFor(mode) ?: 0)
+                publish()
+            }
         }
     }
 
@@ -51,6 +52,8 @@ internal class MemoryGridViewModel(
         currentAttemptId++
         startedAt = timeSource.markNow()
         completedDurationMillis = null
+        interrupted = false
+        saved = null
         sessionRecorded = false
         completedWithNewRecord = false
         game.start()
@@ -59,7 +62,7 @@ internal class MemoryGridViewModel(
     }
 
     fun selectCell(cellIndex: Int) {
-        if (game.state.phase != MemoryGridPhase.AwaitingInput) return
+        if (interrupted || game.state.phase != MemoryGridPhase.AwaitingInput) return
         game.selectCell(cellIndex)
         if (game.state.phase == MemoryGridPhase.GameOver) {
             completedDurationMillis = startedAt.elapsedNow().inWholeMilliseconds.coerceAtLeast(0)
@@ -67,15 +70,37 @@ internal class MemoryGridViewModel(
         publish()
         if (game.state.phase == MemoryGridPhase.GameOver) recordSession()
         if (game.state.phase == MemoryGridPhase.RoundSuccess) {
-            presentationJob?.cancel()
-            presentationJob =
-                viewModelScope.launch {
-                    delay(ROUND_SUCCESS_MILLIS)
-                    game.continueAfterSuccess()
-                    publish()
-                    schedulePresentation()
-                }
+            scheduleNextRound()
         }
+    }
+
+    fun interrupt() {
+        if (game.state.phase == MemoryGridPhase.Ready || game.state.phase == MemoryGridPhase.GameOver) return
+        presentationJob?.cancel()
+        interrupted = true
+        publish()
+    }
+
+    fun resume() {
+        if (!interrupted) return
+        interrupted = false
+        publish()
+        when (game.state.phase) {
+            MemoryGridPhase.ShowingSequence -> schedulePresentation()
+            MemoryGridPhase.RoundSuccess -> scheduleNextRound()
+            else -> Unit
+        }
+    }
+
+    private fun scheduleNextRound() {
+        presentationJob?.cancel()
+        presentationJob =
+            viewModelScope.launch {
+                delay(ROUND_SUCCESS_MILLIS)
+                game.continueAfterSuccess()
+                publish()
+                schedulePresentation()
+            }
     }
 
     private fun schedulePresentation() {
@@ -93,7 +118,9 @@ internal class MemoryGridViewModel(
     private fun publish() {
         _uiState.value =
             game.state.copy(
-                record = maxOf(record, game.state.score),
+                record = record,
+                interrupted = interrupted,
+                saved = saved,
                 isNewRecord = completedWithNewRecord,
                 completedDurationMillis = completedDurationMillis,
             )
@@ -118,17 +145,20 @@ internal class MemoryGridViewModel(
                             durationMillis = durationMillis,
                             isNewRecord = isNewRecord,
                         )
+                    record = maxOf(record, recordedSession.score)
                     if (completedAttemptId == currentAttemptId && game.state.phase == MemoryGridPhase.GameOver) {
                         completedWithNewRecord = recordedSession.isNewRecord
-                        if (recordedSession.isNewRecord) record = recordedSession.score
-                        publish()
+                        saved = true
                     }
+                    publish()
                 }
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                // A failed activity write must not make the completed game unusable.
-                // The acknowledgement remains false until a repository-confirmed record exists.
+                if (completedAttemptId == currentAttemptId) {
+                    saved = false
+                    publish()
+                }
             }
         }
     }
@@ -143,7 +173,7 @@ internal class MemoryGridViewModel(
     }
 }
 
-private val MemoryGridGameMode.activityMode: GameModeId
+internal val MemoryGridGameMode.activityMode: GameModeId
     get() =
         when (this) {
             MemoryGridGameMode.Route -> GameModeId.MemoryGridRoute

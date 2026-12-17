@@ -186,6 +186,8 @@ data class MemoryGridState(
     val record: Int = 0,
     val isNewRecord: Boolean = false,
     val completedDurationMillis: Long? = null,
+    val interrupted: Boolean = false,
+    val saved: Boolean? = null,
 ) {
     val cellCount: Int
         get() = gridSize * gridSize

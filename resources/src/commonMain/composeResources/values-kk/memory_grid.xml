@@ -1,0 +1,21 @@
+<resources>
+    <string name="memory_grid_choose">Режимді таңдаңыз</string>
+    <string name="memory_grid_practice">Жеке жаттығу · Күндік жоспар өзгермейді</string>
+    <string name="memory_grid_forward">Тура рет</string>
+    <string name="memory_grid_best">Үздік нәтиже: %1$d</string>
+    <string name="memory_grid_history">Тарих · %1$s</string>
+    <string name="memory_grid_xp">+%1$d XP</string>
+    <string name="memory_grid_unsaved">Нәтиже сақталмады</string>
+    <string name="memory_grid_turn">Сіздің кезегіңіз</string>
+    <string name="memory_grid_watch">Қараңыз</string>
+    <string name="memory_grid_watch_order">Ретін есте сақтаңыз</string>
+    <string name="memory_grid_watch_flash">Белгіленген ұяшықтарды есте сақтаңыз</string>
+    <string name="memory_grid_same">Сол ретпен басыңыз</string>
+    <string name="memory_grid_backward">Кері ретпен басыңыз</string>
+    <string name="memory_grid_any">Кез келген ретпен басыңыз</string>
+    <string name="memory_grid_marked">Белгіленген</string>
+    <string name="memory_grid_count">%2$d ішінен %1$d · %3$s</string>
+    <string name="memory_grid_wait">Ұяшықтар сөнгенше күтіңіз.</string>
+    <string name="memory_grid_resume">Жалғастыру</string>
+    <string name="memory_grid_leave">Раундтан шығу</string>
+</resources>

@@ -275,13 +275,18 @@ import oquturbo.resources.generated.resources.library_wide_eye
 import oquturbo.resources.generated.resources.library_word_flow
 import oquturbo.resources.generated.resources.memory_grid_accepted_taps
 import oquturbo.resources.generated.resources.memory_grid_accepted_taps_count
+import oquturbo.resources.generated.resources.memory_grid_any
 import oquturbo.resources.generated.resources.memory_grid_back
+import oquturbo.resources.generated.resources.memory_grid_backward
+import oquturbo.resources.generated.resources.memory_grid_best
 import oquturbo.resources.generated.resources.memory_grid_cell_accepted
 import oquturbo.resources.generated.resources.memory_grid_cell_description
 import oquturbo.resources.generated.resources.memory_grid_cell_expected
 import oquturbo.resources.generated.resources.memory_grid_cell_feedback_description
 import oquturbo.resources.generated.resources.memory_grid_cell_remaining
 import oquturbo.resources.generated.resources.memory_grid_cell_wrong
+import oquturbo.resources.generated.resources.memory_grid_choose
+import oquturbo.resources.generated.resources.memory_grid_count
 import oquturbo.resources.generated.resources.memory_grid_duration_less_than_one_second
 import oquturbo.resources.generated.resources.memory_grid_duration_minutes
 import oquturbo.resources.generated.resources.memory_grid_duration_minutes_seconds
@@ -290,6 +295,7 @@ import oquturbo.resources.generated.resources.memory_grid_flash_result
 import oquturbo.resources.generated.resources.memory_grid_flash_rule
 import oquturbo.resources.generated.resources.memory_grid_flash_subtitle
 import oquturbo.resources.generated.resources.memory_grid_flash_title
+import oquturbo.resources.generated.resources.memory_grid_forward
 import oquturbo.resources.generated.resources.memory_grid_game_over
 import oquturbo.resources.generated.resources.memory_grid_game_over_flash
 import oquturbo.resources.generated.resources.memory_grid_hint_mistake
@@ -297,17 +303,22 @@ import oquturbo.resources.generated.resources.memory_grid_hint_ready
 import oquturbo.resources.generated.resources.memory_grid_hint_repeat
 import oquturbo.resources.generated.resources.memory_grid_hint_success
 import oquturbo.resources.generated.resources.memory_grid_hint_watch
+import oquturbo.resources.generated.resources.memory_grid_history
+import oquturbo.resources.generated.resources.memory_grid_leave
 import oquturbo.resources.generated.resources.memory_grid_legend_accepted
 import oquturbo.resources.generated.resources.memory_grid_legend_expected
 import oquturbo.resources.generated.resources.memory_grid_legend_remaining
 import oquturbo.resources.generated.resources.memory_grid_legend_wrong
 import oquturbo.resources.generated.resources.memory_grid_length
+import oquturbo.resources.generated.resources.memory_grid_marked
 import oquturbo.resources.generated.resources.memory_grid_menu_subtitle
 import oquturbo.resources.generated.resources.memory_grid_menu_title
 import oquturbo.resources.generated.resources.memory_grid_new_record
+import oquturbo.resources.generated.resources.memory_grid_practice
 import oquturbo.resources.generated.resources.memory_grid_ready_title
 import oquturbo.resources.generated.resources.memory_grid_result
 import oquturbo.resources.generated.resources.memory_grid_result_duration
+import oquturbo.resources.generated.resources.memory_grid_resume
 import oquturbo.resources.generated.resources.memory_grid_retry
 import oquturbo.resources.generated.resources.memory_grid_reverse_rule
 import oquturbo.resources.generated.resources.memory_grid_reverse_subtitle
@@ -316,10 +327,18 @@ import oquturbo.resources.generated.resources.memory_grid_rounds
 import oquturbo.resources.generated.resources.memory_grid_route_subtitle
 import oquturbo.resources.generated.resources.memory_grid_route_title
 import oquturbo.resources.generated.resources.memory_grid_rule
+import oquturbo.resources.generated.resources.memory_grid_same
 import oquturbo.resources.generated.resources.memory_grid_score
 import oquturbo.resources.generated.resources.memory_grid_session_correct_taps
 import oquturbo.resources.generated.resources.memory_grid_start
 import oquturbo.resources.generated.resources.memory_grid_title
+import oquturbo.resources.generated.resources.memory_grid_turn
+import oquturbo.resources.generated.resources.memory_grid_unsaved
+import oquturbo.resources.generated.resources.memory_grid_wait
+import oquturbo.resources.generated.resources.memory_grid_watch
+import oquturbo.resources.generated.resources.memory_grid_watch_flash
+import oquturbo.resources.generated.resources.memory_grid_watch_order
+import oquturbo.resources.generated.resources.memory_grid_xp
 import oquturbo.resources.generated.resources.number_trail_active_time
 import oquturbo.resources.generated.resources.number_trail_back
 import oquturbo.resources.generated.resources.number_trail_board_complete
@@ -1354,6 +1373,25 @@ object AppResource {
         val games_coming_soon_title = Res.string.games_coming_soon_title
         val games_memory_grid_title = Res.string.games_memory_grid_title
         val memory_grid_title = Res.string.memory_grid_title
+        val memory_grid_choose = Res.string.memory_grid_choose
+        val memory_grid_practice = Res.string.memory_grid_practice
+        val memory_grid_forward = Res.string.memory_grid_forward
+        val memory_grid_best = Res.string.memory_grid_best
+        val memory_grid_history = Res.string.memory_grid_history
+        val memory_grid_xp = Res.string.memory_grid_xp
+        val memory_grid_unsaved = Res.string.memory_grid_unsaved
+        val memory_grid_turn = Res.string.memory_grid_turn
+        val memory_grid_watch = Res.string.memory_grid_watch
+        val memory_grid_watch_order = Res.string.memory_grid_watch_order
+        val memory_grid_watch_flash = Res.string.memory_grid_watch_flash
+        val memory_grid_same = Res.string.memory_grid_same
+        val memory_grid_backward = Res.string.memory_grid_backward
+        val memory_grid_any = Res.string.memory_grid_any
+        val memory_grid_marked = Res.string.memory_grid_marked
+        val memory_grid_count = Res.string.memory_grid_count
+        val memory_grid_wait = Res.string.memory_grid_wait
+        val memory_grid_resume = Res.string.memory_grid_resume
+        val memory_grid_leave = Res.string.memory_grid_leave
         val memory_grid_menu_title = Res.string.memory_grid_menu_title
         val memory_grid_menu_subtitle = Res.string.memory_grid_menu_subtitle
         val memory_grid_route_title = Res.string.memory_grid_route_title

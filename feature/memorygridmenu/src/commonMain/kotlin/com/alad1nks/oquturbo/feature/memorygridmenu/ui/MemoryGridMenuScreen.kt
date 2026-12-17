@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -25,8 +23,8 @@ import com.alad1nks.oquturbo.core.ui.component.PageHeader
 import com.alad1nks.oquturbo.core.ui.component.appBackground
 import com.alad1nks.oquturbo.core.ui.preview.ScreenshotPreview
 import com.alad1nks.oquturbo.feature.memorygrid.model.MemoryGridGameMode
-import com.alad1nks.oquturbo.resources.AppResource
 import org.jetbrains.compose.resources.stringResource
+import com.alad1nks.oquturbo.resources.AppResource.String as Strings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,12 +32,13 @@ internal fun MemoryGridMenuScreen(
     onModeClick: (MemoryGridGameMode) -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    bests: Map<MemoryGridGameMode, Int> = emptyMap(),
 ) {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     Box(modifier.fillMaxSize().appBackground().nestedScroll(scrollBehavior.nestedScrollConnection)) {
         Column(Modifier.align(Alignment.TopCenter).fillMaxSize()) {
             AppTopBar(
-                title = stringResource(AppResource.String.memory_grid_title),
+                title = stringResource(Strings.memory_grid_title),
                 onBackClick = onBackClick,
                 scrollBehavior = scrollBehavior,
             )
@@ -57,33 +56,37 @@ internal fun MemoryGridMenuScreen(
             ) {
                 item {
                     PageHeader(
-                        title = stringResource(AppResource.String.memory_grid_menu_title),
-                        subtitle = stringResource(AppResource.String.memory_grid_menu_subtitle),
+                        title = stringResource(Strings.memory_grid_choose),
+                        subtitle = stringResource(Strings.memory_grid_practice),
                     )
                 }
-                item {
-                    GameMenuItem(
-                        imageVector = Icons.Outlined.GridView,
-                        title = stringResource(AppResource.String.memory_grid_route_title),
-                        subtitle = stringResource(AppResource.String.memory_grid_route_subtitle),
-                        onClick = { onModeClick(MemoryGridGameMode.Route) },
-                    )
-                }
-                item {
-                    GameMenuItem(
-                        imageVector = Icons.Outlined.GridView,
-                        title = stringResource(AppResource.String.memory_grid_reverse_title),
-                        subtitle = stringResource(AppResource.String.memory_grid_reverse_subtitle),
-                        onClick = { onModeClick(MemoryGridGameMode.Reverse) },
-                    )
-                }
-                item {
-                    GameMenuItem(
-                        imageVector = Icons.Outlined.GridView,
-                        title = stringResource(AppResource.String.memory_grid_flash_title),
-                        subtitle = stringResource(AppResource.String.memory_grid_flash_subtitle),
-                        onClick = { onModeClick(MemoryGridGameMode.Flash) },
-                    )
+                MemoryGridGameMode.entries.forEachIndexed { index, mode ->
+                    item {
+                        val (title, rule) =
+                            when (mode) {
+                                MemoryGridGameMode.Route ->
+                                    Strings.memory_grid_forward to Strings.memory_grid_rule
+                                MemoryGridGameMode.Reverse ->
+                                    Strings.memory_grid_reverse_title to Strings.memory_grid_reverse_rule
+                                MemoryGridGameMode.Flash ->
+                                    Strings.memory_grid_flash_title to Strings.memory_grid_flash_rule
+                            }
+                        GameMenuItem(
+                            tile = (index + 1).toString(),
+                            skill =
+                                bests[mode]?.let { stringResource(Strings.memory_grid_best, it) }
+                                    ?: stringResource(
+                                        if (mode == MemoryGridGameMode.Flash) {
+                                            Strings.memory_grid_rounds
+                                        } else {
+                                            Strings.memory_grid_length
+                                        },
+                                    ),
+                            title = stringResource(title),
+                            rule = stringResource(rule),
+                            onClick = { onModeClick(mode) },
+                        )
+                    }
                 }
             }
         }
@@ -94,5 +97,5 @@ internal fun MemoryGridMenuScreen(
 @ScreenshotPreview
 @Composable
 private fun MemoryGridMenuPreview() {
-    OquTurboTheme { MemoryGridMenuScreen({}, {}) }
+    OquTurboTheme { MemoryGridMenuScreen({}, {}, bests = mapOf(MemoryGridGameMode.Reverse to 10)) }
 }

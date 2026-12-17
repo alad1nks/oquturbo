@@ -5,6 +5,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.composable
 import com.alad1nks.oquturbo.feature.memorygrid.model.MemoryGridGameMode
+import com.alad1nks.oquturbo.feature.memorygrid.ui.memoryGridBests
 import com.alad1nks.oquturbo.feature.memorygridmenu.ui.MemoryGridMenuScreen
 import kotlinx.serialization.Serializable
 
@@ -18,6 +19,6 @@ fun NavGraphBuilder.memoryGridMenuScreen(
     onBackClick: () -> Unit,
 ) {
     composable<MemoryGridMenuRoute> {
-        MemoryGridMenuScreen(onModeClick = onModeClick, onBackClick = onBackClick)
+        MemoryGridMenuScreen(onModeClick = onModeClick, onBackClick = onBackClick, bests = memoryGridBests())
     }
 }
