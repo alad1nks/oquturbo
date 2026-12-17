@@ -80,7 +80,7 @@ private fun PracticeScrolledErrorPreview() {
                 practiceRhythm = PracticeRhythmState.Error,
             ),
             {},
-            listState = rememberLazyListState(initialFirstVisibleItemIndex = 4),
+            listState = rememberLazyListState(initialFirstVisibleItemIndex = 2),
         )
     }
 }
