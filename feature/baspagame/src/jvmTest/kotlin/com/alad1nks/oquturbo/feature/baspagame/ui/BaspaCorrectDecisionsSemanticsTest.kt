@@ -107,6 +107,56 @@ class BaspaCorrectDecisionsSemanticsTest {
     }
 
     @Test
+    fun fourLettersFeedbackKeepsTheTimerAndStimulusInPlace() {
+        val originalLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.ENGLISH)
+            runDesktopComposeUiTest(width = 320, height = 640) {
+                val playing =
+                    BaspaGameUiState(
+                        mode = BaspaGameMode.WordLength,
+                        wordLength = 4,
+                        stimulus = "book",
+                        trainingRequiredScore = 8,
+                        phase = BaspaGameUiState.Phase.Playing,
+                    )
+                val state = mutableStateOf(playing)
+                setContent {
+                    CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
+                        OquTurboTheme {
+                            BaspaGameScreen(state.value, {}, {}, {}, {}, {})
+                        }
+                    }
+                }
+                val book = onNodeWithText("book", useUnmergedTree = true).assertIsDisplayed()
+                val timer = onNodeWithText("Time left", useUnmergedTree = true).assertIsDisplayed()
+                val before = book.fetchSemanticsNode().boundsInRoot
+                val timerBounds = timer.fetchSemanticsNode().boundsInRoot
+                runOnIdle {
+                    state.value =
+                        playing.copy(
+                            stimulus = "",
+                            previousStimulus = "book",
+                            decision = Decision.Tap,
+                            score = 1,
+                            intervalMillis = 1900,
+                        )
+                }
+                onNodeWithText("Tap · +1", useUnmergedTree = true).assertIsDisplayed()
+                assertEquals(before, book.fetchSemanticsNode().boundsInRoot)
+                assertEquals(timerBounds, timer.fetchSemanticsNode().boundsInRoot)
+                runOnIdle {
+                    state.value = state.value.copy(previousStimulus = "sun", decision = Decision.Skip)
+                }
+                onNodeWithText("Skipped", useUnmergedTree = true).assertIsDisplayed()
+                assertEquals(timerBounds, timer.fetchSemanticsNode().boundsInRoot)
+            }
+        } finally {
+            Locale.setDefault(originalLocale)
+        }
+    }
+
+    @Test
     fun completedZeroIsExposedOnlyInResult() {
         val originalLocale = Locale.getDefault()
         try {
@@ -140,6 +190,12 @@ class BaspaCorrectDecisionsSemanticsTest {
                 ).forEach { phase ->
                     runOnIdle { state.value = state.value.copy(phase = phase) }
                     onNodeWithText("Correct decisions:", substring = true).assertDoesNotExist()
+                    val stimulus = onNodeWithText("CAR", useUnmergedTree = true)
+                    if (phase == BaspaGameUiState.Phase.Playing) {
+                        stimulus.assertIsDisplayed()
+                    } else {
+                        stimulus.assertDoesNotExist()
+                    }
                 }
                 runOnIdle {
                     state.value =

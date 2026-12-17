@@ -402,6 +402,58 @@ class BaspaGameViewModelTest {
             }
         }
 
+    @Test
+    fun fourLettersTapAndSkipGiveOnePointAndTwoCorrectDecisions() =
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            try {
+                val storage = RecordingStorage()
+                var match = true
+                val vm =
+                    BaspaGameViewModel(
+                        mode = BaspaGameMode.WordLength,
+                        content = testContent(true).copy(wordLengths = listOf(4), allWords = listOf("book", "sun")),
+                        trainingEntryId = null,
+                        trainingRequiredScore = null,
+                        repository = BaspaGameRepository(storage),
+                        gameActivityRepository = GameActivityRepository(storage),
+                        dailyTrainingRepository = DailyTrainingRepository(storage),
+                        chooseMatch = { match },
+                    )
+                runCurrent()
+                val state = vm.uiState
+                assertEquals("book", state.value.exampleMatch)
+                assertEquals("sun", state.value.exampleSkip)
+                startAndShowStimulus(vm)
+                assertEquals("book", state.value.stimulus)
+                assertNotNull(state.value.roundStart)
+                vm.tap()
+                vm.tap()
+                assertEquals(Decision.Tap, state.value.decision)
+                assertEquals(1900L, state.value.intervalMillis)
+                match = false
+                advanceTimeBy(300)
+                runCurrent()
+                assertNull(state.value.decision)
+                assertEquals("sun", state.value.stimulus)
+                advanceTimeBy(1900)
+                runCurrent()
+                assertEquals(Decision.Skip, state.value.decision)
+                assertEquals("sun", state.value.previousStimulus)
+                assertEquals(1, state.value.score)
+                advanceTimeBy(300)
+                runCurrent()
+                vm.tap()
+                runCurrent()
+                assertEquals(BaspaMistakeReason.IncorrectTap, state.value.mistakeReason)
+                val session = GameActivityRepository(storage).observeSessions().first().single()
+                assertEquals(1, session.score)
+                assertEquals(2, session.correctAnswers)
+            } finally {
+                Dispatchers.resetMain()
+            }
+        }
+
     private suspend fun TestScope.startAndShowStimulus(viewModel: BaspaGameViewModel) {
         viewModel.togglePause()
         advanceTimeBy(STIMULUS_GAP_MILLIS)

@@ -1,8 +1,9 @@
 package com.alad1nks.oquturbo.feature.baspagame.ui
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,74 +13,61 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.outlined.FactCheck
-import androidx.compose.material.icons.filled.Checkroom
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Forest
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.SortByAlpha
-import androidx.compose.material.icons.filled.SportsSoccer
-import androidx.compose.material.icons.filled.Straighten
-import androidx.compose.material.icons.filled.Work
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.Calculate
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.alad1nks.oquturbo.core.data.model.DailyTrainingEntry
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
-import com.alad1nks.oquturbo.core.ui.component.AnimatedGameStateOverlay
+import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboType
 import com.alad1nks.oquturbo.core.ui.component.AppBackButton
-import com.alad1nks.oquturbo.core.ui.component.GameHeader
+import com.alad1nks.oquturbo.core.ui.component.AppButton
+import com.alad1nks.oquturbo.core.ui.component.AppButtonState
+import com.alad1nks.oquturbo.core.ui.component.GameFeedback
 import com.alad1nks.oquturbo.core.ui.component.GameHeaderActionButton
+import com.alad1nks.oquturbo.core.ui.component.GameOutcome
 import com.alad1nks.oquturbo.core.ui.component.GameResultCard
 import com.alad1nks.oquturbo.core.ui.component.GameStateOverlay
 import com.alad1nks.oquturbo.core.ui.component.appBackground
 import com.alad1nks.oquturbo.core.ui.preview.ScreenshotPreview
 import com.alad1nks.oquturbo.feature.baspagame.model.BaspaGameMode
 import com.alad1nks.oquturbo.resources.AppResource
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -109,109 +97,279 @@ internal fun BaspaGameScreen(
     onRestart: () -> Unit,
     onTrainingContinue: () -> Unit,
 ) {
-    val overlayState = uiState.takeUnless { it.phase == BaspaGameUiState.Phase.Playing }
-    val blurRadius by animateDpAsState(
-        targetValue = if (uiState.phase == BaspaGameUiState.Phase.Playing) 0.dp else 8.dp,
-        animationSpec = tween(durationMillis = 700),
-    )
-
-    Box(modifier = Modifier.fillMaxSize().appBackground()) {
-        Box(
-            modifier =
-                Modifier
-                    .blur(blurRadius)
-                    .fillMaxSize()
-                    .clickable(
-                        enabled = uiState.phase == BaspaGameUiState.Phase.Playing && uiState.stimulus.isNotEmpty(),
-                        onClick = onTap,
-                    ).systemBarsPadding(),
-        ) {
-            BoxWithConstraints(
-                modifier =
-                    Modifier
-                        .align(Alignment.Center)
-                        .widthIn(max = OquTurboLayout.pageMaxWidth)
-                        .fillMaxSize()
-                        .padding(OquTurboLayout.pageGutter),
-            ) {
-                val compactLayout = maxHeight < 600.dp
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    GameHeader(
-                        scoreLabel = stringResource(AppResource.String.baspa_game_score_label),
-                        score = uiState.score.toString(),
-                        recordLabel = stringResource(AppResource.String.baspa_game_record_label),
-                        record = uiState.record.toString(),
-                        leadingContent =
-                            if (uiState.phase == BaspaGameUiState.Phase.Playing) {
-                                {
-                                    GameHeaderActionButton(
-                                        icon = Icons.Filled.Pause,
-                                        onClick = onPauseClick,
-                                    )
-                                }
-                            } else {
-                                null
-                            },
+    Box(Modifier.fillMaxSize().appBackground().systemBarsPadding(), contentAlignment = Alignment.Center) {
+        when (uiState.phase) {
+            BaspaGameUiState.Phase.Initial -> Ready(uiState, onPauseClick, onBackClick)
+            BaspaGameUiState.Phase.Playing -> Play(uiState, onPauseClick, onTap)
+            else ->
+                Column(Modifier.fillMaxSize()) {
+                    AppBackButton(
+                        onClick = onBackClick,
+                        contentDescription = stringResource(AppResource.String.kenkoz_game_back),
+                        modifier = Modifier.padding(start = 20.dp),
                     )
-                    Spacer(modifier = Modifier.height(if (compactLayout) 8.dp else 20.dp))
-                    RuleCard(uiState)
-                    Box(
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = uiState.stimulus,
-                            color = stimulusColor(uiState),
-                            fontSize = if (uiState.mode.usesCompactStimulusText()) 40.sp else 56.sp,
-                            lineHeight = if (uiState.mode.usesCompactStimulusText()) 48.sp else 56.sp,
-                            fontWeight = FontWeight.Black,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                    if (compactLayout) {
-                        CompactGameHint(uiState = uiState)
-                    } else {
-                        GameHint(uiState = uiState)
-                    }
-                }
-            }
-        }
-
-        AnimatedGameStateOverlay(
-            state = overlayState,
-            modifier = Modifier.fillMaxSize(),
-        ) { displayedState ->
-            Box(modifier = Modifier.fillMaxSize()) {
-                when (displayedState.phase) {
-                    BaspaGameUiState.Phase.Initial ->
-                        GameStateOverlay(
-                            title = stringResource(AppResource.String.baspa_game_start),
-                            icon = Icons.Filled.PlayArrow,
-                            onClick = onPauseClick,
-                            enabled = displayedState.isRecordLoaded,
-                        )
-                    BaspaGameUiState.Phase.Paused ->
+                    if (uiState.phase == BaspaGameUiState.Phase.Paused) {
                         GameStateOverlay(
                             title = stringResource(AppResource.String.baspa_game_continue),
                             icon = Icons.Filled.PlayArrow,
                             onClick = onPauseClick,
+                            extraContent = { GameFeedback(GameOutcome.Interrupted) },
                         )
-                    BaspaGameUiState.Phase.Mistake ->
-                        MistakeOverlay(
-                            uiState = displayedState,
-                            onRestart = onRestart,
-                            onTrainingContinue = onTrainingContinue,
-                        )
-                    BaspaGameUiState.Phase.Playing -> Unit
+                    } else {
+                        MistakeOverlay(uiState, onRestart, onTrainingContinue)
+                    }
                 }
-                GameBackButton(
-                    onClick = onBackClick,
-                    modifier = Modifier.align(Alignment.TopStart),
+        }
+    }
+}
+
+@Composable
+private fun Ready(state: BaspaGameUiState, start: () -> Unit, back: () -> Unit) {
+    BoxWithConstraints(Modifier.widthIn(max = OquTurboLayout.stateMaxWidth).fillMaxSize().padding(20.dp)) {
+        val height = maxHeight
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = height),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (state.isTraining) {
+                    Text(
+                        stringResource(AppResource.String.home_today_training),
+                        style = OquTurboType.metadata,
+                    )
+                }
+                Text(state.title(), style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
+                if (state.isRecordLoaded) {
+                    Text(
+                        state.ruleText(),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+            Surface(Modifier.fillMaxWidth().padding(vertical = 20.dp), shape = RoundedCornerShape(20.dp)) {
+                Column(
+                    Modifier.padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (state.mode == BaspaGameMode.WordLength &&
+                        state.exampleMatch.isNotBlank() && state.exampleSkip.isNotBlank()
+                    ) {
+                        Text(
+                            stringResource(
+                                AppResource.String.baspa_play_example,
+                                state.exampleMatch,
+                                state.exampleSkip,
+                            ),
+                            style = MaterialTheme.typography.titleLarge,
+                            textAlign = TextAlign.Center,
+                        )
+                    } else {
+                        Text(stringResource(AppResource.String.baspa_game_tap_hint), textAlign = TextAlign.Center)
+                    }
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                AppButton(
+                    stringResource(AppResource.String.baspa_game_start),
+                    start,
+                    Modifier.fillMaxWidth(),
+                    state = if (state.isRecordLoaded) AppButtonState.Default else AppButtonState.Loading,
+                )
+                AppButton(
+                    stringResource(AppResource.String.kenkoz_game_back),
+                    back,
+                    Modifier.fillMaxWidth(),
+                    selected = false,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun BaspaGameUiState.title(): String {
+    val name = stringResource(AppResource.String.baspa_title)
+    return trainingRequiredScore?.let { stringResource(AppResource.String.baspa_play_target, name, it) } ?: name
+}
+
+@Composable
+private fun Play(state: BaspaGameUiState, pause: () -> Unit, tap: () -> Unit) {
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
+    val ring =
+        if (focused) {
+            Modifier.border(
+                OquTurboLayout.focusStroke,
+                MaterialTheme.colorScheme.onSurface,
+            )
+        } else {
+            Modifier
+        }
+    BoxWithConstraints(
+        Modifier.fillMaxSize().then(ring).clickable(
+            interactionSource = interactions,
+            indication = null,
+            onClickLabel = stringResource(AppResource.String.baspa_game_tap_hint),
+            onClick = tap,
+        ).padding(horizontal = 20.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val compact = maxHeight < 640.dp || LocalDensity.current.fontScale > 1.2f
+        val gap = if (compact) 8.dp else 20.dp
+        val landscape = maxHeight < 430.dp && maxWidth > 440.dp
+        val header = @Composable {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.size(48.dp))
+                Text(
+                    state.title().uppercase(),
+                    Modifier.weight(1f),
+                    style = OquTurboType.metadata,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
+                )
+                GameHeaderActionButton(Icons.Filled.Pause, pause)
+            }
+            Text(
+                state.ruleText(),
+                style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(gap))
+            Row(Modifier.widthIn(max = 332.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Metric(
+                    stringResource(AppResource.String.baspa_game_score_label),
+                    state.score.toString(),
+                    Modifier.weight(1f),
+                )
+                Timer(state, Modifier.weight(1f))
+            }
+        }
+        if (landscape) {
+            Row(
+                Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    header()
+                    Feedback(state)
+                }
+                Stimulus(state, Modifier.weight(1f).height(300.dp))
+            }
+        } else {
+            Column(
+                Modifier.widthIn(max = 520.dp).fillMaxWidth().heightIn(max = 700.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                header()
+                Spacer(Modifier.height(gap))
+                Stimulus(state, Modifier.weight(1f, fill = false).height(300.dp).fillMaxWidth())
+                Spacer(Modifier.height(gap))
+                Box(
+                    Modifier.fillMaxWidth().height(if (LocalDensity.current.fontScale > 1.2f) 128.dp else 92.dp),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    Feedback(state)
+                }
+                if (state.isTraining && !compact) {
+                    Text(
+                        stringResource(AppResource.String.home_today_training).uppercase(),
+                        style = OquTurboType.metadata,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Stimulus(state: BaspaGameUiState, modifier: Modifier) {
+    Surface(modifier, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+        Box(Modifier.padding(12.dp), contentAlignment = Alignment.Center) {
+            BasicText(
+                text = state.stimulus.ifEmpty { state.previousStimulus },
+                style =
+                    MaterialTheme.typography.headlineLarge.copy(
+                        color = stimulusColor(state),
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 1.22.em,
+                    ),
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 72.sp, stepSize = 1.sp),
+                maxLines = if (state.mode.usesCompactStimulusText()) 4 else 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Feedback(state: BaspaGameUiState) {
+    val detail =
+        when (state.decision) {
+            Decision.Tap -> AppResource.String.baspa_play_tap
+            Decision.Skip -> AppResource.String.baspa_play_skip
+            Decision.RuleChange -> AppResource.String.baspa_play_change
+            null -> null
+        }
+    if (detail != null) {
+        GameFeedback(GameOutcome.Correct, detail = stringResource(detail))
+    } else {
+        Text(
+            stringResource(AppResource.String.baspa_play_hint),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun Timer(state: BaspaGameUiState, modifier: Modifier) {
+    val start = state.roundStart
+    val remaining by key(start, state.intervalMillis) {
+        produceState(state.intervalMillis) {
+            if (start != null) {
+                while (value > 0) {
+                    value = (state.intervalMillis - start.elapsedNow().inWholeMilliseconds).coerceAtLeast(0L)
+                    delay(50)
+                }
+            }
+        }
+    }
+    val tenths = (remaining + 99) / 100
+    Metric(
+        stringResource(AppResource.String.baspa_play_time),
+        stringResource(AppResource.String.baspa_play_seconds, (tenths / 10).toInt(), (tenths % 10).toInt()),
+        modifier,
+        remaining < 1000,
+    )
+}
+
+@Composable
+private fun Metric(label: String, value: String, modifier: Modifier, urgent: Boolean = false) {
+    Surface(modifier, shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface) {
+        Column(
+            Modifier.padding(vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                value,
+                style = OquTurboType.timer,
+                color = if (urgent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            )
         }
     }
 }
@@ -302,145 +460,12 @@ private fun MistakeReasonCard(
             BaspaMistakeReason.MissedMatch ->
                 stringResource(AppResource.String.baspa_game_mistake_missed_match, item, rule)
         }
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        tonalElevation = 1.dp,
-    ) {
-        Text(
-            text = message,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
-private fun GameHint(uiState: BaspaGameUiState) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.TouchApp,
-            contentDescription = null,
-            modifier = Modifier.size(48.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            text = stringResource(AppResource.String.baspa_game_tap_hint),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
-        SpeedBadge(uiState = uiState)
-    }
-}
-
-@Composable
-private fun CompactGameHint(uiState: BaspaGameUiState) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.TouchApp,
-            contentDescription = null,
-            modifier = Modifier.size(28.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            text = stringResource(AppResource.String.baspa_game_tap_hint),
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        SpeedBadge(uiState = uiState, compact = true)
-    }
-}
-
-@Composable
-private fun SpeedBadge(
-    uiState: BaspaGameUiState,
-    compact: Boolean = false,
-) {
-    Card(shape = MaterialTheme.shapes.medium) {
-        Row(
-            modifier =
-                Modifier.padding(
-                    horizontal = if (compact) 12.dp else 20.dp,
-                    vertical = if (compact) 8.dp else 14.dp,
-                ),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Bolt,
-                contentDescription = null,
-                modifier = Modifier.size(if (compact) 18.dp else 24.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = stringResource(AppResource.String.baspa_game_speed, uiState.intervalMillis / 1000.0),
-                style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium,
-            )
-        }
-    }
-}
-
-@Composable
-private fun GameBackButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    AppBackButton(
-        onClick = onClick,
-        contentDescription = stringResource(AppResource.String.kenkoz_game_back),
-        modifier = modifier.statusBarsPadding().padding(start = 24.dp, top = 8.dp),
+    GameFeedback(
+        outcome =
+            if (uiState.mistakeReason == BaspaMistakeReason.IncorrectTap) GameOutcome.Wrong else GameOutcome.Timeout,
+        modifier = modifier,
+        detail = message,
     )
-}
-
-@Composable
-private fun RuleCard(uiState: BaspaGameUiState, modifier: Modifier = Modifier) {
-    val rule = uiState.ruleText()
-    val accent =
-        when (uiState.mode) {
-            BaspaGameMode.Categories -> stringResource(uiState.mode.ruleAccentResource(), uiState.categoryName)
-            BaspaGameMode.Letter -> stringResource(uiState.mode.ruleAccentResource(), uiState.letter)
-            BaspaGameMode.WordLength -> stringResource(uiState.mode.ruleAccentResource(), uiState.wordLength)
-            BaspaGameMode.TextColor -> stringResource(uiState.mode.ruleAccentResource(), uiState.targetColorName)
-            else -> stringResource(uiState.mode.ruleAccentResource())
-        }
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.58f),
-            ),
-    ) {
-        Row(
-            modifier = Modifier.padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
-                Icon(
-                    imageVector = ruleIcon(uiState),
-                    contentDescription = null,
-                    modifier = Modifier.padding(13.dp).size(26.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-            Text(
-                text = highlightedRule(rule, accent),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Medium,
-            )
-        }
-    }
 }
 
 @Composable
@@ -465,46 +490,6 @@ private fun BaspaGameUiState.mistakeItemName(): String =
         stimulus
     }
 
-private fun ruleIcon(uiState: BaspaGameUiState): ImageVector =
-    when (uiState.mode) {
-        BaspaGameMode.Categories -> {
-            when (uiState.categoryId) {
-                "fruits" -> Icons.Filled.Restaurant
-                "vehicles" -> Icons.Filled.DirectionsCar
-                "professions" -> Icons.Filled.Work
-                "clothes" -> Icons.Filled.Checkroom
-                "nature" -> Icons.Filled.Forest
-                "food" -> Icons.Filled.Restaurant
-                "home" -> Icons.Filled.Home
-                "sports" -> Icons.Filled.SportsSoccer
-                "school" -> Icons.Filled.School
-                "animals" -> Icons.Filled.Pets
-                else -> Icons.Outlined.Category
-            }
-        }
-        BaspaGameMode.Letter -> Icons.Filled.SortByAlpha
-        BaspaGameMode.WordLength -> Icons.Filled.Straighten
-        BaspaGameMode.TextColor -> Icons.Filled.Palette
-        BaspaGameMode.TrueFalse -> Icons.AutoMirrored.Outlined.FactCheck
-        BaspaGameMode.Math -> Icons.Outlined.Calculate
-        BaspaGameMode.SpeedReading -> Icons.Outlined.Speed
-    }
-
-@Composable
-private fun highlightedRule(rule: String, accent: String) =
-    buildAnnotatedString {
-        val accentStart = rule.lastIndexOf(accent)
-        if (accentStart < 0) {
-            append(rule)
-        } else {
-            append(rule.substring(0, accentStart))
-            withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)) {
-                append(accent)
-            }
-            append(rule.substring(accentStart + accent.length))
-        }
-    }
-
 private fun BaspaGameMode.ruleResource(): StringResource =
     when (this) {
         BaspaGameMode.Categories -> AppResource.String.baspa_game_rule_categories
@@ -514,17 +499,6 @@ private fun BaspaGameMode.ruleResource(): StringResource =
         BaspaGameMode.TrueFalse -> AppResource.String.baspa_game_rule_true
         BaspaGameMode.Math -> AppResource.String.baspa_game_rule_math
         BaspaGameMode.SpeedReading -> AppResource.String.baspa_game_rule_seen
-    }
-
-private fun BaspaGameMode.ruleAccentResource(): StringResource =
-    when (this) {
-        BaspaGameMode.Categories -> AppResource.String.baspa_game_rule_categories_accent
-        BaspaGameMode.Letter -> AppResource.String.baspa_game_rule_letter_accent
-        BaspaGameMode.WordLength -> AppResource.String.baspa_game_rule_length_accent
-        BaspaGameMode.TextColor -> AppResource.String.baspa_game_rule_color_accent
-        BaspaGameMode.TrueFalse -> AppResource.String.baspa_game_rule_true_accent
-        BaspaGameMode.Math -> AppResource.String.baspa_game_rule_math_accent
-        BaspaGameMode.SpeedReading -> AppResource.String.baspa_game_rule_seen_accent
     }
 
 private fun BaspaGameMode.usesCompactStimulusText(): Boolean =
@@ -538,7 +512,7 @@ private fun stimulusColor(uiState: BaspaGameUiState): Color =
         "green" -> themeAwareColor(light = Color(0xFF1B5E20), dark = Color(0xFF69F0AE))
         "yellow" -> themeAwareColor(light = Color(0xFF745900), dark = Color(0xFFFFD740))
         "purple" -> themeAwareColor(light = Color(0xFF6A1B9A), dark = Color(0xFFD1A7FF))
-        else -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.onSurface
     }
 
 @Composable
@@ -559,7 +533,11 @@ private fun BaspaGameScreenInitialPreview() {
     BaspaGamePreview(
         uiState =
             BaspaGameUiState(
-                mode = BaspaGameMode.Categories,
+                mode = BaspaGameMode.WordLength,
+                wordLength = 4,
+                exampleMatch = "book",
+                exampleSkip = "sun",
+                trainingRequiredScore = 8,
                 isRecordLoaded = true,
             ),
     )
@@ -670,8 +648,8 @@ private fun BaspaGameScreenMissedMatchTrainingPreview() {
 }
 
 @Composable
-private fun BaspaGamePreview(uiState: BaspaGameUiState) {
-    OquTurboTheme {
+private fun BaspaGamePreview(uiState: BaspaGameUiState, dark: Boolean = false) {
+    OquTurboTheme(darkTheme = dark) {
         BaspaGameScreen(
             uiState = uiState,
             onBackClick = {},
@@ -771,5 +749,167 @@ private fun BaspaCorrectDecisionsZeroPreview() {
                 phase = BaspaGameUiState.Phase.Mistake,
                 mistakeReason = BaspaMistakeReason.IncorrectTap,
             ),
+    )
+}
+
+private val fourLetters =
+    BaspaGameUiState(
+        mode = BaspaGameMode.WordLength,
+        wordLength = 4,
+        trainingRequiredScore = 8,
+        phase = BaspaGameUiState.Phase.Playing,
+        stimulus = "book",
+        shouldTap = true,
+        isRecordLoaded = true,
+    )
+
+@Preview(name = "Four letters Match", widthDp = 390, heightDp = 844)
+@ScreenshotPreview
+@Composable
+private fun BaspaMatchPreview() {
+    BaspaGamePreview(fourLetters)
+}
+
+@Preview(name = "Four letters Tap", widthDp = 390, heightDp = 844)
+@ScreenshotPreview
+@Composable
+private fun BaspaTapPreview() {
+    BaspaGamePreview(
+        fourLetters.copy(
+            stimulus = "",
+            previousStimulus = "book",
+            decision = Decision.Tap,
+            score = 1,
+            intervalMillis = 1900,
+        ),
+    )
+}
+
+@Preview(name = "Four letters Sun", widthDp = 390, heightDp = 844)
+@ScreenshotPreview
+@Composable
+private fun BaspaSunPreview() {
+    BaspaGamePreview(
+        fourLetters.copy(
+            stimulus = "sun",
+            shouldTap = false,
+            score = 1,
+            intervalMillis = 1900,
+        ),
+    )
+}
+
+@Preview(name = "Four letters Skip", widthDp = 390, heightDp = 844)
+@ScreenshotPreview
+@Composable
+private fun BaspaSkipPreview() {
+    BaspaGamePreview(
+        fourLetters.copy(
+            stimulus = "",
+            previousStimulus = "sun",
+            decision = Decision.Skip,
+            shouldTap = false,
+            score = 1,
+            intervalMillis = 1900,
+        ),
+    )
+}
+
+@Preview(name = "Four letters Paused", widthDp = 390, heightDp = 844)
+@ScreenshotPreview
+@Composable
+private fun BaspaPausedPreview() {
+    BaspaGamePreview(
+        fourLetters.copy(
+            phase = BaspaGameUiState.Phase.Paused,
+        ),
+    )
+}
+
+@Preview(name = "Four letters Compact", widthDp = 320, heightDp = 640, locale = "ru", fontScale = 1.5f)
+@ScreenshotPreview
+@Composable
+private fun BaspaCompactPreview() {
+    BaspaGamePreview(
+        fourLetters.copy(
+            intervalMillis = 900,
+        ),
+        dark = true,
+    )
+}
+
+@Preview(name = "Four letters CompactSkip", widthDp = 320, heightDp = 640, locale = "kk", fontScale = 1.5f)
+@ScreenshotPreview
+@Composable
+private fun BaspaCompactSkipPreview() {
+    BaspaGamePreview(
+        fourLetters.copy(
+            stimulus = "",
+            previousStimulus = "күн",
+            decision = Decision.Skip,
+            shouldTap = false,
+            intervalMillis = 900,
+        ),
+        dark = true,
+    )
+}
+
+@Preview(name = "Four letters Wide", widthDp = 840, heightDp = 640)
+@ScreenshotPreview
+@Composable
+private fun BaspaWidePreview() {
+    BaspaGamePreview(
+        fourLetters.copy(
+            intervalMillis = 900,
+        ),
+        dark = true,
+    )
+}
+
+@Preview(name = "Four letters Change", widthDp = 390, heightDp = 844)
+@ScreenshotPreview
+@Composable
+private fun BaspaChangePreview() {
+    BaspaGamePreview(
+        fourLetters.copy(
+            stimulus = "",
+            decision = Decision.RuleChange,
+            score = 10,
+            intervalMillis = 1193,
+        ),
+    )
+}
+
+@Preview(name = "Four letters FalseTap", widthDp = 390, heightDp = 844)
+@ScreenshotPreview
+@Composable
+private fun BaspaFalseTapPreview() {
+    BaspaGamePreview(
+        fourLetters.copy(
+            stimulus = "sun",
+            shouldTap = false,
+            phase = BaspaGameUiState.Phase.Mistake,
+            mistakeReason = BaspaMistakeReason.IncorrectTap,
+            completedCorrectAnswers = 2,
+            score = 1,
+            record = 10,
+            isTrainingCompletionReady = true,
+        ),
+    )
+}
+
+@Preview(name = "Four letters Missed", widthDp = 390, heightDp = 844)
+@ScreenshotPreview
+@Composable
+private fun BaspaMissedPreview() {
+    BaspaGamePreview(
+        fourLetters.copy(
+            phase = BaspaGameUiState.Phase.Mistake,
+            mistakeReason = BaspaMistakeReason.MissedMatch,
+            completedCorrectAnswers = 2,
+            score = 1,
+            record = 10,
+            isTrainingCompletionReady = true,
+        ),
     )
 }
