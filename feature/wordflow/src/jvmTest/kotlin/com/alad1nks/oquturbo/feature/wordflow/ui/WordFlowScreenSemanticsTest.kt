@@ -156,12 +156,22 @@ class WordFlowScreenSemanticsTest {
         }
 
     @Test
-    fun compactKazakhActiveKeepsAllThreeAnswersVisibleWithoutScrolling() = checkKazakhPrompt(1f)
+    fun compactKazakhActiveKeepsAllThreeAnswersVisibleWithoutScrolling() {
+        checkKazakhPrompt(1f)
+    }
 
     @Test
-    fun enlargedKazakhPromptFitsWithAllChoicesAfterScrolling() = checkKazakhPrompt(1.5f)
+    fun enlargedKazakhPromptGrowsAndFitsWithAllChoicesAfterScrolling() {
+        var previousSize = 0f
+        for (scale in listOf(1f, 1.15f, 1.3f, 1.5f)) {
+            val size = checkKazakhPrompt(scale)
+            assertTrue(size > previousSize, "Prompt must grow at scale $scale")
+            previousSize = size
+        }
+    }
 
-    private fun checkKazakhPrompt(scale: Float) {
+    private fun checkKazakhPrompt(scale: Float): Float {
+        var sizePx = 0f
         val previousLocale = Locale.getDefault()
         try {
             Locale.setDefault(Locale.forLanguageTag("kk"))
@@ -202,9 +212,14 @@ class WordFlowScreenSemanticsTest {
                     }
                 }
                 onNodeWithText("Ұпай").assertIsDisplayed()
+                val sentence = onNodeWithText(prompt.sentenceWithBlank("_____"))
+                val layouts = mutableListOf<TextLayoutResult>()
+                sentence.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                val input = layouts.single().layoutInput
+                sizePx = with(input.density) { input.style.fontSize.toPx() }
                 if (scale > 1f) {
                     onNodeWithText("ұмытылғанға").performScrollTo()
-                    val sentence = onNodeWithText(prompt.sentenceWithBlank("_____")).assertIsDisplayed()
+                    sentence.assertIsDisplayed()
                     val node = sentence.fetchSemanticsNode()
                     assertEquals(node.size.height.toFloat(), node.boundsInRoot.height, 1f)
                 }
@@ -216,6 +231,7 @@ class WordFlowScreenSemanticsTest {
         } finally {
             Locale.setDefault(previousLocale)
         }
+        return sizePx
     }
 
     @Test
