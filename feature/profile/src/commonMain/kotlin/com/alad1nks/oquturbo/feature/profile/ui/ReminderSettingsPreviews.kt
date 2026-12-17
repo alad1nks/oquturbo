@@ -42,7 +42,7 @@ internal fun reminderPreviewState(phase: ReminderPhase, desired: Boolean? = true
 @Composable
 private fun ReminderPreview(state: ReminderState, dark: Boolean = false) {
     OquTurboTheme(darkTheme = dark) {
-        Column(Modifier.fillMaxSize().appBackground().padding(24.dp)) {
+        Column(Modifier.fillMaxSize().appBackground().padding(20.dp)) {
             ReminderSettingsCard(state, {}, { _, _ -> }, {}, {}, {})
         }
     }
@@ -85,7 +85,7 @@ private fun RemindersScheduledPreview() =
 private fun RemindersBusyPreview() {
     OquTurboTheme {
         Column(
-            Modifier.fillMaxSize().appBackground().padding(24.dp),
+            Modifier.fillMaxSize().appBackground().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             listOf(ReminderPhase.Loading, ReminderPhase.Saving, ReminderPhase.RequestingPermission).forEach {
@@ -176,7 +176,27 @@ private fun RemindersScrolledPreview() {
             {},
             {},
             reminderPreviewState(ReminderPhase.ReadError, true, null),
-            listState = rememberLazyListState(4, 650),
+            listState = rememberLazyListState(2, 450),
         )
     }
 }
+
+@Preview(name = "Reminders permission denied", widthDp = 390, heightDp = 1100, locale = "en")
+@ScreenshotPreview
+@Composable
+private fun RemindersDeniedPreview() =
+    ReminderPreview(
+        reminderPreviewState(ReminderPhase.SystemBlocked).copy(
+            native = ReminderNativeState(ReminderAuthorization.Blocked),
+        ),
+    )
+
+@Preview(name = "Reminders scheduled", widthDp = 390, heightDp = 1100, locale = "en")
+@ScreenshotPreview
+@Composable
+private fun RemindersEnabledPreview() = ReminderPreview(reminderPreviewState(ReminderPhase.Scheduled), true)
+
+@Preview(name = "Reminders scheduled wide", widthDp = 800, heightDp = 900, locale = "ru")
+@ScreenshotPreview
+@Composable
+private fun RemindersWidePreview() = ReminderPreview(reminderPreviewState(ReminderPhase.Scheduled), true)

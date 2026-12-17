@@ -505,6 +505,8 @@ import oquturbo.resources.generated.resources.profile_settings_reminders
 import oquturbo.resources.generated.resources.profile_settings_sound
 import oquturbo.resources.generated.resources.profile_settings_system_default
 import oquturbo.resources.generated.resources.profile_settings_theme
+import oquturbo.resources.generated.resources.profile_settings_theme_dark
+import oquturbo.resources.generated.resources.profile_settings_theme_light
 import oquturbo.resources.generated.resources.profile_settings_title
 import oquturbo.resources.generated.resources.profile_settings_vibration
 import oquturbo.resources.generated.resources.profile_start_training_hint
@@ -1559,6 +1561,8 @@ object AppResource {
         val profile_settings_sound = Res.string.profile_settings_sound
         val profile_settings_system_default = Res.string.profile_settings_system_default
         val profile_settings_theme = Res.string.profile_settings_theme
+        val profile_settings_theme_dark = Res.string.profile_settings_theme_dark
+        val profile_settings_theme_light = Res.string.profile_settings_theme_light
         val profile_settings_title = Res.string.profile_settings_title
         val profile_settings_vibration = Res.string.profile_settings_vibration
         val profile_start_training_hint = Res.string.profile_start_training_hint

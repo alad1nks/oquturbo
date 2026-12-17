@@ -265,6 +265,8 @@
     <string name="profile_settings_language_kazakh">Қазақ тілі</string>
     <string name="profile_settings_language_cancel">Отмена</string>
     <string name="profile_settings_theme">Тема</string>
+    <string name="profile_settings_theme_dark">Тёмная</string>
+    <string name="profile_settings_theme_light">Светлая</string>
     <string name="profile_settings_sound">Звук</string>
     <string name="profile_settings_vibration">Вибрация</string>
     <string name="profile_settings_reminders">Напоминания</string>

@@ -198,7 +198,7 @@ final class ReminderRuntimeEvidence {
     func language(_ row: String, option: String) {
         scrollTop()
         tap(app.staticTexts[row])
-        tap(app.staticTexts[option])
+        tap(app.buttons[option], scrolling: true)
     }
 
     func inspectLocalizedPicker(change: String, title: String, helper: String, confirm: String, cancel: String) {
