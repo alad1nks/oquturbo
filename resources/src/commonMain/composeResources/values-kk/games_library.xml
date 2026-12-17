@@ -1,0 +1,37 @@
+<resources>
+    <string name="library_practice">ЕРКІН ЖАТТЫҒУ</string>
+    <string name="library_intro">XP жинаңыз. Жаттығу уақыты есептеледі, күндік жоспар өзгермейді.</string>
+    <string name="library_all">Барлық ойындар</string>
+    <string name="library_skills">Барлық дағдылар</string>
+    <string name="library_count">%1$s / %2$d ойын</string>
+    <string name="library_memory_grid">Көру және ретті есте сақтау</string>
+    <string name="library_number_trail">Көзбен іздеу</string>
+    <string name="library_number_sprint">Сандарды есте сақтау</string>
+    <string name="library_wide_eye">Шеткі көру және оқу</string>
+    <string name="library_dont_tap">Зейін және өзін бақылау</string>
+    <string name="library_word_flow">Мәтінді түсіну</string>
+    <string name="library_dual_focus">Зейінді бөлу</string>
+    <string name="library_rotation_match">Кеңістіктік ойлау</string>
+    <string name="library_symbol_count">Таңдамалы зейін</string>
+    <string name="library_rule_switch">Ойлау икемділігі</string>
+    <string name="library_rule_memory_grid">Ұяшықтар өрнегін қайталаңыз.</string>
+    <string name="library_rule_number_trail">Сандарды ретімен басыңыз.</string>
+    <string name="library_rule_number_sprint">Жасырылған цифрларды еске түсіріңіз.</string>
+    <string name="library_rule_wide_eye">Бір сәтке көрінген сөзді таныңыз.</string>
+    <string name="library_rule_dont_tap">Тек сәйкес элементтерді басыңыз.</string>
+    <string name="library_rule_word_flow">Сөйлемді толықтырыңыз.</string>
+    <string name="library_rule_dual_focus">Екі қатардан сәйкестіктерді табыңыз.</string>
+    <string name="library_rule_rotation_match">Бұрылған өрнектерді салыстырыңыз.</string>
+    <string name="library_rule_symbol_count">Берілген пішіндерді санаңыз.</string>
+    <string name="library_rule_rule_switch">Әр дұрыс жауаптан кейін ережені ауыстырыңыз.</string>
+    <string name="library_tile_memory_grid">1 2 3</string>
+    <string name="library_tile_number_trail">3 1 2</string>
+    <string name="library_tile_number_sprint">4827</string>
+    <string name="library_tile_wide_eye">А   Я</string>
+    <string name="library_tile_dont_tap">кітап</string>
+    <string name="library_tile_word_flow">бұл _</string>
+    <string name="library_tile_dual_focus">▲  ●</string>
+    <string name="library_tile_rotation_match">└  ┐</string>
+    <string name="library_tile_symbol_count">●●○</string>
+    <string name="library_tile_rule_switch">Жұп па?</string>
+</resources>

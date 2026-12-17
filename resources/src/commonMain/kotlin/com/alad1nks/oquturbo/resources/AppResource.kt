@@ -237,6 +237,41 @@ import oquturbo.resources.generated.resources.kenkoz_title
 import oquturbo.resources.generated.resources.language_english
 import oquturbo.resources.generated.resources.language_kazakh
 import oquturbo.resources.generated.resources.language_russian
+import oquturbo.resources.generated.resources.library_all
+import oquturbo.resources.generated.resources.library_count
+import oquturbo.resources.generated.resources.library_dont_tap
+import oquturbo.resources.generated.resources.library_dual_focus
+import oquturbo.resources.generated.resources.library_intro
+import oquturbo.resources.generated.resources.library_memory_grid
+import oquturbo.resources.generated.resources.library_number_sprint
+import oquturbo.resources.generated.resources.library_number_trail
+import oquturbo.resources.generated.resources.library_practice
+import oquturbo.resources.generated.resources.library_rotation_match
+import oquturbo.resources.generated.resources.library_rule_dont_tap
+import oquturbo.resources.generated.resources.library_rule_dual_focus
+import oquturbo.resources.generated.resources.library_rule_memory_grid
+import oquturbo.resources.generated.resources.library_rule_number_sprint
+import oquturbo.resources.generated.resources.library_rule_number_trail
+import oquturbo.resources.generated.resources.library_rule_rotation_match
+import oquturbo.resources.generated.resources.library_rule_rule_switch
+import oquturbo.resources.generated.resources.library_rule_switch
+import oquturbo.resources.generated.resources.library_rule_symbol_count
+import oquturbo.resources.generated.resources.library_rule_wide_eye
+import oquturbo.resources.generated.resources.library_rule_word_flow
+import oquturbo.resources.generated.resources.library_skills
+import oquturbo.resources.generated.resources.library_symbol_count
+import oquturbo.resources.generated.resources.library_tile_dont_tap
+import oquturbo.resources.generated.resources.library_tile_dual_focus
+import oquturbo.resources.generated.resources.library_tile_memory_grid
+import oquturbo.resources.generated.resources.library_tile_number_sprint
+import oquturbo.resources.generated.resources.library_tile_number_trail
+import oquturbo.resources.generated.resources.library_tile_rotation_match
+import oquturbo.resources.generated.resources.library_tile_rule_switch
+import oquturbo.resources.generated.resources.library_tile_symbol_count
+import oquturbo.resources.generated.resources.library_tile_wide_eye
+import oquturbo.resources.generated.resources.library_tile_word_flow
+import oquturbo.resources.generated.resources.library_wide_eye
+import oquturbo.resources.generated.resources.library_word_flow
 import oquturbo.resources.generated.resources.memory_grid_accepted_taps
 import oquturbo.resources.generated.resources.memory_grid_accepted_taps_count
 import oquturbo.resources.generated.resources.memory_grid_back
@@ -1223,6 +1258,41 @@ object AppResource {
         val home_training_return_home = Res.string.home_training_return_home
         val home_training_score_goal = Res.string.home_training_score_goal
         val home_recent_records = Res.string.home_recent_records
+        val library_all = Res.string.library_all
+        val library_count = Res.string.library_count
+        val library_dont_tap = Res.string.library_dont_tap
+        val library_dual_focus = Res.string.library_dual_focus
+        val library_intro = Res.string.library_intro
+        val library_memory_grid = Res.string.library_memory_grid
+        val library_number_sprint = Res.string.library_number_sprint
+        val library_number_trail = Res.string.library_number_trail
+        val library_practice = Res.string.library_practice
+        val library_rotation_match = Res.string.library_rotation_match
+        val library_rule_dont_tap = Res.string.library_rule_dont_tap
+        val library_rule_dual_focus = Res.string.library_rule_dual_focus
+        val library_rule_memory_grid = Res.string.library_rule_memory_grid
+        val library_rule_number_sprint = Res.string.library_rule_number_sprint
+        val library_rule_number_trail = Res.string.library_rule_number_trail
+        val library_rule_rotation_match = Res.string.library_rule_rotation_match
+        val library_rule_rule_switch = Res.string.library_rule_rule_switch
+        val library_rule_switch = Res.string.library_rule_switch
+        val library_rule_symbol_count = Res.string.library_rule_symbol_count
+        val library_rule_wide_eye = Res.string.library_rule_wide_eye
+        val library_rule_word_flow = Res.string.library_rule_word_flow
+        val library_skills = Res.string.library_skills
+        val library_symbol_count = Res.string.library_symbol_count
+        val library_tile_dont_tap = Res.string.library_tile_dont_tap
+        val library_tile_dual_focus = Res.string.library_tile_dual_focus
+        val library_tile_memory_grid = Res.string.library_tile_memory_grid
+        val library_tile_number_sprint = Res.string.library_tile_number_sprint
+        val library_tile_number_trail = Res.string.library_tile_number_trail
+        val library_tile_rotation_match = Res.string.library_tile_rotation_match
+        val library_tile_rule_switch = Res.string.library_tile_rule_switch
+        val library_tile_symbol_count = Res.string.library_tile_symbol_count
+        val library_tile_wide_eye = Res.string.library_tile_wide_eye
+        val library_tile_word_flow = Res.string.library_tile_word_flow
+        val library_wide_eye = Res.string.library_wide_eye
+        val library_word_flow = Res.string.library_word_flow
         val games_subtitle = Res.string.games_subtitle
         val games_settings_content_description = Res.string.games_settings_content_description
         val games_skills_title = Res.string.games_skills_title

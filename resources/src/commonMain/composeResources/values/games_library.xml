@@ -1,0 +1,37 @@
+<resources>
+    <string name="library_practice">FREE PRACTICE</string>
+    <string name="library_intro">Earn XP and log practice time. Your daily plan stays unchanged.</string>
+    <string name="library_all">All games</string>
+    <string name="library_skills">All skills</string>
+    <string name="library_count">%1$s / Games: %2$d</string>
+    <string name="library_memory_grid">Visual and sequential memory</string>
+    <string name="library_number_trail">Visual scanning</string>
+    <string name="library_number_sprint">Numerical memory</string>
+    <string name="library_wide_eye">Peripheral vision and reading</string>
+    <string name="library_dont_tap">Attention and impulse control</string>
+    <string name="library_word_flow">Reading comprehension</string>
+    <string name="library_dual_focus">Divided attention</string>
+    <string name="library_rotation_match">Spatial reasoning</string>
+    <string name="library_symbol_count">Selective attention</string>
+    <string name="library_rule_switch">Cognitive flexibility</string>
+    <string name="library_rule_memory_grid">Repeat a pattern of cells.</string>
+    <string name="library_rule_number_trail">Tap the numbers in order.</string>
+    <string name="library_rule_number_sprint">Recall the hidden digits.</string>
+    <string name="library_rule_wide_eye">Recognize a word in a flash.</string>
+    <string name="library_rule_dont_tap">Tap only matching items.</string>
+    <string name="library_rule_word_flow">Complete the sentence.</string>
+    <string name="library_rule_dual_focus">Watch two lanes for matches.</string>
+    <string name="library_rule_rotation_match">Compare rotated patterns.</string>
+    <string name="library_rule_symbol_count">Count the target shape.</string>
+    <string name="library_rule_rule_switch">Switch rules after each hit.</string>
+    <string name="library_tile_memory_grid">1 2 3</string>
+    <string name="library_tile_number_trail">3 1 2</string>
+    <string name="library_tile_number_sprint">4827</string>
+    <string name="library_tile_wide_eye">A   Z</string>
+    <string name="library_tile_dont_tap">book</string>
+    <string name="library_tile_word_flow">the _</string>
+    <string name="library_tile_dual_focus">▲  ●</string>
+    <string name="library_tile_rotation_match">└  ┐</string>
+    <string name="library_tile_symbol_count">●●○</string>
+    <string name="library_tile_rule_switch">Even?</string>
+</resources>
