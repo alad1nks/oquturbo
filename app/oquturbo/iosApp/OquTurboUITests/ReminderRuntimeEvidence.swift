@@ -459,7 +459,7 @@ final class ReminderRuntimeEvidence {
         if !opened { capture("real-card-did-not-open-app") }
         XCTAssertTrue(opened)
         // The host still requires one real default response and matching cold/warm launch identity.
-        XCTAssertTrue(app.staticTexts["Today’s training"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["One small win today"].waitForExistence(timeout: 15))
         capture("home-after-real-card")
     }
 }
