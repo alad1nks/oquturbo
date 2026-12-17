@@ -22,6 +22,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
@@ -108,7 +109,12 @@ internal fun StatsScreen(
                             lifetime -> stringResource(AppResource.String.stats_progress_lifetime)
                             else -> stringResource(AppResource.String.stats_progress_active, active)
                         },
-                        style = MaterialTheme.typography.headlineLarge,
+                        style =
+                            if (data.unavailable && LocalDensity.current.fontScale > 1.25f) {
+                                MaterialTheme.typography.headlineSmall
+                            } else {
+                                MaterialTheme.typography.headlineLarge
+                            },
                     )
                     PeriodSelector(uiState.period, onPeriodSelected)
                     Text(
