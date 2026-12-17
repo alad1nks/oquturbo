@@ -16,7 +16,7 @@ import org.koin.dsl.module
 
 val StatsModule =
     module {
-        single<StatsDataSource> { RepositoryStatsDataSource(repository = get()) }
+        single<StatsDataSource> { RepositoryStatsDataSource(repository = get(), history = get()) }
         viewModel { StatsViewModel(dataSource = get()) }
         single<WeeklyReviewDataSource> { RepositoryWeeklyReviewDataSource(activity = get(), training = get()) }
         viewModel { WeeklyReviewViewModel(dataSource = get()) }

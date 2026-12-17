@@ -703,6 +703,31 @@ import oquturbo.resources.generated.resources.stats_period_7_days
 import oquturbo.resources.generated.resources.stats_period_all_time
 import oquturbo.resources.generated.resources.stats_period_empty_message
 import oquturbo.resources.generated.resources.stats_period_empty_title
+import oquturbo.resources.generated.resources.stats_progress_active
+import oquturbo.resources.generated.resources.stats_progress_compare
+import oquturbo.resources.generated.resources.stats_progress_dash
+import oquturbo.resources.generated.resources.stats_progress_day
+import oquturbo.resources.generated.resources.stats_progress_dot
+import oquturbo.resources.generated.resources.stats_progress_history
+import oquturbo.resources.generated.resources.stats_progress_journal
+import oquturbo.resources.generated.resources.stats_progress_lifetime
+import oquturbo.resources.generated.resources.stats_progress_marks
+import oquturbo.resources.generated.resources.stats_progress_missing
+import oquturbo.resources.generated.resources.stats_progress_newer
+import oquturbo.resources.generated.resources.stats_progress_no_dates
+import oquturbo.resources.generated.resources.stats_progress_older
+import oquturbo.resources.generated.resources.stats_progress_ordinary
+import oquturbo.resources.generated.resources.stats_progress_plans
+import oquturbo.resources.generated.resources.stats_progress_points
+import oquturbo.resources.generated.resources.stats_progress_practice
+import oquturbo.resources.generated.resources.stats_progress_question
+import oquturbo.resources.generated.resources.stats_progress_recent
+import oquturbo.resources.generated.resources.stats_progress_rest
+import oquturbo.resources.generated.resources.stats_progress_scope
+import oquturbo.resources.generated.resources.stats_progress_session
+import oquturbo.resources.generated.resources.stats_progress_start
+import oquturbo.resources.generated.resources.stats_progress_unavailable
+import oquturbo.resources.generated.resources.stats_progress_unknown
 import oquturbo.resources.generated.resources.stats_recent_history_title
 import oquturbo.resources.generated.resources.stats_record
 import oquturbo.resources.generated.resources.stats_skill_attention
@@ -1515,6 +1540,31 @@ object AppResource {
         val stats_activity_completed = Res.string.stats_activity_completed
         val stats_activity_games_only = Res.string.stats_activity_games_only
         val stats_activity_none = Res.string.stats_activity_none
+        val stats_progress_active = Res.string.stats_progress_active
+        val stats_progress_compare = Res.string.stats_progress_compare
+        val stats_progress_dash = Res.string.stats_progress_dash
+        val stats_progress_day = Res.string.stats_progress_day
+        val stats_progress_dot = Res.string.stats_progress_dot
+        val stats_progress_history = Res.string.stats_progress_history
+        val stats_progress_journal = Res.string.stats_progress_journal
+        val stats_progress_lifetime = Res.string.stats_progress_lifetime
+        val stats_progress_marks = Res.string.stats_progress_marks
+        val stats_progress_missing = Res.string.stats_progress_missing
+        val stats_progress_no_dates = Res.string.stats_progress_no_dates
+        val stats_progress_newer = Res.string.stats_progress_newer
+        val stats_progress_older = Res.string.stats_progress_older
+        val stats_progress_ordinary = Res.string.stats_progress_ordinary
+        val stats_progress_plans = Res.string.stats_progress_plans
+        val stats_progress_points = Res.string.stats_progress_points
+        val stats_progress_practice = Res.string.stats_progress_practice
+        val stats_progress_question = Res.string.stats_progress_question
+        val stats_progress_recent = Res.string.stats_progress_recent
+        val stats_progress_rest = Res.string.stats_progress_rest
+        val stats_progress_scope = Res.string.stats_progress_scope
+        val stats_progress_session = Res.string.stats_progress_session
+        val stats_progress_start = Res.string.stats_progress_start
+        val stats_progress_unavailable = Res.string.stats_progress_unavailable
+        val stats_progress_unknown = Res.string.stats_progress_unknown
         val stats_activity_started = Res.string.stats_activity_started
         val stats_activity_title = Res.string.stats_activity_title
         val stats_average_result = Res.string.stats_average_result

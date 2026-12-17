@@ -1,0 +1,27 @@
+<resources>
+    <string name="stats_progress_active">Расталған белсенді күндер: %1$d</string>
+    <string name="stats_progress_compare">Салыстыру қолжетімсіз</string>
+    <string name="stats_progress_dash">– %1$s</string>
+    <string name="stats_progress_day">%1$s · %2$s</string>
+    <string name="stats_progress_dot">● %1$s</string>
+    <string name="stats_progress_history">Сақталған ойындар · ұпай</string>
+    <string name="stats_progress_journal">Журналдағы ойындар: %1$d</string>
+    <string name="stats_progress_lifetime">Барлық уақыттағы нәтиже</string>
+    <string name="stats_progress_marks">◆ %1$s</string>
+    <string name="stats_progress_missing">? Деректер жоқ. Мұндай күндер демалыс болып саналмайды.</string>
+    <string name="stats_progress_no_dates">Журналда күні көрсетілген ойындар жоқ.</string>
+    <string name="stats_progress_ordinary">Жаңа рекорд жоқ</string>
+    <string name="stats_progress_older">Алдыңғы ойындар</string>
+    <string name="stats_progress_newer">Кейінгі ойындар</string>
+    <string name="stats_progress_plans">Расталған орындалған жоспарлар: %1$d</string>
+    <string name="stats_progress_points">%1$d ұпай</string>
+    <string name="stats_progress_practice">Жоспарды аяқтамай жаттығу</string>
+    <string name="stats_progress_question">? %1$s</string>
+    <string name="stats_progress_recent">Белсенділік · Соңғы 28 күн</string>
+    <string name="stats_progress_rest">Демалыс күні</string>
+    <string name="stats_progress_scope">Кезеңді өзгерту жалпы нәтижеге әсер етпейді.</string>
+    <string name="stats_progress_session">%1$s · +%2$d XP</string>
+    <string name="stats_progress_start">Жеке ойындар жаттығуға жатады. Жоспарды аяқтау үшін «Бүгін» бөліміндегі барлық мақсатқа жетіңіз.</string>
+    <string name="stats_progress_unavailable">Тарих қолжетімсіз</string>
+    <string name="stats_progress_unknown">Жаттығу · жоспар күйі белгісіз</string>
+</resources>

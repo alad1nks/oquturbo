@@ -1,0 +1,27 @@
+<resources>
+    <string name="stats_progress_active">Confirmed active days: %1$d</string>
+    <string name="stats_progress_compare">Comparison unavailable</string>
+    <string name="stats_progress_dash">– %1$s</string>
+    <string name="stats_progress_day">%1$s · %2$s</string>
+    <string name="stats_progress_dot">● %1$s</string>
+    <string name="stats_progress_history">Recorded sessions · points</string>
+    <string name="stats_progress_journal">Recorded sessions: %1$d</string>
+    <string name="stats_progress_lifetime">Lifetime totals</string>
+    <string name="stats_progress_marks">◆ %1$s</string>
+    <string name="stats_progress_missing">? Missing history. Unknown days do not count as rest.</string>
+    <string name="stats_progress_no_dates">No dated sessions in the journal.</string>
+    <string name="stats_progress_ordinary">No new record</string>
+    <string name="stats_progress_older">Earlier sessions</string>
+    <string name="stats_progress_newer">Later sessions</string>
+    <string name="stats_progress_plans">Confirmed plans completed: %1$d</string>
+    <string name="stats_progress_points">%1$d pts</string>
+    <string name="stats_progress_practice">Practice without a completed plan</string>
+    <string name="stats_progress_question">? %1$s</string>
+    <string name="stats_progress_recent">Activity · Last 28 days</string>
+    <string name="stats_progress_rest">Rest day</string>
+    <string name="stats_progress_scope">Changing the period leaves lifetime totals unchanged.</string>
+    <string name="stats_progress_session">%1$s · +%2$d XP</string>
+    <string name="stats_progress_start">Independent games count as practice. Finish all daily targets through Today to complete a plan.</string>
+    <string name="stats_progress_unavailable">History unavailable</string>
+    <string name="stats_progress_unknown">Practice · plan status unknown</string>
+</resources>

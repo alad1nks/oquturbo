@@ -19,6 +19,9 @@ import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.ViewModelStore
+import com.alad1nks.oquturbo.core.data.model.GameId
+import com.alad1nks.oquturbo.core.data.model.GameModeId
+import com.alad1nks.oquturbo.core.data.model.GameSession
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
 import com.alad1nks.oquturbo.feature.stats.data.StatsDataSource
 import com.alad1nks.oquturbo.feature.stats.model.GameTrend
@@ -78,11 +81,17 @@ class StatsDetailSemanticsTest {
                                 }
                             onNodeWithText(title).assertIsDisplayed()
                         }
-                        onNodeWithText(labels.first()).assertIsSelected()
+                        val selected =
+                            when (locale) {
+                                "ru" -> "Выбрано"
+                                "kk" -> "Таңдалды"
+                                else -> "Selected"
+                            }
+                        onNodeWithText("${labels.first()} · $selected").assertIsSelected()
                         labels.forEachIndexed { index, label ->
-                            onNodeWithText(
-                                label,
-                            ).performScrollTo().assertIsDisplayed().performClick().assertIsSelected()
+                            val beforeClick = if (index == 0) "$label · $selected" else label
+                            onNodeWithText(beforeClick).performScrollTo().assertIsDisplayed().performClick()
+                            onNodeWithText("$label · $selected").assertIsSelected()
                             onAllNodes(isSelected()).assertCountEquals(1)
                             runOnIdle { assertEquals(StatsPeriod.entries[index], state.value.period) }
                         }
@@ -142,14 +151,14 @@ class StatsDetailSemanticsTest {
                 }
                 waitUntil { vm.uiState.value.modes.isNotEmpty() }
                 onNodeWithText("30 days").performClick()
-                onNodeWithText("7 days").assertIsSelected()
+                onNodeWithText("7 days · Selected").assertIsSelected()
                 onNodeWithText("Classic", substring = true).performScrollTo().performClick()
                 runOnIdle {
                     assertEquals(Triple(StatsGame.NumberSprint, StatsMode.Classic, StatsPeriod.SevenDays), navigation)
                     streams.getValue(StatsPeriod.ThirtyDays).tryEmit(snapshot)
                 }
                 waitUntil { vm.uiState.value.period == StatsPeriod.ThirtyDays }
-                onNodeWithText("30 days").assertIsSelected()
+                onNodeWithText("30 days · Selected").assertIsSelected()
                 onNodeWithText("Classic", substring = true).performScrollTo().performClick()
                 runOnIdle {
                     assertEquals(
@@ -197,6 +206,47 @@ class StatsDetailSemanticsTest {
                     label.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
                     assertFalse(layouts.single().hasVisualOverflow)
                 }
+            }
+        } finally {
+            Locale.setDefault(original)
+        }
+    }
+
+    @Test
+    fun sessionInspectionCanPageToTheOldestRetainedScoreAndReturn() {
+        val original = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.ENGLISH)
+            runDesktopComposeUiTest(width = 390, height = 1600) {
+                val sessions =
+                    (1..6).map { score ->
+                        GameSession(
+                            game = GameId.MemoryGrid,
+                            mode = GameModeId.MemoryGridReverse,
+                            score = score,
+                            correctAnswers = score,
+                            durationMillis = 42000,
+                            completedAtEpochMillis = score.toLong(),
+                            completedEpochDay = 0,
+                            isNewRecord = true,
+                        )
+                    }
+                val trend =
+                    ModeTrend(
+                        mode = StatsMode.Reverse,
+                        scores = sessions.map { it.score },
+                        record = 6,
+                        lastResult = 6,
+                        averageResult = 4,
+                        gamesPlayed = 6,
+                        sessions = sessions,
+                    )
+                setContent { OquTurboTheme { StatsScoreHistory(trend) } }
+                onNodeWithText("00:42 · +6 XP").assertIsDisplayed()
+                onNodeWithText("Earlier sessions").performClick()
+                onNodeWithText("00:42 · +1 XP").assertIsDisplayed()
+                onNodeWithText("Later sessions").performClick()
+                onNodeWithText("00:42 · +6 XP").assertIsDisplayed()
             }
         } finally {
             Locale.setDefault(original)

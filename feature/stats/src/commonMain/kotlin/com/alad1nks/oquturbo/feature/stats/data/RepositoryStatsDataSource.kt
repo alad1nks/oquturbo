@@ -1,5 +1,7 @@
 package com.alad1nks.oquturbo.feature.stats.data
 
+import com.alad1nks.oquturbo.core.data.model.DayCompletionStatus
+import com.alad1nks.oquturbo.core.data.model.DayHistory
 import com.alad1nks.oquturbo.core.data.model.GameActivityTotals
 import com.alad1nks.oquturbo.core.data.model.GameId
 import com.alad1nks.oquturbo.core.data.model.GameModeId
@@ -25,12 +27,15 @@ import com.alad1nks.oquturbo.feature.stats.model.StatsSummary
 import com.alad1nks.oquturbo.feature.stats.model.StatsTrend
 import com.alad1nks.oquturbo.feature.stats.model.StatsWeekday
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 
 internal class RepositoryStatsDataSource(
     private val repository: GameActivityRepository,
+    private val history: WeeklyReviewDataSource,
     private val currentEpochDay: () -> Long = ::utcEpochDay,
 ) : StatsDataSource {
     override fun observeSnapshot(period: StatsPeriod): Flow<StatsPeriodSnapshot> =
@@ -38,16 +43,37 @@ internal class RepositoryStatsDataSource(
             repository.observeSessions(),
             repository.observeRecords(),
             repository.observeTotals(),
-        ) { sessions, records, totals ->
+            history.observePractice().recoverHistory(),
+            history.observeTraining().recoverHistory(),
+        ) { sessions, records, totals, practice, training ->
             createSnapshot(
                 period = period,
                 sessions = sessions,
                 records = records,
                 totals = totals,
                 todayEpochDay = currentEpochDay(),
+                practice = practice,
+                training = training,
             )
         }
 }
+
+private fun Flow<DayHistory>.recoverHistory(): Flow<DayHistory?> =
+    map<DayHistory, DayHistory?> { it }.catch { emit(null) }
+
+internal fun dayStatus(practice: DayCompletionStatus?, plan: DayCompletionStatus?): ActivityStatus =
+    when {
+        plan == DayCompletionStatus.Completed -> ActivityStatus.DailyComplete
+        practice == DayCompletionStatus.Completed ->
+            if (plan == DayCompletionStatus.NoCompletionRecorded) {
+                ActivityStatus.GamesOnly
+            } else {
+                ActivityStatus.PracticeUnknownPlan
+            }
+        practice == DayCompletionStatus.NoCompletionRecorded && plan == DayCompletionStatus.NoCompletionRecorded ->
+            ActivityStatus.None
+        else -> ActivityStatus.Missing
+    }
 
 internal fun createSnapshot(
     period: StatsPeriod,
@@ -55,6 +81,8 @@ internal fun createSnapshot(
     records: List<GameRecord>,
     totals: GameActivityTotals,
     todayEpochDay: Long,
+    practice: DayHistory? = null,
+    training: DayHistory? = null,
 ): StatsPeriodSnapshot {
     val periodWindow = period.window(todayEpochDay)
     val currentSessions =
@@ -67,12 +95,15 @@ internal fun createSnapshot(
         }.orEmpty()
 
     return StatsPeriodSnapshot(
+        historyError = practice == null || training == null,
         isNewUser = totals.sessionCount == 0L && records.isEmpty(),
         summary = if (period == StatsPeriod.AllTime) totals.toSummary() else currentSessions.toSummary(),
         activityDays =
             createActivityDays(
                 sessions = sessions,
                 range = periodWindow.activity,
+                practice = practice,
+                training = training,
             ),
         trends =
             createGameTrends(
@@ -144,15 +175,24 @@ private fun GameActivityTotals.toSummary(): StatsSummary =
 private fun createActivityDays(
     sessions: List<GameSession>,
     range: LongRange,
+    practice: DayHistory?,
+    training: DayHistory?,
 ): List<StatsDayActivity> {
     val sessionsByDay = sessions.groupBy(GameSession::completedEpochDay)
     return range.map { epochDay ->
         val daySessions = sessionsByDay[epochDay].orEmpty()
+        val practiceStatus =
+            if (daySessions.isNotEmpty()) {
+                DayCompletionStatus.Completed
+            } else {
+                practice?.statusOn(epochDay, range.last)
+            }
         StatsDayActivity(
             id = epochDay.toCount(),
             dayNumber = epochDay.dayOfMonth(),
             weekday = epochDay.weekday(),
-            status = if (daySessions.isEmpty()) ActivityStatus.None else ActivityStatus.GamesOnly,
+            status = dayStatus(practiceStatus, training?.statusOn(epochDay, range.last)),
+            practiced = practiceStatus == DayCompletionStatus.Completed,
             games = daySessions.size,
             minutes = daySessions.sumOf(GameSession::durationMillis).toMinutesCount(),
         )
@@ -228,6 +268,7 @@ private fun createModeTrend(
         mode = mode.toStatsMode(),
         variantId = variantId,
         scores = scores,
+        sessions = selectedSessions,
         record = record,
         lastResult = scores.lastOrNull(),
         averageResult =

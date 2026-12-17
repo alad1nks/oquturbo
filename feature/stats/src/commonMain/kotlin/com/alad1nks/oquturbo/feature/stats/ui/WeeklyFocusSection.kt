@@ -147,7 +147,7 @@ private fun FocusLoading(label: StringResource) {
 private fun FocusAction(label: StringResource, onClick: () -> Unit) {
     TextButton(
         onClick,
-        modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth().heightIn(min = 56.dp),
+        modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth().heightIn(min = 56.dp).statsFocus(),
         shape = MaterialTheme.shapes.medium,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     ) {

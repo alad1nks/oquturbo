@@ -7,6 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.alad1nks.oquturbo.core.data.model.GameId
+import com.alad1nks.oquturbo.core.data.model.GameModeId
+import com.alad1nks.oquturbo.core.data.model.GameSession
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
 import com.alad1nks.oquturbo.core.ui.component.appBackground
 import com.alad1nks.oquturbo.core.ui.preview.ScreenshotPreview
@@ -356,5 +359,75 @@ private fun SymbolCountVisibleHistoryPreview() {
                 onActivityClick = { _, _ -> },
             )
         }
+    }
+}
+
+@Preview(name = "Progress unavailable", widthDp = 320, heightDp = 1040, locale = "ru", fontScale = 1.5f)
+@ScreenshotPreview
+@Composable
+private fun ProgressUnavailablePreview() {
+    val state = DemoStatsFixtures.empty()
+    StatsPreview(state.copy(snapshot = state.snapshot.copy(unavailable = true)))
+}
+
+@Preview(name = "Progress lifetime", widthDp = 800, heightDp = 1120, locale = "en")
+@ScreenshotPreview
+@Composable
+private fun ProgressLifetimePreview() {
+    StatsPreview(StatsUiState(StatsPeriod.AllTime, DemoStatsFixtures.snapshot(StatsPeriod.AllTime)))
+}
+
+@Preview(name = "Progress Reverse", widthDp = 390, heightDp = 1500, locale = "en")
+@ScreenshotPreview
+@Composable
+private fun ProgressReversePreview() {
+    ReverseHistoryPreview(listOf(8, 10, 12))
+}
+
+@Preview(name = "Progress sparse", widthDp = 320, heightDp = 1900, locale = "kk", fontScale = 1.5f)
+@ScreenshotPreview
+@Composable
+private fun ProgressSparsePreview() {
+    ReverseHistoryPreview(listOf(12))
+}
+
+@Composable
+private fun ReverseHistoryPreview(scores: List<Int>) {
+    val sessions =
+        scores.mapIndexed { index, score ->
+            val day = 20080L + index
+            GameSession(
+                game = GameId.MemoryGrid,
+                mode = GameModeId.MemoryGridReverse,
+                score = score,
+                correctAnswers = 8,
+                durationMillis = 42000,
+                completedAtEpochMillis = day * 86400000,
+                completedEpochDay = day,
+                isNewRecord = true,
+            )
+        }
+    OquTurboTheme(darkTheme = scores.size == 1) {
+        StatsModeDetailScreen(
+            uiState =
+                StatsDetailUiState(
+                    StatsGame.MemoryGrid,
+                    StatsPeriod.SevenDays,
+                    listOf(
+                        ModeTrend(
+                            mode = StatsMode.Reverse,
+                            scores = scores,
+                            sessions = sessions,
+                            record = 12,
+                            lastResult = 12,
+                            averageResult = scores.average().toInt(),
+                            gamesPlayed = scores.size,
+                        ),
+                    ),
+                    StatsMode.Reverse,
+                ),
+            onPeriodSelected = {},
+            onBackClick = {},
+        )
     }
 }

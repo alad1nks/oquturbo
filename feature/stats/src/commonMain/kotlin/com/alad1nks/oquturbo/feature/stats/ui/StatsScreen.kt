@@ -13,10 +13,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Equalizer
-import androidx.compose.material.icons.filled.SportsEsports
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -26,8 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
+import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboType
+import com.alad1nks.oquturbo.core.ui.component.AppButton
 import com.alad1nks.oquturbo.core.ui.component.AppCard
-import com.alad1nks.oquturbo.core.ui.component.PageHeader
 import com.alad1nks.oquturbo.core.ui.component.appBackground
 import com.alad1nks.oquturbo.feature.stats.model.ModeTrend
 import com.alad1nks.oquturbo.feature.stats.model.StatsGame
@@ -49,6 +49,7 @@ internal fun StatsRouteContent(
 
     StatsScreen(
         uiState = uiState,
+        onRetry = viewModel::retry,
         onPeriodSelected = viewModel::selectPeriod,
         onDaySelected = viewModel::selectDay,
         onGameSelected = viewModel::selectGame,
@@ -63,6 +64,7 @@ internal fun StatsRouteContent(
 @Composable
 internal fun StatsScreen(
     uiState: StatsUiState,
+    onRetry: () -> Unit = {},
     onPeriodSelected: (StatsPeriod) -> Unit,
     onDaySelected: (Int) -> Unit,
     onGameSelected: (StatsGame) -> Unit,
@@ -81,66 +83,70 @@ internal fun StatsScreen(
                     .fillMaxWidth()
                     .statusBarsPadding(),
             contentPadding = PaddingValues(top = 24.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            val inset = Modifier.padding(horizontal = StatsScreenHorizontalPadding)
+            val data = uiState.snapshot
+            val lifetime = uiState.period == StatsPeriod.AllTime
             item {
-                PageHeader(
-                    title = stringResource(AppResource.String.oquturbo_navigation_stats),
-                    subtitle = stringResource(AppResource.String.oquturbo_stats_subtitle),
-                    modifier = Modifier.padding(horizontal = StatsScreenHorizontalPadding),
-                )
+                Column(inset, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        stringResource(
+                            AppResource.String.stats_progress_day,
+                            stringResource(AppResource.String.oquturbo_navigation_progress),
+                            stringResource(uiState.period.titleResource()),
+                        ).uppercase(),
+                        style = OquTurboType.metadata,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    val active = data.activityDays.count { it.practiced }
+                    Text(
+                        when {
+                            data.loading -> stringResource(AppResource.String.practice_history_loading)
+                            data.unavailable -> stringResource(AppResource.String.stats_progress_unavailable)
+                            data.isNewUser -> stringResource(AppResource.String.stats_empty_title)
+                            lifetime -> stringResource(AppResource.String.stats_progress_lifetime)
+                            else -> stringResource(AppResource.String.stats_progress_active, active)
+                        },
+                        style = MaterialTheme.typography.headlineLarge,
+                    )
+                    PeriodSelector(uiState.period, onPeriodSelected)
+                    Text(
+                        stringResource(AppResource.String.stats_progress_scope),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
-            item {
-                PeriodSelector(
-                    selectedPeriod = uiState.period,
-                    onPeriodSelected = onPeriodSelected,
-                    contentPadding = PaddingValues(horizontal = StatsScreenHorizontalPadding),
-                )
+            if (data.loading) return@LazyColumn
+            if (data.unavailable || data.historyError) {
+                item { HistoryError(onRetry, inset) }
             }
-
+            if (data.unavailable) return@LazyColumn
+            if (!data.isNewUser && lifetime) {
+                item { SummarySection(data.summary, true, inset) }
+                item {
+                    Text(
+                        stringResource(AppResource.String.stats_progress_recent),
+                        inset,
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
+            }
+            if (!data.isNewUser && data.activityDays.isNotEmpty()) {
+                item { ActivitySection(data.activityDays, uiState.selectedDay, onDaySelected, inset) }
+            }
             when {
-                uiState.snapshot.isNewUser -> {
+                data.isNewUser -> item { NewUserEmptyState(onGamesClick, inset) }
+                !data.hasActivity ->
                     item {
-                        NewUserEmptyState(
-                            onGamesClick = onGamesClick,
-                            modifier = Modifier.padding(horizontal = StatsScreenHorizontalPadding),
-                        )
-                    }
-                }
-                !uiState.snapshot.hasActivity -> {
-                    if (uiState.snapshot.activityDays.isNotEmpty()) {
-                        item {
-                            ActivitySection(
-                                days = uiState.snapshot.activityDays,
-                                selectedDay = uiState.selectedDay,
-                                onDaySelected = onDaySelected,
-                                modifier = Modifier.padding(horizontal = StatsScreenHorizontalPadding),
-                            )
+                        if (data.activityDays.any { it.practiced } || data.historyError) {
+                            Text(stringResource(AppResource.String.stats_progress_no_dates), inset)
+                        } else {
+                            PeriodEmptyState(inset)
                         }
                     }
-                    item {
-                        PeriodEmptyState(
-                            modifier = Modifier.padding(horizontal = StatsScreenHorizontalPadding),
-                        )
-                    }
-                }
                 else -> {
-                    item {
-                        SummarySection(
-                            summary = uiState.snapshot.summary,
-                            modifier = Modifier.padding(horizontal = StatsScreenHorizontalPadding),
-                        )
-                    }
-                    if (uiState.snapshot.activityDays.isNotEmpty()) {
-                        item {
-                            ActivitySection(
-                                days = uiState.snapshot.activityDays,
-                                selectedDay = uiState.selectedDay,
-                                onDaySelected = onDaySelected,
-                                modifier = Modifier.padding(horizontal = StatsScreenHorizontalPadding),
-                            )
-                        }
-                    }
+                    if (!lifetime) item { SummarySection(data.summary, false, inset) }
                     item {
                         DynamicsSection(
                             trends = uiState.snapshot.trends,
@@ -190,15 +196,28 @@ private fun NewUserEmptyState(
     onGamesClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    EmptyStateCard(
-        icon = Icons.Filled.SportsEsports,
-        title = stringResource(AppResource.String.stats_empty_title),
-        message = stringResource(AppResource.String.stats_empty_message),
-        modifier = modifier,
-    ) {
-        Button(onClick = onGamesClick) {
-            Text(stringResource(AppResource.String.stats_go_to_games))
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
+            Text(stringResource(AppResource.String.stats_empty_message), Modifier.fillMaxWidth().padding(16.dp))
         }
+        AppCard(Modifier.fillMaxWidth()) {
+            Text(stringResource(AppResource.String.stats_progress_start), Modifier.padding(16.dp))
+        }
+        AppButton(stringResource(AppResource.String.stats_go_to_games), onGamesClick, Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+internal fun HistoryError(onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        AppCard(Modifier.fillMaxWidth()) {
+            Text(
+                stringResource(AppResource.String.stats_progress_missing),
+                Modifier.padding(16.dp),
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        AppButton(stringResource(AppResource.String.practice_history_retry), onRetry, Modifier.fillMaxWidth())
     }
 }
 

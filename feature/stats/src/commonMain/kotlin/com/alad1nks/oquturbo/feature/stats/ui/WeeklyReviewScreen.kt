@@ -3,7 +3,6 @@ package com.alad1nks.oquturbo.feature.stats.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -11,11 +10,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,16 +26,16 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.alad1nks.oquturbo.core.data.model.GameSeriesKey
 import com.alad1nks.oquturbo.core.data.model.ProgressComparison
 import com.alad1nks.oquturbo.core.data.practice.PracticeRhythm
 import com.alad1nks.oquturbo.core.data.practice.practiceDate
-import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
+import com.alad1nks.oquturbo.core.ui.component.AppButton
 import com.alad1nks.oquturbo.core.ui.component.AppCard
 import com.alad1nks.oquturbo.core.ui.component.PageHeader
+import com.alad1nks.oquturbo.feature.stats.data.dayStatus
 import com.alad1nks.oquturbo.feature.stats.data.toStatsGame
 import com.alad1nks.oquturbo.feature.stats.data.toStatsMode
 import com.alad1nks.oquturbo.resources.AppResource
@@ -100,6 +97,7 @@ internal fun WeeklyReviewScreen(
                     WeeklyHistoryBlock(state.practice, practice = true, onRetryPractice)
                     WeeklyHistoryBlock(state.training, practice = false, onRetryTraining)
                 }
+                WeeklyActivity(state)
                 WeeklyText(AppResource.String.weekly_today_open)
                 if ((state.practice as? WeeklySource.Ready)?.value?.hasFutureFacts == true ||
                     (state.training as? WeeklySource.Ready)?.value?.hasFutureFacts == true
@@ -148,17 +146,15 @@ internal fun WeeklyReviewScreen(
                             onResetFocus,
                         )
                     }
-                    Button(
+                    androidx.compose.material3.Button(
                         onClick = onHomeClick,
-                        modifier = weeklyActionModifier(),
-                        shape = MaterialTheme.shapes.medium,
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                        modifier = weeklyActionModifier().statsFocus(),
                     ) {
                         Text(
                             stringResource(AppResource.String.weekly_home),
                             modifier = Modifier.fillMaxWidth(),
                             style = MaterialTheme.typography.titleMedium,
-                            textAlign = TextAlign.Center,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         )
                     }
                 }
@@ -171,7 +167,7 @@ internal fun WeeklyReviewScreen(
 private fun WeeklyCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     AppCard(Modifier.fillMaxWidth()) {
         Column(
-            Modifier.fillMaxWidth().padding(OquTurboLayout.cardInset),
+            Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             content = content,
         )
@@ -332,34 +328,43 @@ private fun WeeklyText(text: String) {
 @Composable
 private fun WeeklyRetry(source: StringResource, onRetry: () -> Unit) {
     val description = stringResource(AppResource.String.weekly_retry_source, stringResource(source))
-    TextButton(
-        onClick = onRetry,
-        modifier = weeklyActionModifier().semantics { contentDescription = description },
-        shape = MaterialTheme.shapes.medium,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-    ) {
-        Text(
-            stringResource(AppResource.String.practice_history_retry),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
+    AppButton(
+        stringResource(AppResource.String.practice_history_retry),
+        onRetry,
+        weeklyActionModifier().semantics { contentDescription = description },
+    )
+}
+
+@Composable
+private fun WeeklyActivity(state: WeeklyReviewUiState) {
+    val practice = state.practice
+    val training = state.training
+    val source =
+        when {
+            practice == WeeklySource.Loading || training == WeeklySource.Loading -> WeeklySource.Loading
+            practice is WeeklySource.Ready && training is WeeklySource.Ready -> WeeklySource.Ready(Unit)
+            else -> WeeklySource.Error
+        }
+    WeeklySourceBody(source) {
+        if (practice is WeeklySource.Ready && training is WeeklySource.Ready) {
+            practice.value.days.forEachIndexed { index, day ->
+                val plan = training.value.days[index]
+                val status = dayStatus(day.status, plan.status)
+                WeeklyText(
+                    stringResource(
+                        AppResource.String.stats_progress_day,
+                        weeklyDate(day.epochDay),
+                        status.mark(status.description()),
+                    ),
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun WeeklyModeAction(onClick: () -> Unit) {
-    TextButton(
-        onClick = onClick,
-        modifier = weeklyActionModifier(),
-        shape = MaterialTheme.shapes.medium,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-    ) {
-        Text(
-            stringResource(AppResource.String.home_personal_result_statistics),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
-    }
+    AppButton(stringResource(AppResource.String.home_personal_result_statistics), onClick, weeklyActionModifier())
 }
 
 private fun weeklyActionModifier() = Modifier.widthIn(max = 360.dp).fillMaxWidth().heightIn(min = 56.dp)

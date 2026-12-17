@@ -10,6 +10,7 @@ import com.alad1nks.oquturbo.feature.stats.model.StatsPeriodSnapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -23,6 +24,30 @@ import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StatsDetailViewModelTest {
+    @Test
+    fun unavailableJournalCanBeRetriedWithoutChangingPeriod() =
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            var attempts = 0
+            val source =
+                object : StatsDataSource {
+                    override fun observeSnapshot(period: StatsPeriod) =
+                        flow {
+                            if (attempts++ == 0) error("unavailable")
+                            emit(StatsPeriodSnapshot.Empty)
+                        }
+                }
+            val vm = StatsViewModel(source)
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+            assertEquals(true, vm.uiState.value.snapshot.loading)
+            runCurrent()
+            assertEquals(true, vm.uiState.value.snapshot.unavailable)
+            vm.retry()
+            runCurrent()
+            assertEquals(StatsPeriodSnapshot.Empty, vm.uiState.value.snapshot)
+            assertEquals(StatsPeriod.SevenDays, vm.uiState.value.period)
+        }
+
     @AfterTest
     fun resetDispatcher() = Dispatchers.resetMain()
 

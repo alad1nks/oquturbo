@@ -1,18 +1,15 @@
 package com.alad1nks.oquturbo.feature.stats.ui
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -21,29 +18,30 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.SportsEsports
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.alad1nks.oquturbo.core.designsystem.theme.success
+import com.alad1nks.oquturbo.core.ui.component.AppButton
 import com.alad1nks.oquturbo.core.ui.component.AppCard
 import com.alad1nks.oquturbo.feature.stats.model.ActivityStatus
 import com.alad1nks.oquturbo.feature.stats.model.GameStatsRow
@@ -59,7 +57,6 @@ import com.alad1nks.oquturbo.feature.stats.model.StatsPeriod
 import com.alad1nks.oquturbo.feature.stats.model.StatsSummary
 import com.alad1nks.oquturbo.feature.stats.model.StatsTrend
 import com.alad1nks.oquturbo.resources.AppResource
-import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.absoluteValue
@@ -71,16 +68,16 @@ internal fun PeriodSelector(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = contentPadding,
+    FlowRow(
+        modifier = modifier.fillMaxWidth().padding(contentPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(StatsPeriod.entries) { period ->
-            FilterChip(
+        StatsPeriod.entries.forEach { period ->
+            AppButton(
+                label = stringResource(period.titleResource()),
                 selected = selectedPeriod == period,
                 onClick = { onPeriodSelected(period) },
-                label = { Text(stringResource(period.titleResource())) },
             )
         }
     }
@@ -89,74 +86,34 @@ internal fun PeriodSelector(
 @Composable
 internal fun SummarySection(
     summary: StatsSummary,
+    lifetime: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    StatsSection(
-        title = stringResource(AppResource.String.stats_summary_title),
-        modifier = modifier,
-    ) {
-        val metrics =
-            listOf(
-                SummaryMetric(
-                    Icons.Filled.EventAvailable,
-                    AppResource.Plural.stats_trainings_count,
-                    summary.trainings,
-                ),
-                SummaryMetric(
-                    Icons.Filled.SportsEsports,
-                    AppResource.Plural.stats_games_count,
-                    summary.games,
-                ),
-                SummaryMetric(
-                    Icons.Filled.Timer,
-                    AppResource.Plural.stats_minutes_count,
-                    summary.minutes,
-                ),
-                SummaryMetric(
-                    Icons.Filled.CheckCircle,
-                    AppResource.Plural.stats_correct_answers_count,
-                    summary.correctAnswers,
-                ),
-            )
-        metrics.chunked(2).forEach { rowMetrics ->
-            Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                rowMetrics.forEach { metric ->
-                    SummaryMetricItem(metric = metric, modifier = Modifier.weight(1f))
+    val minutes = pluralStringResource(AppResource.Plural.stats_minutes_count, summary.minutes, summary.minutes)
+    val games = stringResource(AppResource.String.stats_progress_journal, summary.games)
+    val correct =
+        pluralStringResource(
+            AppResource.Plural.stats_correct_answers_count,
+            summary.correctAnswers,
+            summary.correctAnswers,
+        )
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (lifetime) correct else minutes, style = MaterialTheme.typography.titleLarge)
+                if (!lifetime) {
+                    Text(games)
+                    Text(correct)
                 }
-                if (rowMetrics.size == 1) Spacer(modifier = Modifier.weight(1f))
             }
         }
-    }
-}
-
-@Composable
-private fun SummaryMetricItem(
-    metric: SummaryMetric,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier.fillMaxHeight(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(
-                imageVector = metric.icon,
-                contentDescription = null,
-                modifier = Modifier.size(22.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = pluralStringResource(metric.text, metric.value, metric.value),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+        if (lifetime) {
+            AppCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(minutes, style = MaterialTheme.typography.titleLarge)
+                    Text(pluralStringResource(AppResource.Plural.stats_games_count, summary.games, summary.games))
+                }
+            }
         }
     }
 }
@@ -168,200 +125,132 @@ internal fun ActivitySection(
     onDaySelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    StatsSection(
-        title = stringResource(AppResource.String.stats_activity_title),
-        modifier = modifier,
-        contentPadding = PaddingValues(vertical = StatsCardContentPadding),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            days.chunked(7).forEach { week ->
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = StatsCardContentPadding),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    items(items = week, key = { it.id }) { day ->
-                        ActivityDay(
-                            day = day,
-                            selected = day.id == selectedDay?.id,
-                            onClick = { onDaySelected(day.id) },
-                        )
-                    }
-                }
-            }
-        }
-
-        ActivityLegend(modifier = Modifier.padding(horizontal = StatsCardContentPadding))
-
-        selectedDay?.let { day ->
-            Surface(
-                modifier =
-                    Modifier
-                        .padding(horizontal = StatsCardContentPadding)
-                        .fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    Text(
-                        text =
-                            stringResource(
-                                AppResource.String.stats_day_details_summary,
-                                pluralStringResource(
-                                    AppResource.Plural.stats_games_count,
-                                    day.games,
-                                    day.games,
-                                ),
-                                pluralStringResource(
-                                    AppResource.Plural.stats_minutes_count,
-                                    day.minutes,
-                                    day.minutes,
-                                ),
-                            ),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                    Text(
-                        text = stringResource(day.status.titleResource()),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ActivityDay(
-    day: StatsDayActivity,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val weekdayDescription = stringResource(day.weekday.titleResource())
-    val statusDescription = stringResource(day.status.titleResource())
-    val activityDescription =
-        stringResource(
-            AppResource.String.stats_day_details_summary,
-            day.games,
-            day.minutes,
-        )
-    val dayDescription =
-        listOf(
-            weekdayDescription,
-            day.dayNumber.toString(),
-            statusDescription,
-            activityDescription,
-        ).joinToString()
-    val colors = day.status.colors()
-    Surface(
-        modifier =
-            modifier
-                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                .clip(MaterialTheme.shapes.small)
-                .clickable(role = Role.Button, onClick = onClick)
-                .semantics(mergeDescendants = true) { contentDescription = dayDescription },
-        shape = MaterialTheme.shapes.small,
-        color = colors.first,
-        border =
-            BorderStroke(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) MaterialTheme.colorScheme.primary else colors.second,
-            ),
-    ) {
-        Column(
-            modifier = Modifier.padding(vertical = 9.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
+    AppCard(modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val complete = days.count { it.status == ActivityStatus.DailyComplete }
             Text(
-                text = weekdayDescription,
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.third,
-                maxLines = 1,
+                stringResource(AppResource.String.stats_progress_plans, complete),
+                style = MaterialTheme.typography.titleLarge,
             )
-            Text(
-                text = day.dayNumber.toString(),
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.third,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ActivityStatus.colors(): Triple<Color, Color, Color> =
-    when (this) {
-        ActivityStatus.DailyComplete ->
-            Triple(
-                MaterialTheme.colorScheme.primary,
-                MaterialTheme.colorScheme.primary,
-                MaterialTheme.colorScheme.onPrimary,
-            )
-        ActivityStatus.DailyPartial ->
-            Triple(
-                MaterialTheme.colorScheme.primaryContainer,
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
-                MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        ActivityStatus.GamesOnly ->
-            Triple(
-                MaterialTheme.colorScheme.secondaryContainer,
-                MaterialTheme.colorScheme.outlineVariant,
-                MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-        ActivityStatus.None ->
-            Triple(
-                MaterialTheme.colorScheme.surfaceContainer,
-                MaterialTheme.colorScheme.outlineVariant,
-                MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-    }
-
-@Composable
-private fun ActivityLegend(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(7.dp),
-    ) {
-        ActivityStatus.entries.chunked(2).forEach { statuses ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                statuses.forEach { status ->
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                days.forEach { day ->
+                    val label = stringResource(day.weekday.titleResource())
+                    val status = day.status.description()
+                    val date = stringResource(AppResource.String.stats_progress_day, label, day.dayNumber.toString())
+                    val description = stringResource(AppResource.String.stats_progress_day, date, status)
+                    Surface(
+                        modifier =
+                            Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .clip(MaterialTheme.shapes.small)
+                                .statsFocus()
+                                .clickable(role = Role.Button) { onDaySelected(day.id) }
+                                .semantics(mergeDescendants = true) { contentDescription = description },
+                        shape = MaterialTheme.shapes.small,
+                        color =
+                            if (day.status == ActivityStatus.DailyComplete) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.background
+                            },
+                        border =
+                            if (selectedDay?.id == day.id) {
+                                androidx.compose.foundation.BorderStroke(
+                                    2.dp,
+                                    MaterialTheme.colorScheme.primary,
+                                )
+                            } else {
+                                null
+                            },
                     ) {
-                        val colors = status.colors()
-                        Surface(
-                            modifier = Modifier.size(10.dp),
-                            shape = CircleShape,
-                            color = colors.first,
-                            border = BorderStroke(1.dp, colors.second),
-                            content = {},
-                        )
-                        Text(
-                            text = stringResource(status.titleResource()),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                        )
+                        Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(label, style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                day.status.mark(day.dayNumber.toString()),
+                                color =
+                                    if (day.status == ActivityStatus.DailyComplete) {
+                                        MaterialTheme.colorScheme.success
+                                    } else {
+                                        MaterialTheme.colorScheme.primary
+                                    },
+                            )
+                        }
                     }
+                }
+            }
+            ActivityKey(days.map { it.status })
+            selectedDay?.let { day ->
+                Text(
+                    stringResource(
+                        AppResource.String.stats_progress_day,
+                        weeklyDate(day.id.toLong()),
+                        day.status.description(),
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                if (day.games > 0) {
+                    Text(
+                        stringResource(
+                            AppResource.String.stats_day_details_summary,
+                            stringResource(AppResource.String.stats_progress_journal, day.games),
+                            pluralStringResource(AppResource.Plural.stats_minutes_count, day.minutes, day.minutes),
+                        ),
+                    )
                 }
             }
         }
     }
 }
+
+@Composable
+internal fun ActivityKey(statuses: List<ActivityStatus>) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        statuses.distinct().forEach { status ->
+            Text(status.mark(status.description()), style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+internal fun ActivityStatus.description(): String =
+    stringResource(
+        when (this) {
+            ActivityStatus.GamesOnly -> AppResource.String.stats_progress_practice
+            ActivityStatus.None -> AppResource.String.stats_progress_rest
+            else -> titleResource()
+        },
+    )
+
+@Composable
+internal fun ActivityStatus.mark(label: String): String =
+    stringResource(
+        when (this) {
+            ActivityStatus.DailyComplete -> AppResource.String.stats_progress_marks
+            ActivityStatus.GamesOnly, ActivityStatus.DailyPartial -> AppResource.String.stats_progress_dot
+            ActivityStatus.None -> AppResource.String.stats_progress_dash
+            ActivityStatus.Missing, ActivityStatus.PracticeUnknownPlan -> AppResource.String.stats_progress_question
+        },
+        label,
+    )
+
+internal fun Modifier.statsFocus(): Modifier =
+    composed {
+        var focused by remember { mutableStateOf(false) }
+        onFocusChanged { focused = it.isFocused }
+            .then(
+                if (focused) {
+                    Modifier.border(
+                        3.dp,
+                        MaterialTheme.colorScheme.onSurface,
+                        MaterialTheme.shapes.small,
+                    )
+                } else {
+                    Modifier
+                },
+            )
+    }
 
 @Composable
 internal fun DynamicsSection(
@@ -385,23 +274,16 @@ internal fun DynamicsSection(
         )
         SelectorRow {
             items(items = trends, key = { it.game }) { trend ->
-                FilterChip(
+                AppButton(
                     selected = selectedGame == trend.game,
                     onClick = { onGameSelected(trend.game) },
-                    label = { Text(stringResource(trend.game.titleResource())) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = trend.game.icon(),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    },
+                    label = stringResource(trend.game.titleResource()),
                 )
             }
         }
 
         val modes = trends.firstOrNull { it.game == selectedGame }?.modes.orEmpty()
-        if (modes.size > 1) {
+        if (modes.isNotEmpty()) {
             Text(
                 text = stringResource(AppResource.String.stats_mode_label),
                 modifier = Modifier.padding(horizontal = StatsCardContentPadding),
@@ -410,10 +292,10 @@ internal fun DynamicsSection(
             )
             SelectorRow {
                 items(items = modes, key = { "${it.mode.name}:${it.variantId.orEmpty()}" }) { mode ->
-                    FilterChip(
+                    AppButton(
                         selected = selectedModeTrend?.sameSeries(mode) == true,
                         onClick = { onModeSelected(mode) },
-                        label = { Text(mode.title()) },
+                        label = mode.title(),
                     )
                 }
             }
@@ -454,40 +336,27 @@ internal fun ModeTrendContent(
                 )
             }
         }
-        if (trend.scores.size < 3) {
+        StatsScoreHistory(trend, Modifier.padding(horizontalContentPadding))
+        if (trend.scores.size in 1..2) {
             NotEnoughDynamics(modifier = Modifier.padding(horizontalContentPadding))
-        } else {
-            StatsLineChart(
-                scores = trend.scores,
-                modifier = Modifier.padding(horizontalContentPadding),
-            )
-            StatsScoreHistory(
-                scores = trend.scores,
-                contentPadding = horizontalContentPadding,
-            )
+        } else if (trend.comparisonPercent == null && trend.scores.isNotEmpty()) {
+            Text(stringResource(AppResource.String.stats_progress_compare), Modifier.padding(horizontalContentPadding))
         }
-        Row(
-            modifier =
-                Modifier
-                    .padding(horizontalContentPadding)
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        Column(Modifier.padding(horizontalContentPadding), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             TrendMetric(
                 label = stringResource(AppResource.String.stats_record),
                 value = trend.record,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
             )
             TrendMetric(
                 label = stringResource(AppResource.String.stats_last_result),
                 value = trend.lastResult,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
             )
             TrendMetric(
                 label = stringResource(AppResource.String.stats_average_result),
                 value = trend.averageResult,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
         trend.comparisonPercent?.let { comparison ->
@@ -517,7 +386,7 @@ private fun TrendMetric(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.fillMaxHeight(),
+        modifier = modifier,
         shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
@@ -527,7 +396,10 @@ private fun TrendMetric(
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Text(
-                text = value?.toString() ?: "—",
+                text =
+                    value?.let {
+                        stringResource(AppResource.String.stats_progress_points, it)
+                    } ?: stringResource(AppResource.String.practice_day_unknown),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -535,8 +407,6 @@ private fun TrendMetric(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -608,7 +478,7 @@ private fun SkillRow(insight: SkillInsight) {
                 Text(
                     text =
                         pluralStringResource(
-                            AppResource.Plural.stats_skill_training_count,
+                            AppResource.Plural.stats_games_count,
                             insight.trainings,
                             insight.trainings,
                         ),
@@ -669,7 +539,7 @@ private fun GameStatsItem(
             Modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.medium)
-                .clickable(onClick = onClick),
+                .statsFocus().clickable(onClick = onClick),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
@@ -697,8 +567,6 @@ private fun GameStatsItem(
                 Text(
                     text = stringResource(row.game.titleResource()),
                     style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text =
@@ -773,7 +641,7 @@ private fun RecentHistoryItem(
             Modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.medium)
-                .clickable(enabled = onClick != null, onClick = { onClick?.invoke() })
+                .statsFocus().clickable(enabled = onClick != null, onClick = { onClick?.invoke() })
                 .padding(horizontal = 8.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -882,10 +750,4 @@ private fun SelectorRow(content: androidx.compose.foundation.lazy.LazyListScope.
     )
 }
 
-private val StatsCardContentPadding = 18.dp
-
-private data class SummaryMetric(
-    val icon: ImageVector,
-    val text: PluralStringResource,
-    val value: Int,
-)
+private val StatsCardContentPadding = 16.dp
