@@ -2,7 +2,6 @@ package com.alad1nks.oquturbo.shared.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.navigation.NavDestination
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavOptionsBuilder
@@ -27,17 +26,14 @@ internal fun rememberOquTurboAppState(
 internal class OquTurboAppState(
     val navController: NavHostController,
 ) {
-    val currentDestination: NavDestination? @Composable get() =
-        navController.currentBackStackEntryAsState().value?.destination
-
-    val topLevelDestinations: List<OquTurboTopLevelDestination> = OquTurboTopLevelDestination.entries
-
-    val shouldShowNavigationBar: Boolean @Composable get() {
-        val currentRoute = currentDestination?.route
-        return topLevelDestinations.any { it.routeSerialName() == currentRoute }
+    val currentTab: OquTurboTopLevelDestination? @Composable get() {
+        val route = navController.currentBackStackEntryAsState().value?.destination?.route
+        return OquTurboTopLevelDestination.entries.firstOrNull { it.routeSerialName() == route }
     }
 
     fun navigateToTopLevelDestination(destination: OquTurboTopLevelDestination) {
+        if (navController.currentDestination?.route == destination.routeSerialName()) return
+
         val navOptions: NavOptionsBuilder.() -> Unit = {
             popUpTo(navController.graph.findStartDestination().id) {
                 saveState = true

@@ -98,10 +98,9 @@ internal fun App(
         startDestination = HomeRoute,
         navController = appState.navController,
         bottomBar = {
-            if (appState.shouldShowNavigationBar) {
+            appState.currentTab?.let { tab ->
                 OquTurboNavigationBar(
-                    destinations = appState.topLevelDestinations,
-                    currentDestination = appState.currentDestination,
+                    currentTab = tab,
                     onNavigateToDestination = appState::navigateToTopLevelDestination,
                 )
             }
