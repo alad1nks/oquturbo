@@ -33,6 +33,115 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class MemoryGridViewModelTest {
     @Test
+    fun reverseHistoryAndCancelledReplayUseOnlyCompletedSessions() =
+        runTest {
+            withTestMain {
+                val storage = RecordingStorage()
+                val repository = GameActivityRepository(storage)
+                for (score in listOf(8, 10)) {
+                    repository.recordCompletedSession(
+                        game = GameId.MemoryGrid,
+                        mode = GameModeId.MemoryGridReverse,
+                        score = score,
+                        durationMillis = 42_000,
+                        isNewRecord = true,
+                    )
+                }
+                val viewModel = createViewModel(MemoryGridGameMode.Reverse, repository)
+                val store = ViewModelStore()
+                store.put("reverse", viewModel)
+                runCurrent()
+                assertEquals(10, viewModel.uiState.value.record)
+                viewModel.start()
+                for (length in 3..13) {
+                    advanceTimeBy(length * MemoryGridGame.presentationMillisFor(length))
+                    runCurrent()
+                    assertEquals(MemoryGridPhase.AwaitingInput, viewModel.uiState.value.phase)
+                    if (length == 13) break
+                    (length - 1 downTo 0).forEach(viewModel::selectCell)
+                    advanceTimeBy(500)
+                    runCurrent()
+                }
+                assertEquals(10, viewModel.uiState.value.record)
+                viewModel.selectCell(0)
+                runCurrent()
+                assertEquals(true, viewModel.uiState.value.saved)
+                assertTrue(viewModel.uiState.value.isNewRecord)
+                val sessions = repository.observeSessions().first()
+                assertEquals(listOf(8, 10, 12), sessions.map { it.score })
+                assertTrue(sessions.all { it.mode == GameModeId.MemoryGridReverse })
+                assertEquals(75, sessions.last().correctAnswers)
+                viewModel.start()
+                assertEquals(12, viewModel.uiState.value.record)
+                store.clear()
+                runCurrent()
+                assertEquals(3, storage.gameSessionWriteCount)
+                assertNull(storage.getDailyTrainingJson().first())
+            }
+        }
+
+    @Test
+    fun interruptedWatchAndPartialInputStayFrozenUntilResume() =
+        runTest {
+            withTestMain {
+                val storage = RecordingStorage()
+                val viewModel = createViewModel(repository = GameActivityRepository(storage))
+                viewModel.start()
+                viewModel.interrupt()
+                advanceTimeBy(5_000)
+                assertTrue(viewModel.uiState.value.interrupted)
+                assertEquals(0, viewModel.uiState.value.presentationIndex)
+                viewModel.resume()
+                advanceTimeBy(2_100)
+                runCurrent()
+                viewModel.selectCell(0)
+                viewModel.interrupt()
+                viewModel.selectCell(8)
+                assertEquals(listOf(0), viewModel.uiState.value.input)
+                viewModel.resume()
+                viewModel.selectCell(1)
+                viewModel.selectCell(2)
+                assertEquals(3, viewModel.uiState.value.score)
+                assertEquals(0, viewModel.uiState.value.record)
+                viewModel.interrupt()
+                advanceTimeBy(1_000)
+                assertEquals(MemoryGridPhase.RoundSuccess, viewModel.uiState.value.phase)
+                viewModel.resume()
+                advanceTimeBy(500)
+                runCurrent()
+                assertEquals(MemoryGridPhase.ShowingSequence, viewModel.uiState.value.phase)
+                assertEquals(0, storage.gameSessionWriteAttempts)
+                viewModel.interrupt()
+            }
+        }
+
+    @Test
+    fun delayedReverseBestReachesReplayWithoutRestoringPreviousResult() =
+        runTest {
+            withTestMain {
+                val gate = CompletableDeferred<Unit>()
+                val storage = RecordingStorage(gate)
+                val repository = GameActivityRepository(storage)
+                val mode = MemoryGridGameMode.Reverse
+                val viewModel = createViewModel(mode, repository)
+                completeOneRoundThenFail(viewModel, mode)
+                assertEquals(0, viewModel.uiState.value.record)
+                viewModel.start()
+                gate.complete(Unit)
+                runCurrent()
+                assertEquals(3, viewModel.uiState.value.record)
+                assertNull(viewModel.uiState.value.saved)
+                assertFalse(viewModel.uiState.value.isNewRecord)
+                val records = repository.observeRecords().first()
+                assertEquals(3, records.bestFor(mode))
+                assertNull(records.bestFor(MemoryGridGameMode.Route))
+                assertNull(records.bestFor(MemoryGridGameMode.Flash))
+                viewModel.interrupt()
+                assertEquals(1, storage.gameSessionWriteCount)
+            }
+        }
+
+    @Test
     fun confirmedRecordShowsAcknowledgementAndPreservesSessionPayload() =
         runTest {
             withTestMain {

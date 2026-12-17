@@ -1,0 +1,21 @@
+<resources>
+    <string name="memory_grid_choose">Выберите режим</string>
+    <string name="memory_grid_practice">Самостоятельная игра · План на день не изменится</string>
+    <string name="memory_grid_forward">Вперёд</string>
+    <string name="memory_grid_best">Рекорд: %1$d</string>
+    <string name="memory_grid_history">История · %1$s</string>
+    <string name="memory_grid_xp">+%1$d XP</string>
+    <string name="memory_grid_unsaved">Не удалось сохранить результат</string>
+    <string name="memory_grid_turn">Ваш ход</string>
+    <string name="memory_grid_watch">Смотрите</string>
+    <string name="memory_grid_watch_order">Запомните порядок</string>
+    <string name="memory_grid_watch_flash">Запомните все отмеченные клетки</string>
+    <string name="memory_grid_same">Повторите по порядку</string>
+    <string name="memory_grid_backward">Повторите в обратном порядке</string>
+    <string name="memory_grid_any">Нажимайте в любом порядке</string>
+    <string name="memory_grid_marked">Подсвечено</string>
+    <string name="memory_grid_count">%1$d из %2$d · %3$s</string>
+    <string name="memory_grid_wait">Подождите, пока клетки погаснут.</string>
+    <string name="memory_grid_resume">Продолжить</string>
+    <string name="memory_grid_leave">Выйти из раунда</string>
+</resources>

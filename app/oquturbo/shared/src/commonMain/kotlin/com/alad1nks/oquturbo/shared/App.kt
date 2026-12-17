@@ -253,6 +253,13 @@ internal fun App(
             onTrainingContinue = { appState.navController.continueDailyTraining<BaspaGameRoute>(it) },
         )
         memoryGridScreen(
+            onHistoryClick = { mode ->
+                appState.navController.navigateToStatsMode(
+                    game = GameId.MemoryGrid.toProgressStatsGame(),
+                    mode = mode.toProgressStatsMode(),
+                    period = StatsPeriod.ThirtyDays,
+                )
+            },
             onBackClick = {
                 appState.navController.popBackStack(route = MemoryGridMenuRoute, inclusive = false)
             },

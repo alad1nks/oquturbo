@@ -7,6 +7,32 @@ import kotlin.test.assertNull
 
 class MemoryGridGameTest {
     @Test
+    fun diagonalPresentationSupportsForwardReverseAndUnorderedFlash() {
+        val diagonal = listOf(0, 4, 8)
+        for ((mode, taps) in listOf(
+            MemoryGridGameMode.Route to diagonal,
+            MemoryGridGameMode.Reverse to diagonal.reversed(),
+            MemoryGridGameMode.Flash to listOf(4, 8, 0),
+        )) {
+            val game = MemoryGridGame(MemoryGridSequenceGenerator { _, _, _ -> diagonal }, mode)
+            game.start()
+            if (mode == MemoryGridGameMode.Flash) {
+                assertEquals(diagonal.toSet(), game.state.highlightedCells(mode))
+                game.advancePresentation()
+            } else {
+                diagonal.forEach {
+                    assertEquals(setOf(it), game.state.highlightedCells(mode))
+                    game.advancePresentation()
+                }
+            }
+            assertEquals(emptySet(), game.state.highlightedCells(mode))
+            taps.forEach(game::selectCell)
+            assertEquals(MemoryGridPhase.RoundSuccess, game.state.phase)
+            assertEquals(taps, game.state.input)
+        }
+    }
+
+    @Test
     fun sessionTotalIncludesCompletedAndPartialFinalRoundsInEveryMode() {
         MemoryGridGameMode.entries.forEach { mode ->
             val game = MemoryGridGame(RecordingGenerator(), mode).apply { start() }

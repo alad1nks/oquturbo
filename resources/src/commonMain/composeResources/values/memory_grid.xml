@@ -1,0 +1,21 @@
+<resources>
+    <string name="memory_grid_choose">Choose a mode</string>
+    <string name="memory_grid_practice">Independent practice · Daily plan stays unchanged</string>
+    <string name="memory_grid_forward">Forward</string>
+    <string name="memory_grid_best">Best: %1$d</string>
+    <string name="memory_grid_history">View history · %1$s</string>
+    <string name="memory_grid_xp">+%1$d XP</string>
+    <string name="memory_grid_unsaved">Could not save the result</string>
+    <string name="memory_grid_turn">Your turn</string>
+    <string name="memory_grid_watch">Watch</string>
+    <string name="memory_grid_watch_order">Remember the order</string>
+    <string name="memory_grid_watch_flash">Remember all marked cells</string>
+    <string name="memory_grid_same">Tap in the same order</string>
+    <string name="memory_grid_backward">Tap in reverse order</string>
+    <string name="memory_grid_any">Tap in any order</string>
+    <string name="memory_grid_marked">Highlighted</string>
+    <string name="memory_grid_count">%1$d of %2$d · %3$s</string>
+    <string name="memory_grid_wait">Wait for the grid to clear.</string>
+    <string name="memory_grid_resume">Resume</string>
+    <string name="memory_grid_leave">Leave round</string>
+</resources>
