@@ -243,6 +243,8 @@
     <string name="profile_settings_language_kazakh">Қазақ тілі</string>
     <string name="profile_settings_language_cancel">Бас тарту</string>
     <string name="profile_settings_theme">Безендіру тақырыбы</string>
+    <string name="profile_settings_theme_dark">Қараңғы</string>
+    <string name="profile_settings_theme_light">Ашық</string>
     <string name="profile_settings_sound">Дыбыс</string>
     <string name="profile_settings_vibration">Діріл</string>
     <string name="profile_settings_reminders">Еске салғыштар</string>

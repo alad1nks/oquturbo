@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -30,6 +31,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import com.alad1nks.oquturbo.core.data.model.AppLanguage
 import com.alad1nks.oquturbo.core.data.reminders.ReminderActionObserver
 import com.alad1nks.oquturbo.core.data.reminders.ReminderCapability
 import com.alad1nks.oquturbo.core.data.reminders.ReminderPhase
@@ -44,6 +46,71 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class ReminderSettingsUiTest {
+    @Test fun themeAndLanguageChoicesReflectStateAndCancelDoesNotSelect() =
+        localized("en") {
+            runDesktopComposeUiTest(width = 390, height = 820) {
+                val settings = mutableStateOf(ProfileSettingsUiState())
+                val languages = mutableListOf<AppLanguage>()
+                setContent {
+                    OquTurboTheme {
+                        ProfileSettingsScreen(
+                            settings.value,
+                            {
+                                languages.add(it)
+                                settings.value = settings.value.copy(language = it)
+                            },
+                            { settings.value = settings.value.copy(darkThemeEnabled = it) },
+                            {},
+                            {},
+                            {},
+                            {},
+                        )
+                    }
+                }
+                onNodeWithText("Light · Selected").assertIsSelected()
+                onNodeWithText("Dark").performClick()
+                onNodeWithText("Dark · Selected").assertIsSelected()
+                onNodeWithText("Light").performClick()
+                onNodeWithText("Language").performClick()
+                onNodeWithText("Cancel").performClick()
+                assertTrue(languages.isEmpty())
+                onNodeWithText("Language").performClick()
+                onNodeWithText("English").performClick()
+                onNodeWithText("English").assertExists()
+                assertEquals(listOf(AppLanguage.English), languages)
+            }
+        }
+
+    @Test fun scheduledTimeIsKeptAsOneSummaryAndChangeDoesNotRequestEnable() =
+        localized("en") {
+            runDesktopComposeUiTest(width = 320, height = 1600) {
+                val actions = mutableListOf<String>()
+                setContent {
+                    CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
+                        OquTurboTheme {
+                            ReminderSettingsCard(
+                                reminderPreviewState(ReminderPhase.Scheduled).copy(timeText = "07:30 PM"),
+                                { actions.add("enable=$it") },
+                                { _, enable -> actions.add("choose=$enable") },
+                                {},
+                                {},
+                                {},
+                            )
+                        }
+                    }
+                }
+                val layouts = mutableListOf<TextLayoutResult>()
+                onNodeWithText("Chosen time: 07:30 PM").assertIsDisplayed().performSemanticsAction(
+                    SemanticsActions.GetTextLayoutResult,
+                ) { it(layouts) }
+                assertEquals(2, layouts.single().lineCount)
+                assertFalse(layouts.single().hasVisualOverflow)
+                onNodeWithText("Change time").performClick()
+                onNodeWithText("Turn reminders off").performClick()
+                assertEquals(listOf("choose=false", "enable=false"), actions)
+            }
+        }
+
     @Test fun unknownDesiredIsNotOffAndBusyKeepsBackAndOtherSettingsAvailable() =
         localized("en") {
             runDesktopComposeUiTest(width = 390, height = 800) {

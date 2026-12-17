@@ -1,30 +1,34 @@
 package com.alad1nks.oquturbo.feature.profile.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.alad1nks.oquturbo.core.data.reminders.ReminderActionObserver
 import com.alad1nks.oquturbo.core.data.reminders.ReminderAuthorization
@@ -33,6 +37,8 @@ import com.alad1nks.oquturbo.core.data.reminders.ReminderPending
 import com.alad1nks.oquturbo.core.data.reminders.ReminderPhase
 import com.alad1nks.oquturbo.core.data.reminders.ReminderPickerLabels
 import com.alad1nks.oquturbo.core.data.reminders.ReminderState
+import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
+import com.alad1nks.oquturbo.core.designsystem.theme.success
 import com.alad1nks.oquturbo.core.ui.component.AppCard
 import com.alad1nks.oquturbo.resources.AppResource
 import org.jetbrains.compose.resources.StringResource
@@ -93,16 +99,15 @@ internal fun ReminderSettingsCard(
 
     fun choose(enable: Boolean) = onChooseTime(if (enable) picker.copy(confirm = saveEnable) else picker, enable)
     val enabled = !state.busy && state.phase != ReminderPhase.CancellationIncomplete
-    AppCard(Modifier.fillMaxWidth(), compact = true) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(Icons.Filled.Notifications, null, tint = MaterialTheme.colorScheme.primary)
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
-            }
+    AppCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val headingStyle =
+                if (LocalDensity.current.fontScale > 1.25f) {
+                    MaterialTheme.typography.titleMedium
+                } else {
+                    MaterialTheme.typography.titleLarge
+                }
+            Text(title, style = headingStyle, modifier = Modifier.semantics { heading() })
             if (state.desired != null && state.capability == ReminderCapability.Supported) {
                 Switch(
                     state.desired == true,
@@ -117,16 +122,25 @@ internal fun ReminderSettingsCard(
                         },
                 )
             }
-            ReminderText(AppResource.String.reminder_experimental)
-            ReminderText(AppResource.String.reminder_purpose)
-            state.timeText?.let {
-                Text(
-                    stringResource(AppResource.String.reminder_time_label, it),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-            }
+            state.timeText?.let { ChosenTime(it) }
             if (state.busy) CircularProgressIndicator(Modifier.size(32.dp))
-            Text(status, style = MaterialTheme.typography.titleMedium)
+            val colors = MaterialTheme.colorScheme
+            val statusColor =
+                when (state.phase) {
+                    ReminderPhase.Scheduled -> colors.success
+                    ReminderPhase.SystemBlocked ->
+                        if (state.native?.authorization == ReminderAuthorization.Requestable) {
+                            colors.onSurface
+                        } else {
+                            colors.error
+                        }
+                    ReminderPhase.ScheduleError, ReminderPhase.ReadError, ReminderPhase.Unconfirmed,
+                    ReminderPhase.CancellationIncomplete,
+                    -> colors.error
+                    else -> colors.onSurface
+                }
+            Text(status, style = headingStyle, color = statusColor)
+            if (state.phase == ReminderPhase.Off) ReminderText(AppResource.String.reminder_purpose)
             when (state.phase) {
                 ReminderPhase.Off -> {
                     if (state.schedule == null) {
@@ -176,6 +190,7 @@ internal fun ReminderSettingsCard(
                         AppResource.String.reminder_change_time,
                         actionObserver,
                         scrollObservation,
+                        secondary = true,
                     ) { choose(false) }
                 }
                 ReminderPhase.ScheduleError -> {
@@ -198,14 +213,17 @@ internal fun ReminderSettingsCard(
                         actionObserver,
                         scrollObservation,
                     ) { choose(false) }
-                    ReminderAction(AppResource.String.reminder_turn_off) { onEnabled(false) }
                 }
                 ReminderPhase.ReadError, ReminderPhase.Unconfirmed -> {
                     ReminderAction(AppResource.String.reminder_retry, onClick = onRetry)
-                    ReminderAction(AppResource.String.reminder_replace_time, actionObserver, scrollObservation) {
+                    ReminderAction(
+                        AppResource.String.reminder_replace_time,
+                        actionObserver,
+                        scrollObservation,
+                        secondary = true,
+                    ) {
                         choose(state.desired != false)
                     }
-                    ReminderAction(AppResource.String.reminder_turn_off) { onEnabled(false) }
                 }
                 ReminderPhase.CancellationIncomplete ->
                     ReminderAction(
@@ -214,6 +232,14 @@ internal fun ReminderSettingsCard(
                     )
                 else -> Unit
             }
+            when (state.phase) {
+                ReminderPhase.Scheduled, ReminderPhase.SystemBlocked, ReminderPhase.NeedsTime,
+                ReminderPhase.ScheduleError, ReminderPhase.ReadError, ReminderPhase.Unconfirmed,
+                ->
+                    ReminderAction(AppResource.String.reminder_turn_off, secondary = true) { onEnabled(false) }
+                else -> Unit
+            }
+            ReminderText(AppResource.String.reminder_experimental)
             if (state.settingsOpenFailed) ReminderText(AppResource.String.reminder_open_settings_error)
             ReminderText(AppResource.String.reminder_os_caveat)
             if (state.capability == ReminderCapability.Supported) {
@@ -222,6 +248,30 @@ internal fun ReminderSettingsCard(
                 )
             }
         }
+    }
+}
+
+// Preserve a single localized time summary for accessibility and the native reminder flow.
+@Composable
+private fun ChosenTime(time: String) {
+    val label = stringResource(AppResource.String.reminder_time_label, "").trimEnd()
+    val caption = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val display = MaterialTheme.typography.displayLarge
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints {
+        val width = measurer.measure(time, display, softWrap = false).size.width.coerceAtLeast(1)
+        val scale = (with(LocalDensity.current) { maxWidth.toPx() } / (width + 1)).coerceAtMost(1f)
+        val digits = display.copy(fontSize = display.fontSize * scale, lineHeight = display.lineHeight * scale)
+        Text(
+            buildAnnotatedString {
+                withStyle(caption.toParagraphStyle()) {
+                    withStyle(caption.toSpanStyle()) { append("$label ") }
+                }
+                withStyle(digits.toParagraphStyle()) {
+                    withStyle(digits.toSpanStyle()) { append(time) }
+                }
+            },
+        )
     }
 }
 
@@ -240,23 +290,38 @@ internal fun ReminderAction(
     label: StringResource,
     observer: ReminderActionObserver? = null,
     scrollObservation: () -> Map<String, String> = { emptyMap() },
+    secondary: Boolean = false,
     onClick: () -> Unit,
 ) {
     val observation = rememberReminderActionObservation(observer, scrollObservation)
-    TextButton(
-        {
+    val source = observation?.source ?: remember { MutableInteractionSource() }
+    val colors = MaterialTheme.colorScheme
+    Button(
+        interactionSource = source,
+        border =
+            when {
+                source.collectIsFocusedAsState().value -> BorderStroke(OquTurboLayout.focusStroke, colors.onSurface)
+                secondary -> BorderStroke(1.dp, colors.outline)
+                else -> null
+            },
+        colors =
+            if (secondary) {
+                ButtonDefaults.buttonColors(containerColor = colors.surface, contentColor = colors.onSurface)
+            } else {
+                ButtonDefaults.buttonColors()
+            },
+        shape = if (secondary) MaterialTheme.shapes.small else MaterialTheme.shapes.extraLarge,
+        contentPadding = PaddingValues(12.dp),
+        onClick = {
             observation?.record("picker-ui-click")
             onClick()
         },
-        Modifier.widthIn(max = 360.dp).fillMaxWidth().heightIn(min = 56.dp).then(observation.actionBounds()),
-        interactionSource = observation?.source,
-        shape = MaterialTheme.shapes.medium,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).then(observation.actionBounds()),
     ) {
         Text(
             stringResource(label),
             Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.labelLarge,
             textAlign = TextAlign.Center,
         )
     }
