@@ -83,7 +83,7 @@ internal fun RememberNumberScreen(
     maxLength: Int,
     record: Int = 0,
     digits: String = "0123456789",
-    writeText: (String) -> Unit,
+    writeText: ((String) -> String) -> Unit,
     onStartClick: () -> Unit,
     onBackClick: () -> Unit,
     trainingRequiredScore: Int? = null,
@@ -195,7 +195,7 @@ internal fun RememberNumberScreen(
                             } else {
                                 RememberNumberTextField(
                                     value = uiState.text,
-                                    onValueChange = writeText,
+                                    onEdit = writeText,
                                     maxLength = maxLength,
                                     modifier = Modifier.focusRequester(focusRequester),
                                 )
@@ -249,6 +249,11 @@ internal fun RememberNumberScreen(
                     if (displayedOverlayState is RememberNumberUiState.Initial) {
                         Text(
                             stringResource(AppResource.String.remember_number_menu_subtitle),
+                            style = MaterialTheme.typography.bodyLarge,
+                            textAlign = TextAlign.Center,
+                        )
+                        Text(
+                            stringResource(AppResource.String.remember_number_auto_check),
                             style = MaterialTheme.typography.bodyLarge,
                             textAlign = TextAlign.Center,
                         )

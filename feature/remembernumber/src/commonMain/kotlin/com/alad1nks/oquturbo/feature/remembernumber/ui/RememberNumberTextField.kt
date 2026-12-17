@@ -86,7 +86,7 @@ internal fun NumberDisplay(
 @Composable
 internal fun RememberNumberTextField(
     value: String,
-    onValueChange: (String) -> Unit,
+    onEdit: ((String) -> String) -> Unit,
     maxLength: Int,
     modifier: Modifier = Modifier,
 ) {
@@ -94,7 +94,7 @@ internal fun RememberNumberTextField(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BasicTextField(
             value = TextFieldValue(value, TextRange(value.length)),
-            onValueChange = { next -> onValueChange(next.text.filter { it in '0'..'9' }.take(maxLength)) },
+            onValueChange = { next -> onEdit { next.text.filter { it in '0'..'9' }.take(maxLength) } },
             modifier = modifier.semantics { contentDescription = hint },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, showKeyboardOnFocus = false),
@@ -123,13 +123,13 @@ internal fun RememberNumberTextField(
                             else -> digit
                         }
                     NumberKey(label, icon, Modifier.weight(1f)) {
-                        val next =
+                        onEdit { current ->
                             when (key) {
                                 10 -> ""
-                                12 -> value.dropLast(1)
-                                else -> (value + digit).take(maxLength)
+                                12 -> current.dropLast(1)
+                                else -> current + digit
                             }
-                        onValueChange(next)
+                        }
                     }
                 }
             }

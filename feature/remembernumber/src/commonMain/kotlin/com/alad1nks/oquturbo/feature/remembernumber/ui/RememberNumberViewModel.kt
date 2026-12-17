@@ -182,10 +182,10 @@ internal class RememberNumberViewModel(
             )
     }
 
-    fun writeText(value: String) {
+    fun writeText(edit: (String) -> String) {
         val uiState = uiState.value
         if (uiState is RememberNumberUiState.Writing && uiState.text.length < maxLength) {
-            _uiState.value = uiState.copy(text = value)
+            _uiState.value = uiState.copy(text = edit(uiState.text).take(maxLength))
         }
     }
 

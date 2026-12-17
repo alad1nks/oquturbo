@@ -1,4 +1,5 @@
 <resources>
+    <string name="remember_number_auto_check">Соңғы цифрды енгізген бойда жауабыңыз тексеріледі.</string>
     <string name="remember_number_clear">Тазарту</string>
     <string name="remember_number_configuration">Ұзындығы: %1$d · Цифрлар: %2$s</string>
     <string name="remember_number_delete">Өшіру</string>

@@ -541,6 +541,7 @@ import oquturbo.resources.generated.resources.profile_unlock_training_format
 import oquturbo.resources.generated.resources.profile_unlocked
 import oquturbo.resources.generated.resources.profile_xp_format
 import oquturbo.resources.generated.resources.profile_xp_to_next_format
+import oquturbo.resources.generated.resources.remember_number_auto_check
 import oquturbo.resources.generated.resources.remember_number_clear
 import oquturbo.resources.generated.resources.remember_number_configuration
 import oquturbo.resources.generated.resources.remember_number_delete
@@ -1797,6 +1798,7 @@ object AppResource {
         val remember_number_game_new_record = Res.string.remember_number_game_new_record
         val remember_number_game_record = Res.string.remember_number_game_record
         val remember_number_game_score = Res.string.remember_number_game_score
+        val remember_number_auto_check = Res.string.remember_number_auto_check
         val remember_number_clear = Res.string.remember_number_clear
         val remember_number_configuration = Res.string.remember_number_configuration
         val remember_number_delete = Res.string.remember_number_delete
