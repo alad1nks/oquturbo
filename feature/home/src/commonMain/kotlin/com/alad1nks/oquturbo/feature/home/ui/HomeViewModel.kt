@@ -153,6 +153,9 @@ internal class HomeViewModel(
                                 val progress = read.progress
                                 mutableUiState.update { state ->
                                     state.copy(
+                                        currentLevelXp = progress.currentLevelXp,
+                                        xpPerLevel = progress.xpPerLevel,
+                                        noActivity = read.sessions.isEmpty() && progress.totalXp == 0,
                                         overallLevel = progress.level,
                                         rankNumber =
                                             ((progress.level - 1) / LEVELS_PER_RANK + 1).coerceAtMost(

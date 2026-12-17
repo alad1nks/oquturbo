@@ -1,0 +1,12 @@
+<resources>
+    <string name="home_today_brand">%1$s     /     %2$s</string>
+    <string name="home_today_welcome">One small win today</string>
+    <string name="home_today_invite">Reach each target to finish today’s plan.</string>
+    <string name="home_today_level">Level %1$d · %2$s</string>
+    <string name="home_today_next">Next   /   %1$d</string>
+    <string name="home_today_goal">%1$s · Target %2$d</string>
+    <string name="home_today_resume">Resume %1$s</string>
+    <string name="home_today_explore">Explore progress</string>
+    <string name="home_today_games">Explore more in the Games tab.</string>
+    <string name="home_today_sequence">%1$d. %2$s · %3$s</string>
+</resources>

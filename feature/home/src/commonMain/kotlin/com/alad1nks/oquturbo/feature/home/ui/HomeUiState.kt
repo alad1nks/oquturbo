@@ -4,6 +4,9 @@ import com.alad1nks.oquturbo.core.data.model.DailyTrainingEntry
 import com.alad1nks.oquturbo.core.data.model.ProgressComparison
 
 internal data class HomeUiState(
+    val currentLevelXp: Int? = null,
+    val xpPerLevel: Int? = null,
+    val noActivity: Boolean = false,
     val overallLevel: Int = 1,
     val rankNumber: Int = 1,
     val levelProgress: Float = 0f,

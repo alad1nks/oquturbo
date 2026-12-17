@@ -110,7 +110,7 @@ class PracticeRhythmUiTest {
                         }
                     }
                 }
-                runOnIdle { scope.launch { list.scrollToItem(4) } }
+                runOnIdle { scope.launch { list.scrollToItem(2) } }
                 val scopeText = "Tracking began 1970-01-01 (UTC). The first day may be incomplete."
                 onNodeWithText(scopeText).performScrollTo().assertIsDisplayed()
                 val before = runOnIdle { list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset }
