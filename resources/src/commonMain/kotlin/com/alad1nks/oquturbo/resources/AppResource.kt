@@ -51,7 +51,6 @@ import oquturbo.resources.generated.resources.baspa_game_start
 import oquturbo.resources.generated.resources.baspa_game_tap_hint
 import oquturbo.resources.generated.resources.baspa_game_try_again
 import oquturbo.resources.generated.resources.baspa_letters
-import oquturbo.resources.generated.resources.baspa_statements
 import oquturbo.resources.generated.resources.baspa_play_change
 import oquturbo.resources.generated.resources.baspa_play_example
 import oquturbo.resources.generated.resources.baspa_play_hint
@@ -60,6 +59,7 @@ import oquturbo.resources.generated.resources.baspa_play_skip
 import oquturbo.resources.generated.resources.baspa_play_tap
 import oquturbo.resources.generated.resources.baspa_play_target
 import oquturbo.resources.generated.resources.baspa_play_time
+import oquturbo.resources.generated.resources.baspa_statements
 import oquturbo.resources.generated.resources.baspa_title
 import oquturbo.resources.generated.resources.baspa_word_lengths
 import oquturbo.resources.generated.resources.daily_mind_app_name
