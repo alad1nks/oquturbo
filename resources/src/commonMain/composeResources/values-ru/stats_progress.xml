@@ -24,4 +24,6 @@
     <string name="stats_progress_start">Отдельные игры считаются практикой. Чтобы завершить план, выполните все цели на вкладке «Сегодня».</string>
     <string name="stats_progress_unavailable">История недоступна</string>
     <string name="stats_progress_unknown">Практика · статус плана неизвестен</string>
+    <string name="stats_progress_records_error">Личные рекорды недоступны</string>
+    <string name="stats_progress_unknown_mark">●? %1$s</string>
 </resources>

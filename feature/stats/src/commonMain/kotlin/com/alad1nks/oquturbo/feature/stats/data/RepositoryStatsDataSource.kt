@@ -29,6 +29,8 @@ import com.alad1nks.oquturbo.feature.stats.model.StatsWeekday
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlin.math.roundToInt
 import kotlin.time.Clock
@@ -41,7 +43,7 @@ internal class RepositoryStatsDataSource(
     override fun observeSnapshot(period: StatsPeriod): Flow<StatsPeriodSnapshot> =
         combine(
             repository.observeSessions(),
-            repository.observeRecords(),
+            flow { emitAll(repository.observeRecords()) }.recoverHistory(),
             repository.observeTotals(),
             history.observePractice().recoverHistory(),
             history.observeTraining().recoverHistory(),
@@ -58,8 +60,8 @@ internal class RepositoryStatsDataSource(
         }
 }
 
-private fun Flow<DayHistory>.recoverHistory(): Flow<DayHistory?> =
-    map<DayHistory, DayHistory?> { it }.catch { emit(null) }
+private fun <T> Flow<T>.recoverHistory(): Flow<T?> =
+    map<T, T?> { it }.catch { emit(null) }
 
 internal fun dayStatus(practice: DayCompletionStatus?, plan: DayCompletionStatus?): ActivityStatus =
     when {
@@ -78,7 +80,7 @@ internal fun dayStatus(practice: DayCompletionStatus?, plan: DayCompletionStatus
 internal fun createSnapshot(
     period: StatsPeriod,
     sessions: List<GameSession>,
-    records: List<GameRecord>,
+    records: List<GameRecord>?,
     totals: GameActivityTotals,
     todayEpochDay: Long,
     practice: DayHistory? = null,
@@ -95,8 +97,9 @@ internal fun createSnapshot(
         }.orEmpty()
 
     return StatsPeriodSnapshot(
+        recordsError = records == null,
         historyError = practice == null || training == null,
-        isNewUser = totals.sessionCount == 0L && records.isEmpty(),
+        isNewUser = totals.sessionCount == 0L && records?.isEmpty() == true && sessions.isEmpty(),
         summary = if (period == StatsPeriod.AllTime) totals.toSummary() else currentSessions.toSummary(),
         activityDays =
             createActivityDays(
@@ -111,8 +114,9 @@ internal fun createSnapshot(
                 currentSessions = currentSessions,
                 previousSessions = previousSessions,
                 allSessions = sessions,
-                records = records,
+                records = records.orEmpty(),
                 totals = totals,
+                recordsAvailable = records != null,
             ),
         skills =
             createSkillInsights(
@@ -206,6 +210,7 @@ private fun createGameTrends(
     allSessions: List<GameSession>,
     records: List<GameRecord>,
     totals: GameActivityTotals,
+    recordsAvailable: Boolean,
 ): List<GameTrend> =
     GameId.entries.mapNotNull { game ->
         val modes =
@@ -219,6 +224,7 @@ private fun createGameTrends(
                     totals = totals,
                 ).mapNotNull { variantId ->
                     createModeTrend(
+                        recordsAvailable = recordsAvailable,
                         period = period,
                         game = game,
                         mode = mode,
@@ -249,6 +255,7 @@ private fun createModeTrend(
     allSessions: List<GameSession>,
     records: List<GameRecord>,
     totals: GameActivityTotals,
+    recordsAvailable: Boolean,
 ): ModeTrend? {
     val selectedSessions = currentSessions.inSeries(game, mode, variantId)
     val allSeriesSessions = allSessions.inSeries(game, mode, variantId)
@@ -269,7 +276,7 @@ private fun createModeTrend(
         variantId = variantId,
         scores = scores,
         sessions = selectedSessions,
-        record = record,
+        record = record.takeIf { recordsAvailable },
         lastResult = scores.lastOrNull(),
         averageResult =
             if (period == StatsPeriod.AllTime) {
@@ -364,13 +371,13 @@ private fun compareSeries(
 private fun createGameRows(
     period: StatsPeriod,
     currentSessions: List<GameSession>,
-    records: List<GameRecord>,
+    records: List<GameRecord>?,
     totals: GameActivityTotals,
 ): List<GameStatsRow> =
     GameId.entries.mapNotNull { game ->
         val gameSessions = currentSessions.filter { it.game == game }
         val gameTotals = totals.series.filter { it.game == game }
-        val recordedModes = records.filter { it.game == game }.mapTo(mutableSetOf()) { it.mode }
+        val recordedModes = records.orEmpty().filter { it.game == game }.mapTo(mutableSetOf()) { it.mode }
         val showLegacyOnly = period == StatsPeriod.AllTime && (recordedModes.isNotEmpty() || gameTotals.isNotEmpty())
         if (gameSessions.isEmpty() && !showLegacyOnly) return@mapNotNull null
 
@@ -388,7 +395,7 @@ private fun createGameRows(
                 } else {
                     gameSessions.sumOf(GameSession::durationMillis).toMinutesCount()
                 },
-            modesWithRecords = recordedModes.size,
+            modesWithRecords = recordedModes.size.takeIf { records != null },
             totalModes = game.modeCatalog().size,
         )
     }

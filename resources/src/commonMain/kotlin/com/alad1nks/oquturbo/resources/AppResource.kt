@@ -677,12 +677,14 @@ import oquturbo.resources.generated.resources.stats_progress_points
 import oquturbo.resources.generated.resources.stats_progress_practice
 import oquturbo.resources.generated.resources.stats_progress_question
 import oquturbo.resources.generated.resources.stats_progress_recent
+import oquturbo.resources.generated.resources.stats_progress_records_error
 import oquturbo.resources.generated.resources.stats_progress_rest
 import oquturbo.resources.generated.resources.stats_progress_scope
 import oquturbo.resources.generated.resources.stats_progress_session
 import oquturbo.resources.generated.resources.stats_progress_start
 import oquturbo.resources.generated.resources.stats_progress_unavailable
 import oquturbo.resources.generated.resources.stats_progress_unknown
+import oquturbo.resources.generated.resources.stats_progress_unknown_mark
 import oquturbo.resources.generated.resources.stats_recent_history_title
 import oquturbo.resources.generated.resources.stats_record
 import oquturbo.resources.generated.resources.stats_skill_attention
@@ -1463,6 +1465,8 @@ object AppResource {
         val stats_progress_no_dates = Res.string.stats_progress_no_dates
         val stats_progress_newer = Res.string.stats_progress_newer
         val stats_progress_older = Res.string.stats_progress_older
+        val stats_progress_records_error = Res.string.stats_progress_records_error
+        val stats_progress_unknown_mark = Res.string.stats_progress_unknown_mark
         val stats_progress_ordinary = Res.string.stats_progress_ordinary
         val stats_progress_plans = Res.string.stats_progress_plans
         val stats_progress_points = Res.string.stats_progress_points

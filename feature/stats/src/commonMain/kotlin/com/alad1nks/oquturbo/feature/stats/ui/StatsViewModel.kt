@@ -126,6 +126,7 @@ internal class StatsGameDetailViewModel(
                         game = game,
                         period = period,
                         unavailable = snapshot.unavailable,
+                        recordsError = snapshot.recordsError,
                         modes = snapshot.gameTrend(game)?.modes.orEmpty(),
                     )
                 }
@@ -161,6 +162,7 @@ internal class StatsModeDetailViewModel(
                         game = game,
                         period = period,
                         unavailable = snapshot.unavailable,
+                        recordsError = snapshot.recordsError,
                         modes = snapshot.gameTrend(game)?.modes?.filter { it.mode == mode }.orEmpty(),
                         selectedMode = mode,
                     )

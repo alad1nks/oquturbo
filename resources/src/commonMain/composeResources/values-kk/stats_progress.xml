@@ -24,4 +24,6 @@
     <string name="stats_progress_start">Жеке ойындар жаттығуға жатады. Жоспарды аяқтау үшін «Бүгін» бөліміндегі барлық мақсатқа жетіңіз.</string>
     <string name="stats_progress_unavailable">Тарих қолжетімсіз</string>
     <string name="stats_progress_unknown">Жаттығу · жоспар күйі белгісіз</string>
+    <string name="stats_progress_records_error">Жеке рекордтар қолжетімсіз</string>
+    <string name="stats_progress_unknown_mark">●? %1$s</string>
 </resources>
