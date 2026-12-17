@@ -216,10 +216,13 @@ class WordFlowScreenSemanticsTest {
             setContent {
                 CompositionLocalProvider(LocalDensity provides Density(1f, fontScale = 1.5f)) {
                     OquTurboTheme(darkTheme = true) {
-                        WordFlowScreen(state.value, { state.value = active }, { selected = it }, null)
+                        WordFlowScreen(state.value, { state.value = active }, { selected = it }, {})
                     }
                 }
             }
+            val action = SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected)
+            onNodeWithText("Pause").assert(action)
+            onNodeWithText("spoon").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
             onNodeWithText("spoon").performScrollTo().assertIsDisplayed().performClick()
             assertEquals("spoon", selected)
             runOnIdle {
@@ -255,6 +258,7 @@ class WordFlowScreenSemanticsTest {
                     onNodeWithText("Your answer").assertDoesNotExist()
                 }
                 onNodeWithText("The reader closed the book.").performScrollTo().assertIsDisplayed()
+                onNodeWithText("Back").assert(action)
                 onNodeWithText("Replay").performScrollTo().assertIsDisplayed().performClick()
                 onNodeWithText("Pause").assertIsDisplayed()
             }
