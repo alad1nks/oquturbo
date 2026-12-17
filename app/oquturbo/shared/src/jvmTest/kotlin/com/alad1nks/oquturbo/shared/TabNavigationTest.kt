@@ -19,6 +19,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavDestination.Companion.hasRoute
+import com.alad1nks.oquturbo.core.data.repository.DailyTrainingRepository
 import com.alad1nks.oquturbo.core.storage.common.AppPreferences
 import com.alad1nks.oquturbo.feature.games.navigation.GamesRoute
 import com.alad1nks.oquturbo.feature.home.navigation.HomeRoute
@@ -33,6 +34,7 @@ import com.alad1nks.oquturbo.shared.ui.rememberOquTurboAppState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import org.koin.core.context.stopKoin
+import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -44,7 +46,12 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class TabNavigationTest {
     @Test
-    fun tabsKeepTheirRootsAndLeavingTrainingDoesNotGrantCredit() {
+    fun tabsKeepTheirRootsAndLeavingTrainingDoesNotGrantCredit() = exerciseTabs(completed = false)
+
+    @Test
+    fun completedPlanOpensGamesAndReturnsToTodayWithoutChangingProgress() = exerciseTabs(completed = true)
+
+    private fun exerciseTabs(completed: Boolean) {
         val original = Locale.getDefault()
         val owner =
             object : ViewModelStoreOwner {
@@ -56,6 +63,17 @@ class TabNavigationTest {
             runDesktopComposeUiTest(width = 320, height = 640) {
                 val preferences = Preferences()
                 val platform = listOf(module { single<AppPreferences> { preferences } })
+                if (completed) {
+                    val seed = koinApplication { modules(getCommonModules() + platform) }
+                    try {
+                        val training = seed.koin.get<DailyTrainingRepository>()
+                        training.ensureTodayTraining().entries.forEach {
+                            training.completeEntry(it.id, it.requiredScore)
+                        }
+                    } finally {
+                        seed.close()
+                    }
+                }
                 val common = getCommonModules()
                 val reminders = ReminderHomeActions()
                 lateinit var state: OquTurboAppState
@@ -70,6 +88,24 @@ class TabNavigationTest {
                 val controller = runOnIdle { state.navController }
                 val home = runOnIdle { controller.currentBackStackEntry!! }
                 assertTrue(home.destination.hasRoute<HomeRoute>())
+                if (completed) {
+                    val count = hasText("COMPLETED: 3 / 3")
+                    waitUntil(timeoutMillis = 10_000) { onAllNodes(count).fetchSemanticsNodes().isNotEmpty() }
+                    val before = preferences.snapshot()
+                    onNode(hasScrollAction()).performScrollToNode(hasText("Explore games"))
+                    onNodeWithText("Explore games").performClick()
+                    onNode(tab and hasText("Games")).assertIsSelected()
+                    runOnIdle {
+                        assertTrue(controller.currentDestination!!.hasRoute<GamesRoute>())
+                        assertTrue(controller.popBackStack())
+                    }
+                    runOnIdle { assertSame(home, controller.currentBackStackEntry) }
+                    onNode(tab and hasText("Today")).assertIsSelected()
+                    onNode(hasScrollAction()).performScrollToNode(count)
+                    onNode(count).assertIsDisplayed()
+                    assertEquals(before, preferences.snapshot())
+                    return@runDesktopComposeUiTest
+                }
                 val roots =
                     listOf(
                         "Today" to HomeRoute::class,

@@ -107,6 +107,9 @@ internal fun App(
         },
     ) {
         homeScreen(
+            onGamesClick = {
+                appState.navigateToTopLevelDestination(OquTurboTopLevelDestination.GAMES)
+            },
             onWeeklyReviewClick = { appState.navController.navigateToWeeklyReview { launchSingleTop = true } },
             onModeStatisticsClick = { series ->
                 appState.navController.navigateToStatsMode(

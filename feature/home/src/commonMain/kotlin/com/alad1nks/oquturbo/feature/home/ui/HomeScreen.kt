@@ -2,6 +2,8 @@ package com.alad1nks.oquturbo.feature.home.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -32,6 +35,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -78,6 +82,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun HomeRoute(
     viewModel: HomeViewModel,
     onStartTrainingClick: (DailyTrainingEntry) -> Unit,
+    onGamesClick: () -> Unit,
     onViewProgressClick: () -> Unit,
     onModeStatisticsClick: (GameSeriesKey) -> Unit,
     onWeeklyReviewClick: () -> Unit,
@@ -92,6 +97,7 @@ internal fun HomeRoute(
     HomeScreen(
         uiState = uiState,
         onStartTrainingClick = { viewModel.startTraining(onStartTrainingClick) },
+        onGamesClick = onGamesClick,
         onViewProgressClick = onViewProgressClick,
         onRetryTrainingClick = viewModel::retryDailyTraining,
         onRetryPersonalResultClick = viewModel::retryPersonalResult,
@@ -106,6 +112,7 @@ internal fun HomeRoute(
 internal fun HomeScreen(
     uiState: HomeUiState,
     onStartTrainingClick: () -> Unit,
+    onGamesClick: () -> Unit = {},
     onViewProgressClick: () -> Unit = {},
     onRetryTrainingClick: () -> Unit = {},
     onRetryPersonalResultClick: () -> Unit = {},
@@ -163,6 +170,7 @@ internal fun HomeScreen(
                     focus = uiState.focus,
                     failed = uiState.trainingLoadFailed,
                     starting = uiState.isStartingTraining,
+                    onGamesClick = onGamesClick,
                     onViewProgressClick = onViewProgressClick,
                     onRetryTrainingClick = onRetryTrainingClick,
                     onStartTrainingClick = onStartTrainingClick,
@@ -300,6 +308,7 @@ private fun TrainingCard(
     starting: Boolean,
     welcome: Boolean,
     onStartTrainingClick: () -> Unit,
+    onGamesClick: () -> Unit,
     onViewProgressClick: () -> Unit,
     onRetryTrainingClick: () -> Unit,
 ) {
@@ -375,7 +384,6 @@ private fun TrainingCard(
                     if (item != next) TrainingItem(index + 1, item)
                 }
             }
-            if (next == null) Text(stringResource(AppResource.String.home_today_games))
             AppButton(
                 label =
                     when {
@@ -387,10 +395,23 @@ private fun TrainingCard(
                                 stringResource(next.game.titleResource()),
                             )
                     },
-                onClick = if (next == null) onViewProgressClick else onStartTrainingClick,
+                onClick = if (next == null) onGamesClick else onStartTrainingClick,
                 modifier = Modifier.fillMaxWidth(),
                 state = if (starting) AppButtonState.Loading else AppButtonState.Default,
             )
+            if (next == null) {
+                val interactions = remember { MutableInteractionSource() }
+                val focused by interactions.collectIsFocusedAsState()
+                TextButton(
+                    onClick = onViewProgressClick,
+                    enabled = !starting,
+                    interactionSource = interactions,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.minTouchTarget),
+                    border = if (focused) BorderStroke(OquTurboLayout.focusStroke, colors.onSurface) else null,
+                ) {
+                    Text(stringResource(AppResource.String.home_view_progress), textAlign = TextAlign.Center)
+                }
+            }
             TrainingFocusStatus(focus)
         }
     }

@@ -6,7 +6,6 @@
     <string name="home_today_next">Келесі   /   %1$d</string>
     <string name="home_today_goal">%1$s · Мақсат %2$d</string>
     <string name="home_today_resume">Жалғастыру · %1$s</string>
-    <string name="home_today_explore">Жетістіктерді көру</string>
-    <string name="home_today_games">Басқа жаттығулар «Ойындар» бөлімінде.</string>
+    <string name="home_today_explore">Ойындарға өту</string>
     <string name="home_today_sequence">%1$d. %2$s · %3$s</string>
 </resources>

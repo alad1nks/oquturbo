@@ -33,6 +33,7 @@ fun NavController.navigateToDailyTrainingComplete(
 
 fun NavGraphBuilder.homeScreen(
     onStartTrainingClick: (DailyTrainingEntry) -> Unit,
+    onGamesClick: () -> Unit,
     onViewProgressClick: () -> Unit,
     onModeStatisticsClick: (GameSeriesKey) -> Unit,
     onWeeklyReviewClick: () -> Unit,
@@ -42,6 +43,7 @@ fun NavGraphBuilder.homeScreen(
         HomeRoute(
             viewModel = viewModel,
             onStartTrainingClick = onStartTrainingClick,
+            onGamesClick = onGamesClick,
             onViewProgressClick = onViewProgressClick,
             onModeStatisticsClick = onModeStatisticsClick,
             onWeeklyReviewClick = onWeeklyReviewClick,

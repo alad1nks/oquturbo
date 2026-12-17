@@ -28,6 +28,7 @@ class TodayTrainingUiTest {
                         HomeScreen(
                             state.value,
                             onStartTrainingClick = { actions.add("play") },
+                            onGamesClick = { actions.add("games") },
                             onViewProgressClick = { actions.add("stats") },
                             onRetryTrainingClick = { actions.add("retry") },
                         )
@@ -53,8 +54,9 @@ class TodayTrainingUiTest {
                 runOnIdle { state.value = state.value.copy(isStartingTraining = true) }
                 onNodeWithText("Resume Wide Eye").assertDoesNotExist()
                 runOnIdle { state.value = HomeUiState(dailyTraining = previewDailyTraining(completed = true)) }
-                onNodeWithText("Explore progress").performScrollTo().performClick()
-                assertEquals(listOf("retry", "play", "play", "stats"), actions)
+                onNodeWithText("Explore games").performScrollTo().performClick()
+                onNodeWithText("View progress").performScrollTo().performClick()
+                assertEquals(listOf("retry", "play", "play", "games", "stats"), actions)
             }
         } finally {
             Locale.setDefault(original)
