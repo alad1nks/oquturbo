@@ -346,7 +346,7 @@ private fun LanePanel(
                 shapeLabel(target),
                 stringResource(if (it == target) strings.dual_focus_match else strings.dual_focus_non_match),
             )
-        }
+        } ?: stringResource(strings.dual_focus_target_description, heading, shapeLabel(target))
     val click =
         if (active && card != null) {
             Modifier.clickable(
@@ -358,7 +358,7 @@ private fun LanePanel(
             Modifier
         }
     Surface(
-        modifier.semantics(mergeDescendants = true) { if (desc != null) contentDescription = desc }.then(click),
+        modifier.semantics(mergeDescendants = true) { contentDescription = desc }.then(click),
         shape = MaterialTheme.shapes.medium,
         border = if (focused) BorderStroke(3.dp, colors.onSurface) else null,
     ) {

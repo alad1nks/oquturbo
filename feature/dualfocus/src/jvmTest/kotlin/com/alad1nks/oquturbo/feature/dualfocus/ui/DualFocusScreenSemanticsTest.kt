@@ -4,6 +4,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -97,5 +99,47 @@ class DualFocusScreenSemanticsTest {
             onNodeWithText("See result").performScrollTo().performClick()
             onNodeWithText("Play again").performScrollTo().assertIsDisplayed()
             onNodeWithText("Back to Games").assertDoesNotExist()
+        }
+
+    @Test
+    fun landscapeKeepsTargetsWhileWaitingAndPausedAndRestoresOnlyLiveActions() =
+        runSkikoComposeUiTest(size = Size(640f, 360f), density = Density(1f)) {
+            val game =
+                DualFocusGame(
+                    object : DualFocusRandom {
+                        override fun nextInt(until: Int): Int = until - 1
+                    },
+                )
+            game.start()
+            val state = mutableStateOf(DualFocusUiState(game = game.state, isRecordLoading = false))
+            setContent {
+                OquTurboTheme {
+                    DualFocusScreen(
+                        state.value,
+                        {},
+                        { _, _ -> },
+                        null,
+                        onPauseClick = {
+                            game.pause()
+                            state.value = state.value.copy(game = game.state)
+                        },
+                        onResumeClick = {
+                            game.resume()
+                            state.value = state.value.copy(game = game.state)
+                        },
+                    )
+                }
+            }
+            val live = "Left target, shown Diamond"
+            onNodeWithContentDescription(live, substring = true).assertHasClickAction()
+            onNodeWithContentDescription("Right target: Square").assertHasNoClickAction()
+            onNodeWithText("Pause").performClick()
+            onNodeWithContentDescription("shown", substring = true).assertDoesNotExist()
+            onNodeWithContentDescription("Left target: Circle").assertHasNoClickAction()
+            onNodeWithContentDescription("Right target: Square").assertHasNoClickAction()
+            onAllNodesWithText("Hidden").assertCountEquals(2)
+            onNodeWithText("Resume").performScrollTo().performClick()
+            onNodeWithContentDescription(live, substring = true).assertIsDisplayed().assertHasClickAction()
+            onNodeWithContentDescription("Right target: Square").assertHasNoClickAction()
         }
 }

@@ -16,4 +16,5 @@
     <string name="dual_focus_tapped_left">Сол жақ басылды</string>
     <string name="dual_focus_tapped_right">Оң жақ басылды</string>
     <string name="dual_focus_xp">+%1$d XP</string>
+    <string name="dual_focus_target_description">%1$s: %2$s</string>
 </resources>

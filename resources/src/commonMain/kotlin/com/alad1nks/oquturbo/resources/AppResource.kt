@@ -107,6 +107,7 @@ import oquturbo.resources.generated.resources.dual_focus_tap_left
 import oquturbo.resources.generated.resources.dual_focus_tap_right
 import oquturbo.resources.generated.resources.dual_focus_tapped_left
 import oquturbo.resources.generated.resources.dual_focus_tapped_right
+import oquturbo.resources.generated.resources.dual_focus_target_description
 import oquturbo.resources.generated.resources.dual_focus_title
 import oquturbo.resources.generated.resources.dual_focus_waiting
 import oquturbo.resources.generated.resources.dual_focus_wrong_title
@@ -1228,6 +1229,7 @@ object AppResource {
         val dual_focus_tapped_left = Res.string.dual_focus_tapped_left
         val dual_focus_tapped_right = Res.string.dual_focus_tapped_right
         val dual_focus_xp = Res.string.dual_focus_xp
+        val dual_focus_target_description = Res.string.dual_focus_target_description
         val dual_focus_title = Res.string.dual_focus_title
         val dual_focus_instructions = Res.string.dual_focus_instructions
         val dual_focus_start = Res.string.dual_focus_start
