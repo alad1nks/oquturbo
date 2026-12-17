@@ -194,6 +194,18 @@ import oquturbo.resources.generated.resources.home_training_return_home
 import oquturbo.resources.generated.resources.home_training_score_goal
 import oquturbo.resources.generated.resources.home_training_unavailable
 import oquturbo.resources.generated.resources.home_view_progress
+import oquturbo.resources.generated.resources.kenkoz_cue_across
+import oquturbo.resources.generated.resources.kenkoz_cue_characters
+import oquturbo.resources.generated.resources.kenkoz_cue_difference
+import oquturbo.resources.generated.resources.kenkoz_cue_exposure
+import oquturbo.resources.generated.resources.kenkoz_cue_line
+import oquturbo.resources.generated.resources.kenkoz_cue_millis
+import oquturbo.resources.generated.resources.kenkoz_cue_mode
+import oquturbo.resources.generated.resources.kenkoz_cue_recall
+import oquturbo.resources.generated.resources.kenkoz_cue_review
+import oquturbo.resources.generated.resources.kenkoz_cue_target
+import oquturbo.resources.generated.resources.kenkoz_cue_watch
+import oquturbo.resources.generated.resources.kenkoz_cue_words
 import oquturbo.resources.generated.resources.kenkoz_duration_less_than_one_second
 import oquturbo.resources.generated.resources.kenkoz_duration_minutes
 import oquturbo.resources.generated.resources.kenkoz_duration_minutes_seconds
@@ -1748,6 +1760,18 @@ object AppResource {
         val baspa_game_menu_word_length_subtitle = Res.string.baspa_game_menu_word_length_subtitle
         val baspa_game_menu_word_length_title = Res.string.baspa_game_menu_word_length_title
         val baspa_title = Res.string.baspa_title
+        val kenkoz_cue_across = Res.string.kenkoz_cue_across
+        val kenkoz_cue_characters = Res.string.kenkoz_cue_characters
+        val kenkoz_cue_difference = Res.string.kenkoz_cue_difference
+        val kenkoz_cue_exposure = Res.string.kenkoz_cue_exposure
+        val kenkoz_cue_line = Res.string.kenkoz_cue_line
+        val kenkoz_cue_millis = Res.string.kenkoz_cue_millis
+        val kenkoz_cue_mode = Res.string.kenkoz_cue_mode
+        val kenkoz_cue_recall = Res.string.kenkoz_cue_recall
+        val kenkoz_cue_review = Res.string.kenkoz_cue_review
+        val kenkoz_cue_target = Res.string.kenkoz_cue_target
+        val kenkoz_cue_watch = Res.string.kenkoz_cue_watch
+        val kenkoz_cue_words = Res.string.kenkoz_cue_words
         val kenkoz_game_back = Res.string.kenkoz_game_back
         val kenkoz_game_characters = Res.string.kenkoz_game_characters
         val kenkoz_game_correct_answer = Res.string.kenkoz_game_correct_answer

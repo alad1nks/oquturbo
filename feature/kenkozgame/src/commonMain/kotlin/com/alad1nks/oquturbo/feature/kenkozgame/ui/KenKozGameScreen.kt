@@ -1,33 +1,26 @@
 package com.alad1nks.oquturbo.feature.kenkozgame.ui
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,27 +29,32 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.alad1nks.oquturbo.core.data.model.DailyTrainingEntry
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
-import com.alad1nks.oquturbo.core.ui.component.AnimatedGameStateOverlay
+import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboType
 import com.alad1nks.oquturbo.core.ui.component.AppBackButton
+import com.alad1nks.oquturbo.core.ui.component.AppButton
+import com.alad1nks.oquturbo.core.ui.component.AppButtonState
 import com.alad1nks.oquturbo.core.ui.component.GameHeader
 import com.alad1nks.oquturbo.core.ui.component.GameResultCard
-import com.alad1nks.oquturbo.core.ui.component.GameStateOverlay
+import com.alad1nks.oquturbo.core.ui.component.GameStage
+import com.alad1nks.oquturbo.core.ui.component.GameStagePanel
 import com.alad1nks.oquturbo.core.ui.component.appBackground
 import com.alad1nks.oquturbo.core.ui.preview.ScreenshotPreview
 import com.alad1nks.oquturbo.feature.kenkozgame.model.KenKozGameMode
 import com.alad1nks.oquturbo.resources.AppResource
 import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -87,341 +85,291 @@ internal fun KenKozGameScreen(
     onAnswerClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val overlayState =
-        uiState.takeIf {
-            it.phase == KenKozGameUiState.Phase.Initial ||
-                it.phase == KenKozGameUiState.Phase.Mistake
-        }
-    val showStateOverlay = overlayState != null
-    val blurRadius by animateDpAsState(
-        targetValue = if (showStateOverlay) 8.dp else 0.dp,
-        animationSpec = tween(durationMillis = 700),
-    )
-    val backContentDescription = stringResource(AppResource.String.kenkoz_game_back)
-    val recordValue = uiState.record.toString()
-    val recordLabel =
-        stringResource(AppResource.String.kenkoz_game_record, uiState.record)
-            .removeSuffix(recordValue)
-            .trimEnd(' ', ':')
-
-    Box(modifier = modifier.fillMaxSize().appBackground()) {
-        Column(
-            modifier =
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .widthIn(max = OquTurboLayout.pageMaxWidth)
-                    .fillMaxSize()
-                    .systemBarsPadding()
-                    .padding(horizontal = OquTurboLayout.pageGutter, vertical = 16.dp)
-                    .blur(blurRadius),
-        ) {
-            GameHeader(
-                scoreLabel = stringResource(AppResource.String.kenkoz_game_score),
-                score = uiState.score.toString(),
-                recordLabel = recordLabel,
-                record = recordValue,
-                leadingContent =
-                    if (showStateOverlay) {
-                        null
-                    } else {
-                        {
-                            AppBackButton(
-                                onClick = onBackClick,
-                                contentDescription = backContentDescription,
-                            )
-                        }
-                    },
-            )
-
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(top = 16.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                when (uiState.phase) {
-                    KenKozGameUiState.Phase.Showing -> GameStage(uiState = uiState)
-                    KenKozGameUiState.Phase.Answering ->
-                        QuestionCard(
-                            uiState = uiState,
-                            onAnswerClick = onAnswerClick,
-                        )
-                    KenKozGameUiState.Phase.Initial,
-                    KenKozGameUiState.Phase.Mistake,
-                    -> Unit
-                }
-            }
-        }
-
-        AnimatedGameStateOverlay(
-            state = overlayState,
-            modifier = Modifier.fillMaxSize(),
-        ) { displayedState ->
-            val isTrainingResult =
-                displayedState.trainingRequiredScore != null &&
-                    displayedState.phase == KenKozGameUiState.Phase.Mistake
-            val isTrainingGoalReached =
-                isTrainingResult &&
-                    displayedState.score >= requireNotNull(displayedState.trainingRequiredScore)
-            val isTrainingGoalNotReached = isTrainingResult && !isTrainingGoalReached
-
-            GameStateOverlay(
-                title =
-                    when {
-                        displayedState.phase == KenKozGameUiState.Phase.Initial ->
-                            stringResource(AppResource.String.kenkoz_game_start)
-                        isTrainingGoalReached ->
-                            stringResource(AppResource.String.home_training_goal_reached)
-                        isTrainingGoalNotReached ->
-                            stringResource(
-                                AppResource.String.home_training_goal_not_reached,
-                                requireNotNull(displayedState.trainingRequiredScore),
-                            )
-                        else -> stringResource(AppResource.String.kenkoz_game_try_again)
-                    },
-                supportingText =
-                    when {
-                        displayedState.phase == KenKozGameUiState.Phase.Initial ->
-                            stringResource(AppResource.String.kenkoz_game_menu_subtitle)
-                        isTrainingGoalReached ->
-                            stringResource(AppResource.String.home_training_goal_reached_message)
-                        else -> null
-                    },
-                icon =
-                    when {
-                        displayedState.phase == KenKozGameUiState.Phase.Initial -> Icons.Filled.PlayArrow
-                        isTrainingGoalReached -> Icons.AutoMirrored.Filled.ArrowForward
-                        else -> Icons.Filled.Replay
-                    },
-                onClick = if (isTrainingGoalReached) onTrainingContinueClick else onStartClick,
-                enabled = !isTrainingResult || displayedState.isTrainingCompletionReady,
-                extraContent = {
-                    if (displayedState.phase == KenKozGameUiState.Phase.Mistake) {
-                        AnswerFeedbackCard(
-                            selectedAnswerLabel =
-                                stringResource(AppResource.String.kenkoz_game_your_answer),
-                            selectedAnswer =
-                                answerFeedbackValue(
-                                    mode = displayedState.mode,
-                                    answer = displayedState.selectedAnswer,
-                                ),
-                            correctAnswerLabel =
-                                stringResource(AppResource.String.kenkoz_game_correct_answer),
-                            correctAnswer =
-                                answerFeedbackValue(
-                                    mode = displayedState.mode,
-                                    answer = displayedState.correctAnswer,
-                                ),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        if (
-                            uiState.phase == KenKozGameUiState.Phase.Mistake &&
-                            uiState.isNewRecord
-                        ) {
-                            Text(
-                                text = stringResource(AppResource.String.kenkoz_game_new_record),
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .semantics { liveRegion = LiveRegionMode.Polite },
-                                color = MaterialTheme.colorScheme.primary,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                        GameResultCard(
-                            primaryText =
-                                stringResource(
-                                    AppResource.String.kenkoz_game_score_value,
-                                    displayedState.score,
-                                ),
-                            secondaryText =
-                                stringResource(
-                                    AppResource.String.kenkoz_game_record,
-                                    displayedState.record,
-                                ),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        displayedState.completedDurationMillis?.let { durationMillis ->
-                            Text(
-                                text =
-                                    stringResource(
-                                        AppResource.String.kenkoz_result_duration,
-                                        kenKozDurationText(durationMillis),
-                                    ),
-                                modifier = Modifier.fillMaxWidth(),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                    }
-                },
-            )
-        }
-
-        if (showStateOverlay) {
-            AppBackButton(
-                onClick = onBackClick,
-                contentDescription = backContentDescription,
-                modifier =
-                    Modifier
-                        .align(Alignment.TopStart)
-                        .statusBarsPadding()
-                        .padding(start = 24.dp, top = 8.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun GameStage(uiState: KenKozGameUiState) {
+    val showing = uiState.phase == KenKozGameUiState.Phase.Showing
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
+        modifier.fillMaxSize().appBackground().systemBarsPadding()
+            .padding(horizontal = OquTurboLayout.pageGutter, vertical = 12.dp),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        val stageWidth = minOf(maxWidth, 640.dp)
-        val stageHeight =
-            if (uiState.mode == KenKozGameMode.WideLine) {
-                minOf(maxHeight, 240.dp)
-            } else {
-                minOf(maxWidth, maxHeight, 380.dp)
-            }
-
-        Surface(
-            modifier =
-                if (uiState.mode == KenKozGameMode.WideLine) {
-                    Modifier.size(width = stageWidth, height = stageHeight)
-                } else {
-                    Modifier.size(stageHeight)
-                },
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            tonalElevation = 1.dp,
-        ) {
-            if (uiState.mode == KenKozGameMode.WideLine) {
-                WideLineItems(items = uiState.items)
-            } else {
-                RadialItems(items = uiState.items)
-            }
-        }
-    }
-}
-
-@Composable
-private fun WideLineItems(items: List<String>) {
-    Row(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        items.forEach { item ->
-            GameItemText(
-                text = item,
-                modifier = Modifier.weight(1f),
-                compact = true,
-            )
-        }
-    }
-}
-
-@Composable
-private fun RadialItems(items: List<String>) {
-    Box(
-        modifier = Modifier.fillMaxSize().padding(28.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        GameItemText(items.getOrElse(0) { "" }, Modifier.align(Alignment.TopCenter))
-        GameItemText(items.getOrElse(1) { "" }, Modifier.align(Alignment.CenterStart))
-        GameItemText(items.getOrElse(2) { "" }, Modifier.align(Alignment.CenterEnd))
-        GameItemText(items.getOrElse(3) { "" }, Modifier.align(Alignment.BottomCenter))
-
-        Box(
-            modifier =
-                Modifier
-                    .size(52.dp)
-                    .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(12.dp)
-                        .background(MaterialTheme.colorScheme.primary, CircleShape),
-            )
-        }
-    }
-}
-
-@Composable
-private fun GameItemText(
-    text: String,
-    modifier: Modifier = Modifier,
-    compact: Boolean = false,
-) {
-    Text(
-        text = text,
-        modifier = modifier,
-        color = MaterialTheme.colorScheme.onSurface,
-        style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.Bold,
-        textAlign = TextAlign.Center,
-    )
-}
-
-@Composable
-private fun QuestionCard(
-    uiState: KenKozGameUiState,
-    onAnswerClick: (String) -> Unit,
-) {
-    Card(
-        modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
+        val compact = maxHeight < 560.dp * LocalDensity.current.fontScale
         Column(
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.widthIn(max = 640.dp).fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                text = questionText(uiState),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-            )
-
-            uiState.answers.chunked(2).forEach { rowAnswers ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    rowAnswers.forEach { answer ->
-                        FilledTonalButton(
-                            onClick = { onAnswerClick(answer) },
-                            modifier = Modifier.weight(1f).heightIn(min = OquTurboLayout.actionMinHeight),
-                            shape = RoundedCornerShape(18.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
-                        ) {
-                            Text(
-                                text = answerLabel(uiState.mode, answer),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                textAlign = TextAlign.Center,
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                AppBackButton(
+                    onClick = onBackClick,
+                    contentDescription = stringResource(AppResource.String.kenkoz_game_back),
+                )
+                Text(
+                    text =
+                        if (compact && showing) {
+                            stringResource(AppResource.String.kenkoz_game_score_value, uiState.score)
+                        } else {
+                            stringResource(
+                                AppResource.String.kenkoz_cue_mode,
+                                stringResource(AppResource.String.kenkoz_title),
+                                modeTitle(uiState.mode),
+                            )
+                        },
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    style = OquTurboType.metadata,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.size(OquTurboLayout.headerActionSize))
+            }
+            when (uiState.phase) {
+                KenKozGameUiState.Phase.Showing -> {
+                    if (!compact) {
+                        RoundHeader(uiState)
+                    }
+                    Box(Modifier.weight(1f, fill = false).fillMaxWidth()) {
+                        Stimulus(uiState.mode, uiState.items, Modifier.heightIn(max = 240.dp).fillMaxSize())
+                    }
+                    if (!compact) {
+                        CenteredText(instruction(uiState.mode), Modifier.padding(top = 12.dp))
+                    }
+                }
+                KenKozGameUiState.Phase.Answering -> {
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        RoundHeader(uiState)
+                        Surface(shape = MaterialTheme.shapes.medium) {
+                            Box(
+                                Modifier.fillMaxWidth().heightIn(min = if (compact) 100.dp else 240.dp).padding(16.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Prompt(uiState)
+                            }
+                        }
+                        uiState.answers.forEach { answer ->
+                            AppButton(
+                                label = answerLabel(uiState.mode, answer),
+                                onClick = { onAnswerClick(answer) },
+                                selected = false,
+                                modifier = Modifier.widthIn(max = 280.dp).fillMaxWidth(),
                             )
                         }
                     }
-
-                    if (rowAnswers.size == 1) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
                 }
+                KenKozGameUiState.Phase.Initial -> Ready(uiState, onStartClick)
+                KenKozGameUiState.Phase.Mistake -> Result(uiState, onStartClick, onTrainingContinueClick)
             }
         }
+    }
+}
+
+@Composable
+private fun RoundHeader(state: KenKozGameUiState) {
+    val heading =
+        when {
+            state.phase == KenKozGameUiState.Phase.Answering -> AppResource.String.kenkoz_cue_recall
+            state.mode == KenKozGameMode.WideLine -> AppResource.String.kenkoz_cue_across
+            else -> AppResource.String.kenkoz_cue_watch
+        }
+    Text(
+        stringResource(heading),
+        textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.headlineLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    GameHeader(
+        scoreLabel = stringResource(AppResource.String.kenkoz_game_score),
+        score = state.score.toString(),
+        recordLabel = stringResource(AppResource.String.kenkoz_cue_exposure),
+        record = stringResource(AppResource.String.kenkoz_cue_millis, state.showingDurationMillis),
+        modifier = Modifier.widthIn(max = 320.dp).padding(vertical = 12.dp),
+    )
+}
+
+@Composable
+private fun Ready(state: KenKozGameUiState, onStartClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+    ) {
+        Text(
+            modeTitle(state.mode),
+            style = MaterialTheme.typography.headlineLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        state.trainingRequiredScore?.let { CenteredText(stringResource(AppResource.String.kenkoz_cue_target, it)) }
+        GameStagePanel(GameStage.Ready) {
+            val example =
+                when (state.mode) {
+                    KenKozGameMode.Characters ->
+                        stringResource(
+                            AppResource.String.kenkoz_game_characters,
+                        ).take(4).map { it.toString() }
+                    KenKozGameMode.FindDifference -> {
+                        val pair =
+                            stringArrayResource(
+                                AppResource.Array.kenkoz_game_difference_pairs,
+                            ).first().split(',')
+                        listOf(pair.last(), pair.first(), pair.first(), pair.first())
+                    }
+                    else -> stringArrayResource(AppResource.Array.kenkoz_game_words).take(4)
+                }
+            Stimulus(
+                state.mode,
+                example,
+                Modifier.fillMaxWidth().height(if (state.mode == KenKozGameMode.WideLine) 72.dp else 160.dp),
+            )
+            CenteredText(instruction(state.mode))
+        }
+        CenteredText(stringResource(AppResource.String.kenkoz_game_record, state.record))
+        AppButton(stringResource(AppResource.String.kenkoz_game_start), onStartClick, Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun Result(state: KenKozGameUiState, retry: () -> Unit, continueTraining: () -> Unit) {
+    val goal = state.trainingRequiredScore
+    val reached = goal != null && state.score >= goal
+    val enabled = goal == null || state.isTrainingCompletionReady
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            stringResource(AppResource.String.kenkoz_cue_review),
+            style = MaterialTheme.typography.headlineLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        if (state.items.isNotEmpty()) {
+            Prompt(state)
+            Stimulus(state.mode, state.items, Modifier.fillMaxWidth().height(160.dp))
+        }
+        AnswerFeedbackCard(
+            selectedAnswerLabel = stringResource(AppResource.String.kenkoz_game_your_answer),
+            selectedAnswer = answerFeedbackValue(state.mode, state.selectedAnswer),
+            correctAnswerLabel = stringResource(AppResource.String.kenkoz_game_correct_answer),
+            correctAnswer = answerFeedbackValue(state.mode, state.correctAnswer),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (state.isNewRecord) {
+            Text(
+                stringResource(AppResource.String.kenkoz_game_new_record),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        GameResultCard(
+            primaryText = stringResource(AppResource.String.kenkoz_game_score_value, state.score),
+            secondaryText = stringResource(AppResource.String.kenkoz_game_record, state.record),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        state.completedDurationMillis?.let {
+            CenteredText(stringResource(AppResource.String.kenkoz_result_duration, kenKozDurationText(it)))
+        }
+        if (reached) CenteredText(stringResource(AppResource.String.home_training_goal_reached_message))
+        AppButton(
+            label =
+                when {
+                    reached -> stringResource(AppResource.String.home_training_goal_reached)
+                    goal != null -> stringResource(AppResource.String.home_training_goal_not_reached, goal)
+                    else -> stringResource(AppResource.String.kenkoz_game_try_again)
+                },
+            onClick = if (reached) continueTraining else retry,
+            state = if (enabled) AppButtonState.Default else AppButtonState.Disabled,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun CenteredText(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        modifier = modifier.fillMaxWidth(),
+        textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun Prompt(state: KenKozGameUiState) {
+    Text(
+        questionText(state),
+        style = MaterialTheme.typography.titleLarge,
+        textAlign = TextAlign.Center,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+}
+
+@Composable
+private fun modeTitle(mode: KenKozGameMode) =
+    stringResource(
+        when (mode) {
+            KenKozGameMode.Characters -> AppResource.String.kenkoz_game_menu_item_characters_title
+            KenKozGameMode.Words -> AppResource.String.kenkoz_game_menu_item_words_title
+            KenKozGameMode.FindDifference -> AppResource.String.kenkoz_game_menu_item_find_difference_title
+            KenKozGameMode.WideLine -> AppResource.String.kenkoz_game_menu_item_wide_line_title
+        },
+    )
+
+@Composable
+private fun instruction(mode: KenKozGameMode) =
+    stringResource(
+        when (mode) {
+            KenKozGameMode.Characters -> AppResource.String.kenkoz_cue_characters
+            KenKozGameMode.Words -> AppResource.String.kenkoz_cue_words
+            KenKozGameMode.FindDifference -> AppResource.String.kenkoz_cue_difference
+            KenKozGameMode.WideLine -> AppResource.String.kenkoz_cue_line
+        },
+    )
+
+@Composable
+private fun Stimulus(mode: KenKozGameMode, items: List<String>, modifier: Modifier) {
+    Surface(modifier, shape = MaterialTheme.shapes.medium) {
+        if (items.size != 4) return@Surface
+        if (mode == KenKozGameMode.WideLine) {
+            Row(
+                Modifier.fillMaxSize().padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items.forEach { Item(it, Modifier.weight(1f)) }
+            }
+        } else {
+            Column(Modifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Item(items[0], Modifier.weight(1f))
+                Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Item(items[1], Modifier.weight(1f))
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Item(items[2], Modifier.weight(1f))
+                }
+                Item(items[3], Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Item(value: String, modifier: Modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        BasicText(
+            text = value,
+            modifier = Modifier.fillMaxWidth(),
+            style =
+                OquTurboType.timer.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 1.2.em,
+                ),
+            autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = 24.sp),
+            maxLines = 1,
+        )
     }
 }
 
@@ -530,10 +478,10 @@ private fun KenKozGameScreenAnsweringPreview() {
                     mode = KenKozGameMode.Words,
                     score = 27,
                     phase = KenKozGameUiState.Phase.Answering,
-                    items = listOf("море", "свет", "дом", "лес"),
-                    answers = listOf("море", "дом", "свет", "лес"),
-                    correctAnswer = "дом",
-                    questionDirection = KenKozGameUiState.Direction.Right,
+                    items = listOf("sky", "lake", "hill", "oak"),
+                    answers = listOf("hill", "lake", "oak", "sky"),
+                    correctAnswer = "lake",
+                    questionDirection = KenKozGameUiState.Direction.Left,
                 ),
             onBackClick = {},
             onStartClick = {},
@@ -559,6 +507,8 @@ private fun KenKozGameScreenMistakePreview() {
                     score = 4,
                     record = 7,
                     phase = KenKozGameUiState.Phase.Mistake,
+                    items = listOf("mountain", "morning", "hill", "lake"),
+                    questionDirection = KenKozGameUiState.Direction.Top,
                     correctAnswer = "mountain",
                     selectedAnswer = "morning",
                 ),
@@ -587,6 +537,8 @@ private fun KenKozGameScreenNewRecordPreview() {
                     record = 8,
                     isNewRecord = true,
                     phase = KenKozGameUiState.Phase.Mistake,
+                    items = listOf("mountain", "morning", "hill", "lake"),
+                    questionDirection = KenKozGameUiState.Direction.Top,
                     correctAnswer = "mountain",
                     selectedAnswer = "morning",
                 ),

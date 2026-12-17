@@ -1,0 +1,14 @@
+<resources>
+    <string name="kenkoz_cue_characters">Remember where each character appears.</string>
+    <string name="kenkoz_cue_words">Remember where each word appears.</string>
+    <string name="kenkoz_cue_difference">Find the odd word and remember its position.</string>
+    <string name="kenkoz_cue_line">Read from left to right and remember the order.</string>
+    <string name="kenkoz_cue_watch">Watch the center</string>
+    <string name="kenkoz_cue_across">Read across</string>
+    <string name="kenkoz_cue_recall">Recall</string>
+    <string name="kenkoz_cue_review">Look again</string>
+    <string name="kenkoz_cue_exposure">Display</string>
+    <string name="kenkoz_cue_millis">%1$d ms</string>
+    <string name="kenkoz_cue_target">Target %1$d</string>
+    <string name="kenkoz_cue_mode">%1$s   /   %2$s</string>
+</resources>

@@ -190,6 +190,7 @@ internal class KenKozGameViewModel(
         _uiState.update {
             it.copy(
                 phase = KenKozGameUiState.Phase.Showing,
+                showingDurationMillis = showingDurationMillis,
                 items = round.items,
                 answers = round.answers,
                 correctAnswer = round.correctAnswer,

@@ -9,6 +9,7 @@ internal data class KenKozGameUiState(
     val trainingNextEntry: DailyTrainingEntry? = null,
     val isTrainingCompletionReady: Boolean = false,
     val completedDurationMillis: Long? = null,
+    val showingDurationMillis: Long = 2_000L,
     val score: Int = 0,
     val record: Int = 0,
     val isNewRecord: Boolean = false,

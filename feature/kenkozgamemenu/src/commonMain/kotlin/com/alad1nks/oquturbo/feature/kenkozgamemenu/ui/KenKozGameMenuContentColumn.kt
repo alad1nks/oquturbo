@@ -46,7 +46,7 @@ internal fun KenKozGameMenuContentColumn(
             GameMenuItem(
                 imageVector = Icons.Outlined.TextFields,
                 title = stringResource(AppResource.String.kenkoz_game_menu_item_characters_title),
-                subtitle = stringResource(AppResource.String.kenkoz_game_menu_item_characters_subtitle),
+                subtitle = stringResource(AppResource.String.kenkoz_cue_characters),
                 onClick = { onModeClick(KenKozGameMode.Characters) },
             )
         }
@@ -55,7 +55,7 @@ internal fun KenKozGameMenuContentColumn(
             GameMenuItem(
                 imageVector = Icons.AutoMirrored.Outlined.Article,
                 title = stringResource(AppResource.String.kenkoz_game_menu_item_words_title),
-                subtitle = stringResource(AppResource.String.kenkoz_game_menu_item_words_subtitle),
+                subtitle = stringResource(AppResource.String.kenkoz_cue_words),
                 onClick = { onModeClick(KenKozGameMode.Words) },
             )
         }
@@ -64,7 +64,7 @@ internal fun KenKozGameMenuContentColumn(
             GameMenuItem(
                 imageVector = Icons.Outlined.Difference,
                 title = stringResource(AppResource.String.kenkoz_game_menu_item_find_difference_title),
-                subtitle = stringResource(AppResource.String.kenkoz_game_menu_item_find_difference_subtitle),
+                subtitle = stringResource(AppResource.String.kenkoz_cue_difference),
                 onClick = { onModeClick(KenKozGameMode.FindDifference) },
             )
         }
@@ -73,7 +73,7 @@ internal fun KenKozGameMenuContentColumn(
             GameMenuItem(
                 imageVector = Icons.Outlined.ViewWeek,
                 title = stringResource(AppResource.String.kenkoz_game_menu_item_wide_line_title),
-                subtitle = stringResource(AppResource.String.kenkoz_game_menu_item_wide_line_subtitle),
+                subtitle = stringResource(AppResource.String.kenkoz_cue_line),
                 onClick = { onModeClick(KenKozGameMode.WideLine) },
             )
         }

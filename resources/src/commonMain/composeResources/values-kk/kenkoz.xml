@@ -1,0 +1,14 @@
+<resources>
+    <string name="kenkoz_cue_characters">Әр таңбаның орнын есте сақтаңыз.</string>
+    <string name="kenkoz_cue_words">Әр сөздің орнын есте сақтаңыз.</string>
+    <string name="kenkoz_cue_difference">Өзгеше сөзді тауып, орнын есте сақтаңыз.</string>
+    <string name="kenkoz_cue_line">Солдан оңға қарай оқып, сөздердің ретін есте сақтаңыз.</string>
+    <string name="kenkoz_cue_watch">Ортаға қараңыз</string>
+    <string name="kenkoz_cue_across">Жолды оқыңыз</string>
+    <string name="kenkoz_cue_recall">Еске түсіріңіз</string>
+    <string name="kenkoz_cue_review">Қайта қараңыз</string>
+    <string name="kenkoz_cue_exposure">Көрсету</string>
+    <string name="kenkoz_cue_millis">%1$d мс</string>
+    <string name="kenkoz_cue_target">Мақсат %1$d</string>
+    <string name="kenkoz_cue_mode">%1$s   /   %2$s</string>
+</resources>
