@@ -9,18 +9,25 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import com.alad1nks.oquturbo.core.data.model.DayHistory
+import com.alad1nks.oquturbo.core.data.model.GameActivityTotals
 import com.alad1nks.oquturbo.core.data.practice.calculatePracticeRhythm
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
 import java.util.Locale
@@ -159,6 +166,45 @@ class PracticeProfileUiTest {
                 onNodeWithText("Focus avatar · Preview only").performScrollTo().assertIsDisplayed()
                 onNodeWithText("Cancel").performScrollTo().performClick()
                 assertEquals(1, backs)
+            }
+        }
+
+    @Test
+    fun settingsHasOneVisibleAccessibleActionOnPixelTwoAndTallPhones() =
+        inLocale("en") {
+            val sizes =
+                listOf(
+                    Triple(411, 731 - 64, 1f), // Pixel 2 with hub navigation
+                    Triple(390, 844 - 64, 1f),
+                    Triple(320, 960, 1.5f),
+                )
+            for ((width, height, scale) in sizes) {
+                runDesktopComposeUiTest(width = width, height = height) {
+                    var opens = 0
+                    setContent {
+                        CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
+                            OquTurboTheme {
+                                ProfileScreen(
+                                    ProfileDemoData.midRank,
+                                    {},
+                                    {},
+                                    {},
+                                    {},
+                                    {},
+                                    { opens++ },
+                                    {},
+                                    totals = GameActivityTotals(310, 100, 8340),
+                                )
+                            }
+                        }
+                    }
+                    onAllNodesWithContentDescription("Settings").assertCountEquals(1)
+                    onNodeWithContentDescription("Settings")
+                        .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+                        .assertIsDisplayed()
+                        .performClick()
+                    assertEquals(1, opens)
+                }
             }
         }
 
