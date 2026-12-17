@@ -9,12 +9,16 @@ import com.alad1nks.oquturbo.core.data.repository.GameActivityRepository
 import com.alad1nks.oquturbo.core.storage.common.AppPreferences
 import com.alad1nks.oquturbo.core.storage.common.Storage
 import com.alad1nks.oquturbo.core.storage.common.di.StorageCommonModule
+import com.alad1nks.oquturbo.feature.stats.data.RepositoryStatsDataSource
 import com.alad1nks.oquturbo.feature.stats.data.RepositoryWeeklyReviewDataSource
+import com.alad1nks.oquturbo.feature.stats.model.ActivityStatus
+import com.alad1nks.oquturbo.feature.stats.model.StatsPeriod
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -27,6 +31,7 @@ import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -164,6 +169,50 @@ class WeeklyReviewRepositoryTest {
             assertNull(preferences.strings[PLAN]?.value)
         }
 
+    @Test
+    fun failedLegacyReadPreservesJournalTotalsAndPlansUntilRetry() =
+        exercise {
+            preferences.seed(TRAINING, history("completionHistory", 80, "99"))
+            activity.recordCompletedSession(
+                GameId.MemoryGrid,
+                GameModeId.MemoryGridReverse,
+                score = 12,
+                correctAnswers = 8,
+                durationMillis = 42000,
+                isNewRecord = true,
+            )
+            preferences.failLegacy = true
+            val stats =
+                StatsViewModel(
+                    RepositoryStatsDataSource(activity, RepositoryWeeklyReviewDataSource(activity, training)) { 100L },
+                )
+            stats.selectPeriod(StatsPeriod.AllTime)
+            scope.backgroundScope.launch { stats.uiState.collect {} }
+            try {
+                runCurrent()
+                val snapshot = stats.uiState.value.snapshot
+                assertTrue(snapshot.recordsError)
+                assertFalse(snapshot.unavailable)
+                assertFalse(snapshot.isNewUser)
+                assertEquals(8, snapshot.summary.correctAnswers)
+                assertEquals(12, snapshot.recentActivity.single().score)
+                assertEquals(ActivityStatus.DailyComplete, snapshot.activityDays[26].status)
+                assertEquals(ActivityStatus.GamesOnly, snapshot.activityDays.last().status)
+                assertNull(snapshot.trends.single().modes.single().record)
+                assertNull(snapshot.games.single().modesWithRecords)
+                preferences.failLegacy = false
+                stats.retry()
+                runCurrent()
+                val recovered = stats.uiState.value.snapshot
+                assertFalse(recovered.recordsError)
+                assertEquals(12, recovered.trends.single().modes.single().record)
+                assertEquals(1, recovered.games.single().modesWithRecords)
+                assertEquals(snapshot.summary, recovered.summary)
+            } finally {
+                stats.viewModelScope.cancel()
+            }
+        }
+
     private fun exercise(block: suspend Fixture.() -> Unit) =
         runTest {
             Dispatchers.setMain(StandardTestDispatcher(testScheduler))
@@ -219,7 +268,13 @@ class WeeklyReviewRepositoryTest {
             seed(key, value)
         }
 
-        override fun getInt(key: String): Flow<Int?> = flowOf(null)
+        var failLegacy = false
+
+        override fun getInt(key: String): Flow<Int?> =
+            flow {
+                check(!failLegacy) { "Legacy records unavailable" }
+                emit(null)
+            }
 
         override fun getBoolean(key: String): Flow<Boolean?> = flowOf(null)
 

@@ -24,4 +24,6 @@
     <string name="stats_progress_start">Independent games count as practice. Finish all daily targets through Today to complete a plan.</string>
     <string name="stats_progress_unavailable">History unavailable</string>
     <string name="stats_progress_unknown">Practice · plan status unknown</string>
+    <string name="stats_progress_records_error">Personal records unavailable</string>
+    <string name="stats_progress_unknown_mark">●? %1$s</string>
 </resources>

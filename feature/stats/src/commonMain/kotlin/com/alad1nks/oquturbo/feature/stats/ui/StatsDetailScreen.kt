@@ -97,12 +97,13 @@ internal fun StatsGameDetailScreen(
             )
         }
         item { PeriodSelector(selectedPeriod = uiState.period, onPeriodSelected = onPeriodSelected) }
+        if (uiState.recordsError) item { RecordsError(onRetry) }
         if (uiState.loading) {
             item { Text(stringResource(AppResource.String.weekly_sessions_loading)) }
         } else if (uiState.unavailable) {
             item { HistoryError(onRetry) }
         } else if (uiState.modes.isEmpty()) {
-            item { NotEnoughDynamics() }
+            if (!uiState.recordsError) item { NotEnoughDynamics() }
         } else {
             uiState.modes.forEach { trend ->
                 item {
@@ -136,12 +137,13 @@ internal fun StatsModeDetailScreen(
             )
         }
         item { PeriodSelector(selectedPeriod = uiState.period, onPeriodSelected = onPeriodSelected) }
+        if (uiState.recordsError) item { RecordsError(onRetry) }
         if (uiState.loading) {
             item { Text(stringResource(AppResource.String.weekly_sessions_loading)) }
         } else if (uiState.unavailable) {
             item { HistoryError(onRetry) }
         } else if (uiState.modes.isEmpty()) {
-            item { NotEnoughDynamics() }
+            if (!uiState.recordsError) item { NotEnoughDynamics() }
         } else {
             uiState.modes.forEach { trend ->
                 item { ModeDetailCard(trend = trend) }

@@ -230,7 +230,8 @@ internal fun ActivityStatus.mark(label: String): String =
             ActivityStatus.DailyComplete -> AppResource.String.stats_progress_marks
             ActivityStatus.GamesOnly, ActivityStatus.DailyPartial -> AppResource.String.stats_progress_dot
             ActivityStatus.None -> AppResource.String.stats_progress_dash
-            ActivityStatus.Missing, ActivityStatus.PracticeUnknownPlan -> AppResource.String.stats_progress_question
+            ActivityStatus.Missing -> AppResource.String.stats_progress_question
+            ActivityStatus.PracticeUnknownPlan -> AppResource.String.stats_progress_unknown_mark
         },
         label,
     )
@@ -593,12 +594,14 @@ private fun GameStatsItem(
                 )
                 Text(
                     text =
-                        pluralStringResource(
-                            AppResource.Plural.stats_game_records_modes,
-                            row.totalModes,
-                            row.modesWithRecords,
-                            row.totalModes,
-                        ),
+                        row.modesWithRecords?.let { count ->
+                            pluralStringResource(
+                                AppResource.Plural.stats_game_records_modes,
+                                row.totalModes,
+                                count,
+                                row.totalModes,
+                            )
+                        } ?: stringResource(AppResource.String.stats_progress_records_error),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

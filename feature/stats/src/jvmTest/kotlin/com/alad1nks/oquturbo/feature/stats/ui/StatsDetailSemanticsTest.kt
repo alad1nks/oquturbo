@@ -24,6 +24,7 @@ import com.alad1nks.oquturbo.core.data.model.GameModeId
 import com.alad1nks.oquturbo.core.data.model.GameSession
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
 import com.alad1nks.oquturbo.feature.stats.data.StatsDataSource
+import com.alad1nks.oquturbo.feature.stats.model.ActivityStatus
 import com.alad1nks.oquturbo.feature.stats.model.GameTrend
 import com.alad1nks.oquturbo.feature.stats.model.ModeTrend
 import com.alad1nks.oquturbo.feature.stats.model.StatsDetailUiState
@@ -247,6 +248,27 @@ class StatsDetailSemanticsTest {
                 onNodeWithText("00:42 · +1 XP").assertIsDisplayed()
                 onNodeWithText("Later sessions").performClick()
                 onNodeWithText("00:42 · +6 XP").assertIsDisplayed()
+            }
+        } finally {
+            Locale.setDefault(original)
+        }
+    }
+
+    @Test
+    fun missingHistoryAndPracticeWithUnknownPlanHaveDistinctMarksInEveryLocale() {
+        val original = Locale.getDefault()
+        try {
+            listOf("en", "ru", "kk").forEach { locale ->
+                Locale.setDefault(Locale.forLanguageTag(locale))
+                runDesktopComposeUiTest(width = 320, height = 640) {
+                    setContent {
+                        OquTurboTheme {
+                            ActivityKey(listOf(ActivityStatus.PracticeUnknownPlan, ActivityStatus.Missing))
+                        }
+                    }
+                    onNodeWithText("●? ", substring = true).assertIsDisplayed()
+                    onAllNodes(androidx.compose.ui.test.hasText("? ", substring = true)).assertCountEquals(2)
+                }
             }
         } finally {
             Locale.setDefault(original)

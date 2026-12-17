@@ -121,6 +121,7 @@ internal fun StatsScreen(
             if (data.unavailable || data.historyError) {
                 item { HistoryError(onRetry, inset) }
             }
+            if (data.recordsError) item { RecordsError(onRetry, inset) }
             if (data.unavailable) return@LazyColumn
             if (!data.isNewUser && lifetime) {
                 item { SummarySection(data.summary, true, inset) }
@@ -139,7 +140,7 @@ internal fun StatsScreen(
                 data.isNewUser -> item { NewUserEmptyState(onGamesClick, inset) }
                 !data.hasActivity ->
                     item {
-                        if (data.activityDays.any { it.practiced } || data.historyError) {
+                        if (data.activityDays.any { it.practiced } || data.historyError || data.recordsError) {
                             Text(stringResource(AppResource.String.stats_progress_no_dates), inset)
                         } else {
                             PeriodEmptyState(inset)
@@ -266,5 +267,13 @@ private fun EmptyStateCard(
             )
             action?.invoke()
         }
+    }
+}
+
+@Composable
+internal fun RecordsError(onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(AppResource.String.stats_progress_records_error), color = MaterialTheme.colorScheme.error)
+        AppButton(stringResource(AppResource.String.practice_history_retry), onRetry, Modifier.fillMaxWidth())
     }
 }

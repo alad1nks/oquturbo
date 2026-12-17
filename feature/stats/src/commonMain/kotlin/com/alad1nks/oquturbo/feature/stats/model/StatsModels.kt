@@ -115,7 +115,7 @@ internal data class ModeTrend(
     val mode: StatsMode,
     val variantId: String? = null,
     val scores: List<Int>,
-    val record: Int,
+    val record: Int?,
     val lastResult: Int?,
     val averageResult: Int?,
     val gamesPlayed: Int,
@@ -141,7 +141,7 @@ internal data class GameStatsRow(
     val game: StatsGame,
     val gamesPlayed: Int,
     val minutes: Int,
-    val modesWithRecords: Int,
+    val modesWithRecords: Int?,
     val totalModes: Int,
 )
 
@@ -163,6 +163,7 @@ internal data class StatsPeriodSnapshot(
     val games: List<GameStatsRow>,
     val recentActivity: List<RecentActivity>,
     val unavailable: Boolean = false,
+    val recordsError: Boolean = false,
     val historyError: Boolean = false,
     val loading: Boolean = false,
 ) {
@@ -210,5 +211,6 @@ internal data class StatsDetailUiState(
     val modes: List<ModeTrend>,
     val selectedMode: StatsMode? = null,
     val unavailable: Boolean = false,
+    val recordsError: Boolean = false,
     val loading: Boolean = false,
 )
