@@ -51,7 +51,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.alad1nks.oquturbo.core.data.model.AppLanguage
 import com.alad1nks.oquturbo.core.data.reminders.ReminderActionObserver
 import com.alad1nks.oquturbo.core.data.reminders.ReminderPickerLabels
@@ -73,20 +75,36 @@ import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
+private fun identitySaveState(viewModel: ProfileViewModel, onBackClick: () -> Unit): IdentitySaveState {
+    val saveState by viewModel.saveState.collectAsState()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val entryState by lifecycle.currentStateFlow.collectAsState()
+    LaunchedEffect(saveState, entryState) {
+        // A popped entry can still be composed while its exit animation runs.
+        viewModel.finishIdentitySave(lifecycle.currentState, onBackClick)
+    }
+    return saveState
+}
+
+internal fun ProfileViewModel.finishIdentitySave(entryState: Lifecycle.State, onBackClick: () -> Unit) {
+    if (entryState == Lifecycle.State.RESUMED && consumeSavedIdentity()) onBackClick()
+}
+
+@Composable
 internal fun ProfileEditRouteContent(
     viewModel: ProfileViewModel,
     onBackClick: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val saveState by viewModel.saveState.collectAsState()
     var choosingTitle by rememberSaveable { mutableStateOf(false) }
     if (choosingTitle) {
         ProfileTitlesRouteContent(viewModel, onBackClick)
         return
     }
+    val saveState = identitySaveState(viewModel, onBackClick)
     ProfileEditScreen(
         uiState,
-        onSave = { name, avatar -> viewModel.updateIdentity(name, avatar, onBackClick) },
+        onSave = viewModel::updateIdentity,
         onBackClick,
         saveState,
         onChooseTitle = { choosingTitle = true },
@@ -104,7 +122,7 @@ internal fun ProfileEditScreen(
 ) {
     ProfileDetailScaffold(
         title = AppResource.String.profile_edit_title,
-        onBackClick = { if (saveState != IdentitySaveState.Saving) onBackClick() },
+        onBackClick = { if (!saveState.busy) onBackClick() },
     ) {
         item {
             if (!uiState.identityReady) {
@@ -153,7 +171,7 @@ internal fun ProfileEditScreen(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    enabled = saveState != IdentitySaveState.Saving,
+                    enabled = !saveState.busy,
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(AppResource.String.profile_edit_name_label)) },
                     singleLine = true,
@@ -181,7 +199,7 @@ internal fun ProfileEditScreen(
 }
 
 private fun choiceState(enabled: Boolean, saveState: IdentitySaveState) =
-    if (enabled && saveState != IdentitySaveState.Saving) AppButtonState.Default else AppButtonState.Disabled
+    if (enabled && !saveState.busy) AppButtonState.Default else AppButtonState.Disabled
 
 @Composable
 private fun IdentityActions(
@@ -198,7 +216,7 @@ private fun IdentityActions(
         stringResource(saveLabel),
         onSave,
         Modifier.fillMaxWidth(),
-        state = if (saveState == IdentitySaveState.Saving) AppButtonState.Loading else choiceState(enabled, saveState),
+        state = if (saveState.busy) AppButtonState.Loading else choiceState(enabled, saveState),
     )
     AppButton(
         stringResource(AppResource.String.profile_identity_cancel),
@@ -399,8 +417,8 @@ internal fun ProfileTitlesRouteContent(
     onBackClick: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val saveState by viewModel.saveState.collectAsState()
-    ProfileTitlesScreen(uiState, { viewModel.selectTitle(it, onBackClick) }, onBackClick, saveState)
+    val saveState = identitySaveState(viewModel, onBackClick)
+    ProfileTitlesScreen(uiState, viewModel::selectTitle, onBackClick, saveState)
 }
 
 @Composable
@@ -415,7 +433,7 @@ internal fun ProfileTitlesScreen(
     val selected = uiState.titles.firstOrNull { it.id.name == draft && it.isUnlocked }?.id ?: uiState.selectedTitle
     ProfileDetailScaffold(
         title = AppResource.String.profile_titles_title,
-        onBackClick = { if (saveState != IdentitySaveState.Saving) onBackClick() },
+        onBackClick = { if (!saveState.busy) onBackClick() },
     ) {
         item {
             IdentityHeader(

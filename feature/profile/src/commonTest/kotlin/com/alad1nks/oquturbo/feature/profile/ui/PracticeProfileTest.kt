@@ -1,5 +1,6 @@
 package com.alad1nks.oquturbo.feature.profile.ui
 
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewModelScope
 import com.alad1nks.oquturbo.core.data.model.DayHistory
 import com.alad1nks.oquturbo.core.data.model.GameId
@@ -274,24 +275,26 @@ class PracticeProfileTest {
             assertEquals(6, vm.uiState.value.level)
             assertEquals(4, vm.uiState.value.currentLevelXp)
             assertEquals(2, vm.uiState.value.currentRank?.number)
-            vm.selectTitle(TitleId.AttentionMaster) { error("Locked") }
-            vm.updateIdentity("Invalid", PersonalizationId.FocusAvatar) { error("Locked") }
-            vm.updateIdentity("Invalid", PersonalizationId.DefaultFrame) { error("Not an avatar") }
+            vm.selectTitle(TitleId.AttentionMaster)
+            vm.updateIdentity("Invalid", PersonalizationId.FocusAvatar)
+            vm.updateIdentity("Invalid", PersonalizationId.DefaultFrame)
             runCurrent()
             assertNull(profile.observePreferences().first().displayName)
             assertEquals(TitleId.Starter, vm.uiState.value.selectedTitle)
             progress(4500)
             var saves = 0
             vm.openingTitles()
-            repeat(2) { vm.selectTitle(TitleId.AttentionMaster) { saves++ } }
+            repeat(2) { vm.selectTitle(TitleId.AttentionMaster) }
             runCurrent()
+            vm.finishIdentitySave(Lifecycle.State.RESUMED) { saves++ }
             assertEquals(1, saves)
             assertEquals(IdentityNotice.TitleSaved, vm.returnNotice())
             assertNull(vm.returnNotice())
             vm.openingEditor()
             assertEquals(IdentityNotice.AvatarUnchanged, vm.returnNotice())
-            vm.updateIdentity(" Mira ", PersonalizationId.FocusAvatar) { saves++ }
+            vm.updateIdentity(" Mira ", PersonalizationId.FocusAvatar)
             runCurrent()
+            vm.finishIdentitySave(Lifecycle.State.RESUMED) { saves++ }
             assertEquals(2, saves)
             val reopened = ProfileRepository(storage).observePreferences().first()
             assertEquals("Mira", reopened.displayName)
@@ -303,7 +306,7 @@ class PracticeProfileTest {
     fun quickLookRequiresFourDistinctWideEyeRecords() =
         exercise {
             runCurrent()
-            vm.selectTitle(TitleId.QuickLook) { error("Locked") }
+            vm.selectTitle(TitleId.QuickLook)
             val modes =
                 listOf(
                     GameModeId.WideEyeWords,
@@ -331,15 +334,48 @@ class PracticeProfileTest {
         exercise {
             runCurrent()
             preferences.failProfileWrites = true
-            vm.updateIdentity("Mira", PersonalizationId.DefaultAvatar) { error("Failed save") }
+            vm.updateIdentity("Mira", PersonalizationId.DefaultAvatar)
             runCurrent()
             assertEquals(IdentitySaveState.Error, vm.saveState.value)
             assertNull(profile.observePreferences().first().displayName)
             preferences.failProfileWrites = false
-            vm.updateIdentity("Mira", PersonalizationId.DefaultAvatar) {}
+            vm.updateIdentity("Mira", PersonalizationId.DefaultAvatar)
             runCurrent()
-            assertEquals(IdentitySaveState.Idle, vm.saveState.value)
+            assertEquals(IdentitySaveState.Saved, vm.saveState.value)
             assertEquals("Mira", profile.observePreferences().first().displayName)
+        }
+
+    @Test
+    fun delayedIdentitySaveDuringBackTransitionDoesNotPopProfile() =
+        exercise {
+            runCurrent()
+            val gate = CompletableDeferred<Unit>()
+            preferences.profileGate = gate
+            vm.updateIdentity("Mira", PersonalizationId.DefaultAvatar)
+            runCurrent()
+            assertEquals(IdentitySaveState.Saving, vm.saveState.value)
+            var pops = 1 // System Back has already popped the editor.
+            gate.complete(Unit)
+            runCurrent()
+            assertEquals(IdentitySaveState.Saved, vm.saveState.value)
+            vm.finishIdentitySave(Lifecycle.State.STARTED) { pops++ }
+            vm.finishIdentitySave(Lifecycle.State.DESTROYED) { pops++ }
+            assertEquals(1, pops)
+        }
+
+    @Test
+    fun savedTitlePopsExactlyOnceWhenEntryResumes() =
+        exercise {
+            runCurrent()
+            preferences.setString("game_sessions_v1", """{"totalCorrectAnswers":4500}""")
+            runCurrent()
+            vm.selectTitle(TitleId.AttentionMaster)
+            runCurrent()
+            var pops = 0
+            vm.finishIdentitySave(Lifecycle.State.STARTED) { pops++ }
+            assertEquals(0, pops)
+            repeat(2) { vm.finishIdentitySave(Lifecycle.State.RESUMED) { pops++ } }
+            assertEquals(1, pops)
         }
 
     private fun exercise(
@@ -396,6 +432,7 @@ class PracticeProfileTest {
         var activeActivityReaders = 0
         var activityWrites = 0
         var failWrites = false
+        var profileGate: CompletableDeferred<Unit>? = null
         var failProfileWrites = false
         val failReads = MutableStateFlow(false)
 
@@ -416,7 +453,10 @@ class PracticeProfileTest {
             }
 
         override suspend fun setString(key: String, value: String) {
-            if (key == "profile_preferences_v1") check(!failProfileWrites)
+            if (key == "profile_preferences_v1") {
+                profileGate?.await()
+                check(!failProfileWrites)
+            }
             if (key == "game_sessions_v1") {
                 check(!failWrites) { "History initialization write failure" }
                 activityWrites++
