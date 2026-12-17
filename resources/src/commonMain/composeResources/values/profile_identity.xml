@@ -1,0 +1,19 @@
+<resources>
+    <string name="profile_identity_achievements">Achievements and titles</string>
+    <string name="profile_identity_first">Your first level</string>
+    <string name="profile_identity_prompt">Choose a name to get started</string>
+    <string name="profile_identity_lifetime">Lifetime · saved activity</string>
+    <string name="profile_identity_empty">No rounds yet. Your practice will appear here.</string>
+    <string name="profile_identity_totals">Correct: %1$s  ·  Sessions: %2$s</string>
+    <string name="profile_identity_time">Plans: %1$s  ·  %2$s h %3$s min</string>
+    <string name="profile_identity_next">%1$d XP to level %2$d.</string>
+    <string name="profile_identity_rank">Your next rank begins at level %1$d.</string>
+    <string name="profile_identity_xp">Earn 1 XP per correct answer. Reach level 2 with %1$d XP.</string>
+    <string name="profile_identity_save">Save title</string>
+    <string name="profile_identity_current">Current</string>
+    <string name="profile_identity_cancel">Cancel</string>
+    <string name="profile_identity_preview">Preview only</string>
+    <string name="profile_identity_saved">Title saved</string>
+    <string name="profile_identity_unchanged">Avatar unchanged</string>
+    <string name="profile_identity_failure">Could not save. Try again.</string>
+</resources>

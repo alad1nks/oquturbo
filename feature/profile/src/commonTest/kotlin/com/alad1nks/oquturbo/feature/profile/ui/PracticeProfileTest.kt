@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -256,6 +257,91 @@ class PracticeProfileTest {
         }
     }
 
+    @Test
+    fun rankBoundaryAndIdentitySurviveReopeningWithoutWritingLocksOrDuplicates() =
+        exercise {
+            runCurrent()
+
+            fun progress(xp: Int) {
+                preferences.strings.getValue("game_sessions_v1").value = """{"totalCorrectAnswers":$xp}"""
+                runCurrent()
+            }
+            progress(2496)
+            assertEquals(5, vm.uiState.value.level)
+            assertEquals(496, vm.uiState.value.currentLevelXp)
+            assertEquals(1, vm.uiState.value.currentRank?.number)
+            progress(2504)
+            assertEquals(6, vm.uiState.value.level)
+            assertEquals(4, vm.uiState.value.currentLevelXp)
+            assertEquals(2, vm.uiState.value.currentRank?.number)
+            vm.selectTitle(TitleId.AttentionMaster) { error("Locked") }
+            vm.updateIdentity("Invalid", PersonalizationId.FocusAvatar) { error("Locked") }
+            vm.updateIdentity("Invalid", PersonalizationId.DefaultFrame) { error("Not an avatar") }
+            runCurrent()
+            assertNull(profile.observePreferences().first().displayName)
+            assertEquals(TitleId.Starter, vm.uiState.value.selectedTitle)
+            progress(4500)
+            var saves = 0
+            vm.openingTitles()
+            repeat(2) { vm.selectTitle(TitleId.AttentionMaster) { saves++ } }
+            runCurrent()
+            assertEquals(1, saves)
+            assertEquals(IdentityNotice.TitleSaved, vm.returnNotice())
+            assertNull(vm.returnNotice())
+            vm.openingEditor()
+            assertEquals(IdentityNotice.AvatarUnchanged, vm.returnNotice())
+            vm.updateIdentity(" Mira ", PersonalizationId.FocusAvatar) { saves++ }
+            runCurrent()
+            assertEquals(2, saves)
+            val reopened = ProfileRepository(storage).observePreferences().first()
+            assertEquals("Mira", reopened.displayName)
+            assertEquals(TitleId.AttentionMaster.name, reopened.selectedTitle)
+            assertEquals(PersonalizationId.FocusAvatar.name, reopened.selectedAvatar)
+        }
+
+    @Test
+    fun quickLookRequiresFourDistinctWideEyeRecords() =
+        exercise {
+            runCurrent()
+            vm.selectTitle(TitleId.QuickLook) { error("Locked") }
+            val modes =
+                listOf(
+                    GameModeId.WideEyeWords,
+                    GameModeId.WideEyeWords,
+                    GameModeId.WideEyeCharacters,
+                    GameModeId.WideEyeWideLine,
+                    GameModeId.WideEyeFindDifference,
+                )
+            modes.forEachIndexed { index, mode ->
+                activity.recordCompletedSession(
+                    GameId.WideEye,
+                    mode,
+                    score = index + 1,
+                    durationMillis = 100,
+                    isNewRecord = true,
+                )
+                runCurrent()
+                val title = vm.uiState.value.titles.single { it.id == TitleId.QuickLook }
+                assertEquals(index == modes.lastIndex, title.isUnlocked)
+            }
+        }
+
+    @Test
+    fun failedIdentityWriteKeepsOldValueAndCanRetry() =
+        exercise {
+            runCurrent()
+            preferences.failProfileWrites = true
+            vm.updateIdentity("Mira", PersonalizationId.DefaultAvatar) { error("Failed save") }
+            runCurrent()
+            assertEquals(IdentitySaveState.Error, vm.saveState.value)
+            assertNull(profile.observePreferences().first().displayName)
+            preferences.failProfileWrites = false
+            vm.updateIdentity("Mira", PersonalizationId.DefaultAvatar) {}
+            runCurrent()
+            assertEquals(IdentitySaveState.Idle, vm.saveState.value)
+            assertEquals("Mira", profile.observePreferences().first().displayName)
+        }
+
     private fun exercise(
         reminders: ReminderController = UnavailableReminderController(),
         observer: ReminderActionObserver? = null,
@@ -310,6 +396,7 @@ class PracticeProfileTest {
         var activeActivityReaders = 0
         var activityWrites = 0
         var failWrites = false
+        var failProfileWrites = false
         val failReads = MutableStateFlow(false)
 
         override fun getString(key: String): Flow<String?> =
@@ -329,6 +416,7 @@ class PracticeProfileTest {
             }
 
         override suspend fun setString(key: String, value: String) {
+            if (key == "profile_preferences_v1") check(!failProfileWrites)
             if (key == "game_sessions_v1") {
                 check(!failWrites) { "History initialization write failure" }
                 activityWrites++

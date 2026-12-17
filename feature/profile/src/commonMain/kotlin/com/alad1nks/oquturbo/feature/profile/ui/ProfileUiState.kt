@@ -1,6 +1,7 @@
 package com.alad1nks.oquturbo.feature.profile.ui
 
 internal data class ProfileUiState(
+    val identityReady: Boolean = true,
     val displayName: String? = null,
     val level: Int = 1,
     val currentLevelXp: Int = 0,
@@ -18,6 +19,9 @@ internal data class ProfileUiState(
     val recentUnlocks: List<RecentUnlock> = emptyList(),
     val showNewRankBanner: Boolean = false,
 ) {
+    val avatar: PersonalizationId =
+        personalization.firstOrNull { it.category == PersonalizationCategory.Avatar && it.isSelected }?.id
+            ?: PersonalizationId.DefaultAvatar
     val normalizedLevel: Int = level.coerceAtLeast(1)
     val rankIndex: Int = ((normalizedLevel - 1) / LEVELS_PER_RANK).coerceAtMost(ranks.lastIndex.coerceAtLeast(0))
     val currentRank: Rank? = ranks.getOrNull(rankIndex)

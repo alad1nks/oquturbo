@@ -1,6 +1,5 @@
 package com.alad1nks.oquturbo.feature.profile.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -27,10 +25,8 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PrivacyTip
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -47,12 +43,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -62,6 +58,9 @@ import com.alad1nks.oquturbo.core.data.reminders.ReminderPickerLabels
 import com.alad1nks.oquturbo.core.data.reminders.ReminderState
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
+import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboType
+import com.alad1nks.oquturbo.core.ui.component.AppButton
+import com.alad1nks.oquturbo.core.ui.component.AppButtonState
 import com.alad1nks.oquturbo.core.ui.component.AppCard
 import com.alad1nks.oquturbo.core.ui.component.AppCardTone
 import com.alad1nks.oquturbo.core.ui.component.AppTopBar
@@ -79,126 +78,135 @@ internal fun ProfileEditRouteContent(
     onBackClick: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val saveState by viewModel.saveState.collectAsState()
+    var choosingTitle by rememberSaveable { mutableStateOf(false) }
+    if (choosingTitle) {
+        ProfileTitlesRouteContent(viewModel, onBackClick)
+        return
+    }
     ProfileEditScreen(
         uiState,
         onSave = { name, avatar -> viewModel.updateIdentity(name, avatar, onBackClick) },
         onBackClick,
+        saveState,
+        onChooseTitle = { choosingTitle = true },
     )
 }
 
 @Composable
-private fun ProfileEditScreen(
+internal fun ProfileEditScreen(
     uiState: ProfileUiState,
     onSave: (String, PersonalizationId) -> Unit,
     onBackClick: () -> Unit,
+    saveState: IdentitySaveState = IdentitySaveState.Idle,
+    initialAvatar: PersonalizationId = uiState.avatar,
+    onChooseTitle: () -> Unit = {},
 ) {
-    var name by remember(uiState.displayName) { mutableStateOf(uiState.displayName.orEmpty()) }
-    var selectedAvatar by
-        remember(uiState.personalization) {
-            mutableStateOf(
-                uiState.personalization
-                    .firstOrNull { it.category == PersonalizationCategory.Avatar && it.isSelected }
-                    ?.id ?: PersonalizationId.DefaultAvatar,
-            )
-        }
     ProfileDetailScaffold(
         title = AppResource.String.profile_edit_title,
-        onBackClick = onBackClick,
+        onBackClick = { if (saveState != IdentitySaveState.Saving) onBackClick() },
     ) {
         item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(OquTurboLayout.cardInset),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    Surface(
-                        modifier = Modifier.size(104.dp),
-                        shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = selectedAvatar.icon(),
-                                contentDescription = null,
-                                modifier = Modifier.size(52.dp),
-                                tint = MaterialTheme.colorScheme.primary,
+            if (!uiState.identityReady) {
+                androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+                return@item
+            }
+            var name by rememberSaveable { mutableStateOf(uiState.displayName.orEmpty()) }
+            var avatarName by rememberSaveable { mutableStateOf(initialAvatar.name) }
+            val selected = PersonalizationId.valueOf(avatarName)
+            val preview = selected != uiState.avatar
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                IdentityHeader(
+                    stringResource(AppResource.String.profile_edit_avatar_label),
+                    selected,
+                    stringResource(selected.titleResource()) + " · " +
+                        stringResource(
+                            if (preview) {
+                                AppResource.String.profile_identity_preview
+                            } else {
+                                AppResource.String.profile_identity_current
+                            },
+                        ),
+                )
+                AppCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        uiState.personalization.filter { it.category == PersonalizationCategory.Avatar }.forEach {
+                            item ->
+                            val status =
+                                if (item.isSelected) {
+                                    stringResource(AppResource.String.profile_identity_current)
+                                } else if (item.isUnlocked) {
+                                    null
+                                } else {
+                                    personalizationAvailabilityText(item)
+                                }
+                            AppButton(
+                                listOfNotNull(stringResource(item.id.titleResource()), status).joinToString(" · "),
+                                { avatarName = item.id.name },
+                                Modifier.fillMaxWidth(),
+                                selected = item.id == selected,
+                                state = choiceState(item.isUnlocked, saveState),
                             )
                         }
                     }
-                    Text(
-                        text = stringResource(AppResource.String.profile_edit_avatar_label),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        uiState.personalization
-                            .filter { it.category == PersonalizationCategory.Avatar && it.isUnlocked }
-                            .forEach { avatarItem ->
-                                val avatar = avatarItem.id
-                                Surface(
-                                    onClick = { selectedAvatar = avatar },
-                                    modifier = Modifier.size(54.dp),
-                                    shape = MaterialTheme.shapes.medium,
-                                    color =
-                                        if (selectedAvatar == avatar) {
-                                            MaterialTheme.colorScheme.primaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.surface
-                                        },
-                                    border =
-                                        BorderStroke(
-                                            1.dp,
-                                            if (selectedAvatar == avatar) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                MaterialTheme.colorScheme.outlineVariant
-                                            },
-                                        ),
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = avatar.icon(),
-                                            contentDescription = stringResource(avatar.titleResource()),
-                                            tint = MaterialTheme.colorScheme.primary,
-                                        )
-                                    }
-                                }
-                            }
-                    }
                 }
-            }
-        }
-        item {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(AppResource.String.profile_edit_name_label)) },
-                singleLine = true,
-                shape = MaterialTheme.shapes.medium,
-            )
-        }
-        item {
-            Button(
-                onClick = {
-                    onSave(name, selectedAvatar)
-                },
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Save,
-                    contentDescription = null,
-                    modifier = Modifier.padding(end = 8.dp),
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    enabled = saveState != IdentitySaveState.Saving,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(AppResource.String.profile_edit_name_label)) },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
                 )
-                Text(stringResource(AppResource.String.profile_save))
+                uiState.selectedTitle?.let { current ->
+                    val label = stringResource(AppResource.String.profile_choose_title)
+                    AppButton(
+                        "$label · " + stringResource(current.titleResource()),
+                        onChooseTitle,
+                        Modifier.fillMaxWidth(),
+                        state = choiceState(!preview && name == uiState.displayName.orEmpty(), saveState),
+                        selected = false,
+                    )
+                }
+                IdentityActions(
+                    AppResource.String.profile_save,
+                    { onSave(name, selected) },
+                    onBackClick,
+                    saveState,
+                )
             }
         }
     }
+}
+
+private fun choiceState(enabled: Boolean, saveState: IdentitySaveState) =
+    if (enabled && saveState != IdentitySaveState.Saving) AppButtonState.Default else AppButtonState.Disabled
+
+@Composable
+private fun IdentityActions(
+    saveLabel: StringResource,
+    onSave: () -> Unit,
+    onBackClick: () -> Unit,
+    saveState: IdentitySaveState,
+    enabled: Boolean = true,
+) {
+    if (saveState == IdentitySaveState.Error) {
+        Text(stringResource(AppResource.String.profile_identity_failure), color = MaterialTheme.colorScheme.error)
+    }
+    AppButton(
+        stringResource(saveLabel),
+        onSave,
+        Modifier.fillMaxWidth(),
+        state = if (saveState == IdentitySaveState.Saving) AppButtonState.Loading else choiceState(enabled, saveState),
+    )
+    AppButton(
+        stringResource(AppResource.String.profile_identity_cancel),
+        onBackClick,
+        Modifier.fillMaxWidth(),
+        selected = false,
+        state = choiceState(true, saveState),
+    )
 }
 
 @Composable
@@ -303,6 +311,9 @@ private enum class RankStatus {
     Locked,
 }
 
+private fun titleGroupLabel(earned: Boolean) =
+    if (earned) AppResource.String.profile_achievement_earned else AppResource.String.profile_locked
+
 @Composable
 internal fun ProfileAchievementsRouteContent(
     viewModel: ProfileViewModel,
@@ -313,7 +324,17 @@ internal fun ProfileAchievementsRouteContent(
         viewModel.refreshProfile()
         onPauseOrDispose {}
     }
-    ProfileAchievementsScreen(uiState, onBackClick, viewModel::retryPracticeHistory)
+    var choosingTitle by rememberSaveable { mutableStateOf(false) }
+    if (choosingTitle) {
+        ProfileTitlesRouteContent(viewModel, onBackClick)
+    } else {
+        ProfileAchievementsScreen(
+            uiState,
+            onBackClick,
+            onRetryPracticeHistory = viewModel::retryPracticeHistory,
+            onChooseTitle = { choosingTitle = true },
+        )
+    }
 }
 
 @Composable
@@ -321,11 +342,44 @@ internal fun ProfileAchievementsScreen(
     uiState: ProfileUiState,
     onBackClick: () -> Unit,
     onRetryPracticeHistory: () -> Unit = {},
+    onChooseTitle: () -> Unit = {},
 ) {
     ProfileDetailScaffold(
         title = AppResource.String.profile_all_achievements,
         onBackClick = onBackClick,
     ) {
+        item {
+            IdentityHeader(stringResource(AppResource.String.profile_achievements_title), uiState.avatar, null)
+        }
+        item {
+            AppCard(Modifier.fillMaxWidth(), tone = AppCardTone.Primary) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(AppResource.String.profile_titles_title),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    for (earned in listOf(true, false)) {
+                        val names =
+                            uiState.titles.filter { it.isUnlocked == earned }.map {
+                                stringResource(
+                                    it.id.titleResource(),
+                                )
+                            }
+                        if (names.isNotEmpty()) {
+                            val label = titleGroupLabel(earned)
+                            Text(stringResource(label) + " · " + names.joinToString(", "))
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            AppButton(
+                stringResource(AppResource.String.profile_choose_title),
+                onChooseTitle,
+                Modifier.fillMaxWidth(),
+            )
+        }
         uiState.achievements.forEach { achievement ->
             item {
                 AchievementCard(
@@ -345,107 +399,77 @@ internal fun ProfileTitlesRouteContent(
     onBackClick: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    ProfileTitlesScreen(uiState, viewModel::selectTitle, onBackClick)
+    val saveState by viewModel.saveState.collectAsState()
+    ProfileTitlesScreen(uiState, { viewModel.selectTitle(it, onBackClick) }, onBackClick, saveState)
 }
 
 @Composable
-private fun ProfileTitlesScreen(
+internal fun ProfileTitlesScreen(
     uiState: ProfileUiState,
     onSelectTitle: (TitleId) -> Unit,
     onBackClick: () -> Unit,
+    saveState: IdentitySaveState = IdentitySaveState.Idle,
+    initialSelection: TitleId? = null,
 ) {
+    var draft by rememberSaveable { mutableStateOf(initialSelection?.name) }
+    val selected = uiState.titles.firstOrNull { it.id.name == draft && it.isUnlocked }?.id ?: uiState.selectedTitle
     ProfileDetailScaffold(
         title = AppResource.String.profile_titles_title,
-        onBackClick = onBackClick,
+        onBackClick = { if (saveState != IdentitySaveState.Saving) onBackClick() },
     ) {
         item {
-            Text(
-                text = stringResource(AppResource.String.profile_titles_subtitle),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            IdentityHeader(
+                stringResource(AppResource.String.profile_choose_title),
+                uiState.avatar,
+                listOfNotNull(
+                    uiState.displayName,
+                    selected?.let { stringResource(it.titleResource()) },
+                ).joinToString(" · "),
             )
         }
-        item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.AutoAwesome,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
-                    ) {
-                        Text(
-                            text = stringResource(AppResource.String.profile_displayed_title),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                        Text(
-                            text =
-                                uiState.selectedTitle?.let { stringResource(it.titleResource()) }
-                                    ?: stringResource(AppResource.String.profile_no_titles),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                }
-            }
-        }
-        uiState.titles.forEach { title ->
+        for (earned in listOf(true, false)) {
+            val group = uiState.titles.filter { it.isUnlocked == earned }
+            if (group.isEmpty()) continue
             item {
-                AppCard(
-                    onClick = { onSelectTitle(title.id) },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = title.isUnlocked,
-                    compact = true,
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = if (title.isUnlocked) Icons.Filled.AutoAwesome else Icons.Filled.Lock,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
+                AppCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = stringResource(title.id.titleResource()),
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+                            stringResource(
+                                titleGroupLabel(earned),
+                            ).uppercase(),
+                            style = OquTurboType.metadata,
                         )
-                        if (uiState.selectedTitle == title.id) {
-                            Icon(
-                                imageVector = Icons.Filled.Check,
-                                contentDescription = stringResource(AppResource.String.profile_title_selected),
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        } else {
-                            Text(
-                                text =
-                                    stringResource(
-                                        if (title.isUnlocked) {
-                                            AppResource.String.profile_select
-                                        } else {
-                                            AppResource.String.profile_locked
-                                        },
-                                    ),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        for (title in group) {
+                            val status =
+                                when {
+                                    !earned -> AppResource.String.profile_locked
+                                    title.id == uiState.selectedTitle -> AppResource.String.profile_identity_current
+                                    else -> null
+                                }
+                            AppButton(
+                                listOfNotNull(
+                                    stringResource(title.id.titleResource()),
+                                    status?.let { stringResource(it) },
+                                ).joinToString(" · "),
+                                { draft = title.id.name },
+                                Modifier.fillMaxWidth(),
+                                state = choiceState(earned && uiState.identityReady, saveState),
+                                selected = title.id == selected,
                             )
                         }
                     }
                 }
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                IdentityActions(
+                    AppResource.String.profile_identity_save,
+                    { selected?.let(onSelectTitle) },
+                    onBackClick,
+                    saveState,
+                    enabled = uiState.identityReady && selected != null && selected != uiState.selectedTitle,
+                )
             }
         }
     }
@@ -873,6 +897,24 @@ private fun ProfileUiState.Rank.title(rankNames: List<String>): String =
 @Composable
 private fun ProfileEditPreview() {
     OquTurboTheme { ProfileEditScreen(ProfileDemoData.midRank, { _, _ -> }, {}) }
+}
+
+@Preview(widthDp = 390, heightDp = 1000)
+@ScreenshotPreview
+@Composable
+private fun ProfileAvatarDraftPreview() {
+    OquTurboTheme {
+        ProfileEditScreen(ProfileDemoData.midRank, { _, _ -> }, {}, initialAvatar = PersonalizationId.FocusAvatar)
+    }
+}
+
+@Preview(widthDp = 320, heightDp = 1600, locale = "kk", fontScale = 1.5f)
+@ScreenshotPreview
+@Composable
+private fun ProfileTitleDraftPreview() {
+    OquTurboTheme(darkTheme = true, languageCode = "kk") {
+        ProfileTitlesScreen(ProfileDemoData.midRank, {}, {}, initialSelection = TitleId.Starter)
+    }
 }
 
 @Preview(widthDp = 390, heightDp = 1000)
