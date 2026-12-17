@@ -2,6 +2,7 @@ package com.alad1nks.oquturbo.feature.remembernumbermenu.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.alad1nks.oquturbo.core.data.repository.RememberNumberRepository
 import com.alad1nks.oquturbo.core.data.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,6 +12,7 @@ import kotlinx.coroutines.launch
 
 internal class RememberNumberMenuViewModel(
     showThemeIcon: Boolean,
+    repository: RememberNumberRepository,
     private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
     private val _uiState: MutableStateFlow<RememberNumberMenuUiState> =
@@ -21,6 +23,13 @@ internal class RememberNumberMenuViewModel(
                 ),
         )
     val uiState: StateFlow<RememberNumberMenuUiState> = _uiState.asStateFlow()
+
+    val classicRecord = repository.getRememberNumberRecord(4, requireNotNull(SprintMode.Classic.digits))
+    val binaryRecord = repository.getRememberNumberRecord(4, requireNotNull(SprintMode.Binary.digits))
+
+    fun selectMode(mode: SprintMode) {
+        _uiState.update { it.copy(mode = mode) }
+    }
 
     init {
         if (showThemeIcon) {

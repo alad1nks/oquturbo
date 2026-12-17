@@ -3,7 +3,19 @@ package com.alad1nks.oquturbo.feature.remembernumber.ui
 internal data class RememberNumberAnswerComparison(
     val submitted: RememberNumberAnswerGroup,
     val correct: RememberNumberAnswerGroup,
-)
+) {
+    val wrongPositions =
+        submitted.digits.mapIndexedNotNull { index, digit ->
+            (index + 1).takeUnless { digit.isMatching }
+        }
+    val isSwap: Boolean
+        get() {
+            if (wrongPositions.size != 2) return false
+            val (a, b) = wrongPositions.map { it - 1 }
+            return submitted.value[a] == correct.value.getOrNull(b) &&
+                submitted.value[b] == correct.value.getOrNull(a)
+        }
+}
 
 internal data class RememberNumberAnswerGroup(
     val digits: List<RememberNumberAnswerDigit>,

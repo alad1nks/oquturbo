@@ -1,0 +1,11 @@
+<resources>
+    <string name="remember_number_clear">Clear</string>
+    <string name="remember_number_configuration">Length: %1$d · Digits: %2$s</string>
+    <string name="remember_number_delete">Delete</string>
+    <string name="remember_number_memorize">Memorize</string>
+    <string name="remember_number_mismatches">Incorrect positions: %1$s</string>
+    <string name="remember_number_next">Correct! Memorize the next number</string>
+    <string name="remember_number_recall">Enter the number</string>
+    <string name="remember_number_swapped">Digits in positions %1$d and %2$d are swapped.</string>
+    <string name="remember_number_target">Daily goal: %1$d</string>
+</resources>

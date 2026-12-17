@@ -32,8 +32,18 @@ internal fun RememberNumberMenuRoute(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
+    val classicRecord by viewModel.classicRecord.collectAsState(null)
+    val binaryRecord by viewModel.binaryRecord.collectAsState(null)
+
     RememberNumberMenuScreen(
         uiState = uiState,
+        onModeChange = viewModel::selectMode,
+        record =
+            when (uiState.mode) {
+                SprintMode.Classic -> classicRecord
+                SprintMode.Binary -> binaryRecord
+                SprintMode.Custom -> null
+            },
         showBackButton = showBackButton,
         onBackClick = onBackClick,
         onPlayClick = onPlayClick,
@@ -50,6 +60,8 @@ internal fun RememberNumberMenuRoute(
 @Composable
 private fun RememberNumberMenuScreen(
     uiState: RememberNumberMenuUiState,
+    onModeChange: (SprintMode) -> Unit = {},
+    record: Int? = null,
     showBackButton: Boolean,
     onBackClick: () -> Unit,
     onPlayClick: (Int, String) -> Unit,
@@ -100,6 +112,9 @@ private fun RememberNumberMenuScreen(
                 contentAlignment = Alignment.TopCenter,
             ) {
                 RememberNumberMenuContentColumn(
+                    mode = uiState.mode,
+                    onModeChange = onModeChange,
+                    record = record,
                     onPlayClick = onPlayClick,
                     onCustomClick = onCustomClick,
                     modifier = Modifier.widthIn(max = OquTurboLayout.pageMaxWidth).fillMaxSize(),
@@ -120,6 +135,7 @@ private fun RememberNumberMenuScreenPreview() {
     OquTurboTheme {
         RememberNumberMenuScreen(
             uiState = RememberNumberMenuUiState(),
+            record = 14,
             showBackButton = true,
             onBackClick = {},
             onPlayClick = { _, _ -> },
@@ -141,8 +157,8 @@ private fun RememberNumberMenuScreenPreview() {
 private fun RememberNumberMenuScreenPreviewTablet() {
     OquTurboTheme {
         RememberNumberMenuScreen(
-            uiState = RememberNumberMenuUiState(),
-            showBackButton = true,
+            uiState = RememberNumberMenuUiState(mode = SprintMode.Custom),
+            showBackButton = false,
             onBackClick = {},
             onPlayClick = { _, _ -> },
             onCustomClick = {},

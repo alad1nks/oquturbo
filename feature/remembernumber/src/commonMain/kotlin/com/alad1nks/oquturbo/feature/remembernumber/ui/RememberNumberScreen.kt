@@ -1,12 +1,18 @@
 package com.alad1nks.oquturbo.feature.remembernumber.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.PlayArrow
@@ -17,15 +23,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -63,6 +65,7 @@ internal fun RememberNumberRoute(
         uiState = uiState,
         focusEvent = focusEvent,
         maxLength = viewModel.maxLength,
+        digits = viewModel.digits,
         record = record,
         writeText = viewModel::writeText,
         onStartClick = viewModel::start,
@@ -79,6 +82,7 @@ internal fun RememberNumberScreen(
     focusEvent: Unit?,
     maxLength: Int,
     record: Int = 0,
+    digits: String = "0123456789",
     writeText: (String) -> Unit,
     onStartClick: () -> Unit,
     onBackClick: () -> Unit,
@@ -106,96 +110,101 @@ internal fun RememberNumberScreen(
             -> null
         }
 
-    LaunchedEffect(focusEvent) {
-        if (focusEvent != null) {
+    LaunchedEffect(focusEvent, uiState is RememberNumberUiState.Writing) {
+        if (focusEvent != null && uiState is RememberNumberUiState.Writing) {
             focusRequester.requestFocus()
         }
     }
 
-    var headerHeight by remember { mutableIntStateOf(0) }
-    val headerInset = with(LocalDensity.current) { headerHeight.toDp() }
     Box(modifier = modifier.fillMaxSize().appBackground()) {
-        Box(
-            modifier =
-                Modifier
+        if (overlayState == null) {
+            BoxWithConstraints(
+                Modifier.align(Alignment.Center)
+                    .widthIn(max = OquTurboLayout.pageMaxWidth)
                     .fillMaxSize()
                     .statusBarsPadding()
                     .navigationBarsPadding()
-                    .padding(top = maxOf(72.dp, headerInset), bottom = 24.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            RememberNumberTextField(
-                value = uiState.text,
-                onValueChange = writeText,
-                maxLength = maxLength,
-                backgroundColor =
-                    when (uiState) {
-                        is RememberNumberUiState.Initial,
-                        is RememberNumberUiState.Reading,
-                        -> { _ -> MaterialTheme.colorScheme.surfaceContainerHigh }
-                        is RememberNumberUiState.Writing -> { index ->
-                            if (index < uiState.text.length) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            }
-                        }
-                        is RememberNumberUiState.Mistake -> { index ->
-                            if (uiState.text[index] == uiState.correctText[index]) {
-                                MaterialTheme.colorScheme.tertiaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.errorContainer
-                            }
-                        }
-                    },
-                borderColor = { index ->
+                    .padding(horizontal = OquTurboLayout.pageGutter, vertical = 8.dp),
+            ) {
+                val short = maxHeight < 480.dp * LocalDensity.current.fontScale
+                val reading = uiState is RememberNumberUiState.Reading
+                val prompt =
                     when {
-                        uiState is RememberNumberUiState.Mistake &&
-                            uiState.text[index] == uiState.correctText[index] ->
-                            MaterialTheme.colorScheme.tertiary
-                        uiState is RememberNumberUiState.Mistake -> MaterialTheme.colorScheme.error
-                        index == uiState.text.length && uiState is RememberNumberUiState.Writing ->
-                            MaterialTheme.colorScheme.primary
-                        else -> MaterialTheme.colorScheme.outlineVariant
+                        !reading -> AppResource.String.remember_number_recall
+                        uiState.score > 0 -> AppResource.String.remember_number_next
+                        else -> AppResource.String.remember_number_memorize
                     }
-                },
-                showFocusedPlaceholder = uiState is RememberNumberUiState.Writing,
-                modifier =
-                    Modifier
-                        .focusRequester(focusRequester)
-                        .focusProperties {
-                            canFocus = uiState is RememberNumberUiState.Writing
-                        }.widthIn(max = 600.dp)
-                        .fillMaxWidth()
-                        .padding(horizontal = OquTurboLayout.pageGutter),
-            )
-        }
-
-        GameHeader(
-            scoreLabel = scoreLabel,
-            score = scoreValue,
-            recordLabel = recordLabel,
-            record = recordValue,
-            leadingContent =
-                if (overlayState != null) {
-                    null
-                } else {
-                    {
-                        AppBackButton(
-                            onClick = onBackClick,
-                            contentDescription = backContentDescription,
+                val back: @Composable () -> Unit = {
+                    AppBackButton(onClick = onBackClick, contentDescription = backContentDescription)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (short) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            back()
+                            Text(scoreText, style = MaterialTheme.typography.titleMedium)
+                        }
+                    } else {
+                        GameHeader(
+                            scoreLabel = scoreLabel,
+                            score = scoreValue,
+                            recordLabel = recordLabel,
+                            record = recordValue,
+                            leadingContent = back,
                         )
                     }
-                },
-            modifier =
-                Modifier.onSizeChanged { headerHeight = it.height }
-                    .align(Alignment.TopCenter)
-                    .widthIn(max = OquTurboLayout.pageMaxWidth)
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = OquTurboLayout.pageGutter, vertical = 16.dp),
-        )
-
+                    val body = Modifier.weight(1f).widthIn(max = OquTurboLayout.playMaxWidth).fillMaxWidth()
+                    if (reading && short) {
+                        Column(
+                            modifier = body,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            NumberDisplay(
+                                uiState.text,
+                                maxLength,
+                                reading = true,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            Text(
+                                stringResource(prompt),
+                                style = MaterialTheme.typography.bodyMedium,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                            )
+                        }
+                    } else {
+                        Column(
+                            modifier = if (reading) body else body.verticalScroll(rememberScrollState()),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                        ) {
+                            if (trainingRequiredScore != null) {
+                                Text(stringResource(AppResource.String.remember_number_target, trainingRequiredScore))
+                            }
+                            Text(
+                                stringResource(prompt),
+                                style = MaterialTheme.typography.headlineSmall,
+                                textAlign = TextAlign.Center,
+                            )
+                            if (reading) {
+                                NumberDisplay(uiState.text, maxLength, reading = true)
+                            } else {
+                                RememberNumberTextField(
+                                    value = uiState.text,
+                                    onValueChange = writeText,
+                                    maxLength = maxLength,
+                                    modifier = Modifier.focusRequester(focusRequester),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
         AnimatedGameStateOverlay(
             state = overlayState,
             modifier = Modifier.fillMaxSize(),
@@ -237,6 +246,21 @@ internal fun RememberNumberScreen(
                 enabled = !isTrainingResult || displayedMistake.isTrainingResultReady,
                 modifier = Modifier.fillMaxSize(),
                 extraContent = {
+                    if (displayedOverlayState is RememberNumberUiState.Initial) {
+                        Text(
+                            stringResource(AppResource.String.remember_number_menu_subtitle),
+                            style = MaterialTheme.typography.bodyLarge,
+                            textAlign = TextAlign.Center,
+                        )
+                        Text(
+                            stringResource(AppResource.String.remember_number_configuration, maxLength, digits),
+                            textAlign = TextAlign.Center,
+                        )
+                        Text(stringResource(AppResource.String.remember_number_game_record, record))
+                        if (trainingRequiredScore != null) {
+                            Text(stringResource(AppResource.String.remember_number_target, trainingRequiredScore))
+                        }
+                    }
                     if (displayedMistake != null) {
                         val comparison = displayedMistake.answerComparisonOrNull()
                         if (comparison != null) {
@@ -395,7 +419,7 @@ private fun RememberNumberScreenWritingPreview() {
 private fun RememberNumberScreenMistakePreview() {
     OquTurboTheme {
         RememberNumberScreen(
-            uiState = RememberNumberUiState.Mistake(text = "1234", score = 4, correctText = "1334", record = 7),
+            uiState = RememberNumberUiState.Mistake(text = "5381", score = 4, correctText = "5831", record = 7),
             focusEvent = null,
             maxLength = 4,
             writeText = {},
@@ -647,6 +671,38 @@ private fun RememberNumberDurationTrainingPendingPreview() {
             maxLength = 4,
             record = 3,
             trainingRequiredScore = 5,
+            writeText = {},
+            onStartClick = {},
+            onBackClick = {},
+        )
+    }
+}
+
+@Preview(name = "Long recall", widthDp = 320, heightDp = 844, locale = "kk", fontScale = 1.5f)
+@ScreenshotPreview
+@Composable
+private fun LongRecallPreview() {
+    OquTurboTheme(darkTheme = true) {
+        RememberNumberScreen(
+            uiState = RememberNumberUiState.Writing("0123456", 1),
+            focusEvent = null,
+            maxLength = 10,
+            writeText = {},
+            onStartClick = {},
+            onBackClick = {},
+        )
+    }
+}
+
+@Preview(name = "Long stimulus", widthDp = 800, heightDp = 360, locale = "ru")
+@ScreenshotPreview
+@Composable
+private fun LongStimulusPreview() {
+    OquTurboTheme {
+        RememberNumberScreen(
+            uiState = RememberNumberUiState.Reading("0123456789", 0),
+            focusEvent = null,
+            maxLength = 10,
             writeText = {},
             onStartClick = {},
             onBackClick = {},

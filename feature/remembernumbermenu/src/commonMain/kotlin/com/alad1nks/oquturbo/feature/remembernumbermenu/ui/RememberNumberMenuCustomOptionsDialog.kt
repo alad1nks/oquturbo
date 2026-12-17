@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.BasicAlertDialog
@@ -96,7 +98,7 @@ private fun RememberNumberMenuCustomOptionsContent(
         tonalElevation = 3.dp,
     ) {
         Column(
-            modifier = Modifier.padding(24.dp),
+            modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             Text(
@@ -168,6 +170,7 @@ private fun RememberNumberMenuCustomOptionsContent(
                 ) {
                     Text(
                         text = stringResource(AppResource.String.remember_number_menu_item_custom_dialog_length),
+                        modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium,
                     )
 
@@ -209,7 +212,7 @@ private fun RememberNumberMenuCustomOptionsContent(
                 }
             }
 
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {

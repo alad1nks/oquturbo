@@ -23,7 +23,7 @@ import kotlin.time.TimeSource
 
 internal class RememberNumberViewModel(
     val maxLength: Int,
-    private val availableDigits: String,
+    availableDigits: String,
     private val trainingEntryId: String?,
     val trainingRequiredScore: Int?,
     private val rememberNumberRepository: RememberNumberRepository,
@@ -31,6 +31,7 @@ internal class RememberNumberViewModel(
     private val dailyTrainingRepository: DailyTrainingRepository,
     private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : ViewModel() {
+    val digits = availableDigits.toSet().sorted().joinToString(separator = "")
     private var score: Int = 0
     private var waitingNumber: String = ""
     private var delay: Long = 1000
@@ -60,7 +61,7 @@ internal class RememberNumberViewModel(
             _record.value =
                 rememberNumberRepository.getRememberNumberRecord(
                     maxLength = maxLength,
-                    availableDigits = availableDigits,
+                    availableDigits = digits,
                 ).first() ?: 0
         }
         viewModelScope.launch {
@@ -99,7 +100,7 @@ internal class RememberNumberViewModel(
                                         val storageRecord =
                                             rememberNumberRepository.getRememberNumberRecord(
                                                 maxLength = maxLength,
-                                                availableDigits = availableDigits,
+                                                availableDigits = digits,
                                             ).first() ?: 0
                                         val currentRecord = maxOf(storageRecord, completedScore)
                                         _record.value = maxOf(_record.value, currentRecord)
@@ -133,7 +134,7 @@ internal class RememberNumberViewModel(
                                         if (currentRecord > storageRecord) {
                                             rememberNumberRepository.setRememberNumberRecord(
                                                 maxLength,
-                                                availableDigits,
+                                                digits,
                                                 completedScore,
                                             )
                                         }
@@ -183,7 +184,7 @@ internal class RememberNumberViewModel(
 
     fun writeText(value: String) {
         val uiState = uiState.value
-        if (uiState is RememberNumberUiState.Writing) {
+        if (uiState is RememberNumberUiState.Writing && uiState.text.length < maxLength) {
             _uiState.value = uiState.copy(text = value)
         }
     }
@@ -201,7 +202,7 @@ internal class RememberNumberViewModel(
         val stringBuilder = StringBuilder()
 
         repeat(maxLength) {
-            stringBuilder.append(availableDigits.random())
+            stringBuilder.append(digits.random())
         }
 
         return stringBuilder.toString()
@@ -244,15 +245,12 @@ internal class RememberNumberViewModel(
     }
 
     private fun sessionMode(): Pair<GameModeId, String?> {
-        val digits = normalizedDigits()
         return when (maxLength) {
             4 if digits == ALL_DIGITS -> GameModeId.NumberSprintClassic to null
             4 if digits == BINARY_DIGITS -> GameModeId.NumberSprintBinary to null
             else -> GameModeId.NumberSprintCustom to "length:$maxLength;digits:$digits"
         }
     }
-
-    private fun normalizedDigits(): String = availableDigits.toSet().sorted().joinToString(separator = "")
 
     private companion object {
         const val ALL_DIGITS = "0123456789"

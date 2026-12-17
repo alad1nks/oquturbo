@@ -24,6 +24,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.alad1nks.oquturbo.resources.AppResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun RememberNumberAnswerCard(
@@ -56,6 +58,16 @@ internal fun RememberNumberAnswerCard(
                 description = correctDescription,
                 answer = comparison.correct,
                 traversalIndex = 1f,
+            )
+            val positions = comparison.wrongPositions
+            Text(
+                text =
+                    if (comparison.isSwap) {
+                        stringResource(AppResource.String.remember_number_swapped, positions[0], positions[1])
+                    } else {
+                        stringResource(AppResource.String.remember_number_mismatches, positions.joinToString())
+                    },
+                style = MaterialTheme.typography.bodyMedium,
             )
         }
     }
