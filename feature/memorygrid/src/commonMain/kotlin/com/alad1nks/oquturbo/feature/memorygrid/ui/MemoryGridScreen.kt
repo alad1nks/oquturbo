@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -128,9 +129,17 @@ internal fun MemoryGridScreen(
         contentAlignment = Alignment.TopCenter,
     ) {
         val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-        val split = maxWidth >= 600.dp && maxHeight < 600.dp * scale
+        // Reserve five 48dp cells and four 8dp gaps even when an equal split would squeeze the board.
+        val minBoard = 272.dp
+        val split = maxWidth >= minBoard + 40.dp + 168.dp && maxHeight < 600.dp * scale
+        val boardWidth = maxOf(minBoard, (minOf(maxWidth, 1120.dp) - 40.dp) / 2)
         val boardFirst = maxHeight < 600.dp * scale || state.interrupted
-        val spacing = if (maxHeight < 480.dp) 4.dp else 12.dp
+        val spacing =
+            when {
+                maxHeight <= 340.dp -> 0.dp
+                maxHeight < 480.dp -> 4.dp
+                else -> 12.dp
+            }
         val boardHeight =
             when {
                 split -> maxHeight - spacing * 2
@@ -153,6 +162,7 @@ internal fun MemoryGridScreen(
                 mode,
                 title,
                 boardFirst,
+                !split && maxHeight < 420.dp,
                 onStartClick,
                 onBackClick,
                 onHistoryClick,
@@ -167,7 +177,7 @@ internal fun MemoryGridScreen(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { board() }
+                Box(Modifier.width(boardWidth), contentAlignment = Alignment.Center) { board() }
                 details(Modifier.weight(1f))
             }
         } else {
@@ -230,6 +240,7 @@ private fun GridDetails(
     mode: MemoryGridGameMode,
     title: String,
     includeHeader: Boolean,
+    scrollBack: Boolean,
     onStartClick: () -> Unit,
     onBackClick: () -> Unit,
     onHistoryClick: () -> Unit,
@@ -280,7 +291,9 @@ private fun GridDetails(
                     }
                 }
                 if (!ready) Spacer(Modifier.weight(1f))
-                if (!gameOver) {
+                if (gameOver && scrollBack) {
+                    AppBackButton(onBackClick, contentDescription = stringResource(AppResource.String.memory_grid_back))
+                } else if (!gameOver) {
                     AppButton(
                         stringResource(
                             if (ready) AppResource.String.memory_grid_back else AppResource.String.memory_grid_leave,
@@ -292,7 +305,7 @@ private fun GridDetails(
                 }
             }
         }
-        if (gameOver) {
+        if (gameOver && !scrollBack) {
             AppBackButton(onBackClick, contentDescription = stringResource(AppResource.String.memory_grid_back))
         }
     }

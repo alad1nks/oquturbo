@@ -36,7 +36,9 @@ class MemoryGridAcceptedTapsSemanticsTest {
         val original = Locale.getDefault()
         try {
             Locale.setDefault(Locale.forLanguageTag("kk"))
-            checkVisibleBoard(800, 320, 1f, MemoryGridGameMode.Route, 5)
+            for (width in listOf(800, 568, 540, 320)) {
+                checkVisibleBoard(width, 320, 1f, MemoryGridGameMode.Route, 5)
+            }
             checkVisibleBoard(320, 640, 1.5f, MemoryGridGameMode.Flash, 4)
         } finally {
             Locale.setDefault(original)
@@ -57,6 +59,8 @@ class MemoryGridAcceptedTapsSemanticsTest {
                 sequence = if (grid == 5) (0..10).toList() else listOf(1, 4, 15),
                 presentationIndex = 0,
             )
+        var history = false
+        var back = false
         val state = mutableStateOf(MemoryGridState())
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
@@ -66,7 +70,8 @@ class MemoryGridAcceptedTapsSemanticsTest {
                         mode,
                         { state.value = watch },
                         {},
-                        {},
+                        { back = true },
+                        onHistoryClick = { history = true },
                         onResumeClick = { state.value = watch },
                     )
                 }
@@ -100,7 +105,14 @@ class MemoryGridAcceptedTapsSemanticsTest {
                 )
         }
         onNodeWithText("+8 XP").performScrollTo().assertIsDisplayed()
-        onNodeWithText("Қайта көру").performScrollTo()
+        val historyLabel = if (grid == 5) "Тарих · Тура рет" else "Тарих · Жарқыл"
+        onNodeWithText(historyLabel).performScrollTo().assertIsDisplayed().performClick()
+        assertTrue(history)
+        val exit = onNodeWithContentDescription("Артқа")
+        if (width == 320 && height == 320) exit.performScrollTo()
+        exit.assertIsDisplayed().performClick()
+        assertTrue(back)
+        onNodeWithText("Қайта көру").performScrollTo().assertIsDisplayed()
         assertEquals(bounds, board.getUnclippedBoundsInRoot())
         onNodeWithText("Қайта көру").performClick()
         assertEquals(bounds, board.getUnclippedBoundsInRoot())
