@@ -267,7 +267,6 @@ internal class ProfileViewModel(
     fun updateIdentity(
         displayName: String,
         avatarId: PersonalizationId,
-        onSaved: () -> Unit,
     ) {
         val state = uiState.value
         if (!state.identityReady ||
@@ -277,10 +276,10 @@ internal class ProfileViewModel(
         ) {
             return
         }
-        saveIdentity(onSaved) { profileRepository.updateIdentity(displayName, avatarId.name) }
+        saveIdentity { profileRepository.updateIdentity(displayName, avatarId.name) }
     }
 
-    fun selectTitle(titleId: TitleId, onSaved: () -> Unit) {
+    fun selectTitle(titleId: TitleId) {
         val state = uiState.value
         if (!state.identityReady || state.selectedTitle == titleId ||
             state.titles.none {
@@ -289,11 +288,14 @@ internal class ProfileViewModel(
         ) {
             return
         }
-        saveIdentity(onSaved) { profileRepository.selectTitle(titleId.name) }
+        saveIdentity { profileRepository.selectTitle(titleId.name) }
     }
 
-    private fun saveIdentity(onSaved: () -> Unit, write: suspend () -> Unit) {
-        if (mutableSaveState.value == IdentitySaveState.Saving) return
+    fun consumeSavedIdentity(): Boolean =
+        mutableSaveState.compareAndSet(IdentitySaveState.Saved, IdentitySaveState.Idle)
+
+    private fun saveIdentity(write: suspend () -> Unit) {
+        if (mutableSaveState.value.busy) return
         mutableSaveState.value = IdentitySaveState.Saving
         viewModelScope.launch {
             try {
@@ -304,8 +306,7 @@ internal class ProfileViewModel(
                 mutableSaveState.value = IdentitySaveState.Error
                 return@launch
             }
-            mutableSaveState.value = IdentitySaveState.Idle
-            onSaved()
+            mutableSaveState.value = IdentitySaveState.Saved
         }
     }
 
@@ -347,7 +348,15 @@ internal class ProfileViewModel(
     }
 }
 
-internal enum class IdentitySaveState { Idle, Saving, Error }
+internal enum class IdentitySaveState {
+    Idle,
+    Saving,
+    Saved,
+    Error,
+    ;
+
+    val busy: Boolean get() = this == Saving || this == Saved
+}
 
 internal enum class IdentityNotice { TitleSaved, AvatarUnchanged }
 
