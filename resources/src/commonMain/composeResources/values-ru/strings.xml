@@ -18,7 +18,7 @@
     <string name="home_training_item_completed">Завершено</string>
     <string name="home_training_congratulations">Тренировка завершена!</string>
     <string name="home_training_congratulations_message">Вы прошли все три игры сегодняшней тренировки</string>
-    <string name="home_training_return_home">Вернуться на Home</string>
+    <string name="home_training_return_home">На вкладку «Сегодня»</string>
     <string name="home_recent_records">Последние рекорды</string>
     <string name="home_no_recent_records">Новые рекорды появятся здесь после игры</string>
     <string name="games_subtitle">Выберите игру и тренируйте свои навыки</string>

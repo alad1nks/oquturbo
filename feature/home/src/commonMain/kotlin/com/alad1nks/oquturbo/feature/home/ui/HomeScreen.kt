@@ -278,7 +278,7 @@ private fun TodayLevel(state: HomeUiState) {
 
 // Normalized geometry from the 96-unit Sunprint illustration.
 @Composable
-private fun TodaySun(modifier: Modifier) {
+internal fun TodaySun(modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     Canvas(modifier) {
         val unit = size.minDimension / 96

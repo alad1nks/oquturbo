@@ -18,7 +18,7 @@
     <string name="home_training_item_completed">Аяқталды</string>
     <string name="home_training_congratulations">Жаттығу аяқталды!</string>
     <string name="home_training_congratulations_message">Бүгінгі жаттығудағы үш ойынды да аяқтадыңыз</string>
-    <string name="home_training_return_home">Home бетіне оралу</string>
+    <string name="home_training_return_home">«Бүгін» бетіне оралу</string>
     <string name="home_recent_records">Соңғы рекордтар</string>
     <string name="home_no_recent_records">Жаңа рекордтар ойыннан кейін осында көрсетіледі</string>
     <string name="games_subtitle">Ойынды таңдап, дағдыларыңызды жаттықтырыңыз</string>
