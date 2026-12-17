@@ -3,6 +3,7 @@
     <string name="library_intro">XP жинаңыз. Жаттығу уақыты есептеледі, күндік жоспар өзгермейді.</string>
     <string name="library_all">Барлық ойындар</string>
     <string name="library_skills">Барлық дағдылар</string>
+    <string name="library_show_fewer_skills">Азырақ дағды көрсету</string>
     <string name="library_count">%1$s / %2$d ойын</string>
     <string name="library_memory_grid">Көру және ретті есте сақтау</string>
     <string name="library_number_trail">Көзбен іздеу</string>
