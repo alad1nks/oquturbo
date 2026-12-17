@@ -1,5 +1,7 @@
 package com.alad1nks.oquturbo.core.ui.component
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +19,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -35,29 +39,32 @@ fun GameStateOverlay(
     enabled: Boolean = true,
     extraContent: @Composable ColumnScope.() -> Unit = {},
 ) {
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
     Surface(
-        onClick = onClick,
+        interactionSource = interactions,
+        border = if (focused && enabled) appFocusBorder() else null,
+        onClick = { if (enabled) onClick() },
         enabled = enabled,
         modifier = modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f),
+        color = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Box(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
+            modifier = Modifier.fillMaxSize().padding(OquTurboLayout.pageGutter),
             contentAlignment = Alignment.Center,
         ) {
             Surface(
                 modifier = Modifier.widthIn(max = OquTurboLayout.stateMaxWidth).fillMaxWidth(),
                 shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                color = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.onSurface,
-                tonalElevation = 6.dp,
             ) {
                 Column(
                     modifier =
                         Modifier
                             .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 28.dp, vertical = 32.dp),
+                            .padding(OquTurboLayout.cardInset),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {

@@ -23,8 +23,8 @@ fun GameStagePanel(
 ) {
     Surface(
         modifier = modifier,
-        shape = if (stage == GameStage.Ready) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        shape = if (stage == GameStage.Ready) MaterialTheme.shapes.large else MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(
