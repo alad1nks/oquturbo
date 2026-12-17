@@ -401,6 +401,23 @@ import oquturbo.resources.generated.resources.profile_edit_title
 import oquturbo.resources.generated.resources.profile_frame_default
 import oquturbo.resources.generated.resources.profile_frame_explorer
 import oquturbo.resources.generated.resources.profile_highest_rank
+import oquturbo.resources.generated.resources.profile_identity_achievements
+import oquturbo.resources.generated.resources.profile_identity_cancel
+import oquturbo.resources.generated.resources.profile_identity_current
+import oquturbo.resources.generated.resources.profile_identity_empty
+import oquturbo.resources.generated.resources.profile_identity_failure
+import oquturbo.resources.generated.resources.profile_identity_first
+import oquturbo.resources.generated.resources.profile_identity_lifetime
+import oquturbo.resources.generated.resources.profile_identity_next
+import oquturbo.resources.generated.resources.profile_identity_preview
+import oquturbo.resources.generated.resources.profile_identity_prompt
+import oquturbo.resources.generated.resources.profile_identity_rank
+import oquturbo.resources.generated.resources.profile_identity_save
+import oquturbo.resources.generated.resources.profile_identity_saved
+import oquturbo.resources.generated.resources.profile_identity_time
+import oquturbo.resources.generated.resources.profile_identity_totals
+import oquturbo.resources.generated.resources.profile_identity_unchanged
+import oquturbo.resources.generated.resources.profile_identity_xp
 import oquturbo.resources.generated.resources.profile_levels_to_next_rank_format
 import oquturbo.resources.generated.resources.profile_locked
 import oquturbo.resources.generated.resources.profile_new_rank_banner
@@ -1368,6 +1385,23 @@ object AppResource {
         val profile_frame_default = Res.string.profile_frame_default
         val profile_frame_explorer = Res.string.profile_frame_explorer
         val profile_highest_rank = Res.string.profile_highest_rank
+        val profile_identity_achievements = Res.string.profile_identity_achievements
+        val profile_identity_cancel = Res.string.profile_identity_cancel
+        val profile_identity_current = Res.string.profile_identity_current
+        val profile_identity_empty = Res.string.profile_identity_empty
+        val profile_identity_failure = Res.string.profile_identity_failure
+        val profile_identity_first = Res.string.profile_identity_first
+        val profile_identity_lifetime = Res.string.profile_identity_lifetime
+        val profile_identity_next = Res.string.profile_identity_next
+        val profile_identity_preview = Res.string.profile_identity_preview
+        val profile_identity_prompt = Res.string.profile_identity_prompt
+        val profile_identity_rank = Res.string.profile_identity_rank
+        val profile_identity_save = Res.string.profile_identity_save
+        val profile_identity_saved = Res.string.profile_identity_saved
+        val profile_identity_time = Res.string.profile_identity_time
+        val profile_identity_totals = Res.string.profile_identity_totals
+        val profile_identity_unchanged = Res.string.profile_identity_unchanged
+        val profile_identity_xp = Res.string.profile_identity_xp
         val profile_locked = Res.string.profile_locked
         val profile_new_rank_banner = Res.string.profile_new_rank_banner
         val profile_next_rank_format = Res.string.profile_next_rank_format

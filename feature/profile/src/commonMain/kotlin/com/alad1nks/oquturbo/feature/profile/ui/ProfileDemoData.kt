@@ -38,7 +38,7 @@ internal object ProfileDemoData {
         returningUser(
             level = 21,
             currentXp = 45,
-            nextXp = 550,
+            nextXp = 500,
         ).copy(
             showNewRankBanner = true,
             recentUnlocks =
@@ -115,7 +115,17 @@ internal object ProfileDemoData {
                     ProfileUiState.ProfileTitle(TitleId.QuickLook, isUnlocked = false),
                 ),
             selectedTitle = TitleId.AttentionMaster,
-            personalization = starterPersonalization(),
+            personalization =
+                starterPersonalization().map {
+                    if (it.id == PersonalizationId.FocusAvatar) {
+                        it.copy(
+                            isUnlocked = true,
+                            unlockRequirement = null,
+                        )
+                    } else {
+                        it
+                    }
+                },
             recentUnlocks =
                 listOf(
                     ProfileUiState.RecentUnlock.Level(value = level),

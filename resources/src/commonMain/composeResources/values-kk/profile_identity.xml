@@ -1,0 +1,19 @@
+<resources>
+    <string name="profile_identity_achievements">Жетістіктер мен атақтар</string>
+    <string name="profile_identity_first">Алғашқы деңгейіңіз</string>
+    <string name="profile_identity_prompt">Алдымен ат таңдаңыз</string>
+    <string name="profile_identity_lifetime">Барлық уақыт · сақталған деректер</string>
+    <string name="profile_identity_empty">Әзірге ойын жоқ. Жаттығу нәтижелері осында көрсетіледі.</string>
+    <string name="profile_identity_totals">Дұрыс жауаптар: %1$s  ·  Ойындар: %2$s</string>
+    <string name="profile_identity_time">Жоспарлар: %1$s  ·  %2$s сағ %3$s мин</string>
+    <string name="profile_identity_next">%2$d-деңгейге дейін %1$d XP қалды.</string>
+    <string name="profile_identity_rank">Келесі дәреже %1$d-деңгейден басталады.</string>
+    <string name="profile_identity_xp">Әр дұрыс жауапқа 1 XP беріледі. 2-деңгейге %1$d XP қажет.</string>
+    <string name="profile_identity_save">Атақты сақтау</string>
+    <string name="profile_identity_current">Қазіргі</string>
+    <string name="profile_identity_cancel">Бас тарту</string>
+    <string name="profile_identity_preview">Алдын ала қарау</string>
+    <string name="profile_identity_saved">Атақ сақталды</string>
+    <string name="profile_identity_unchanged">Аватар өзгерген жоқ</string>
+    <string name="profile_identity_failure">Сақталмады. Қайталап көріңіз.</string>
+</resources>

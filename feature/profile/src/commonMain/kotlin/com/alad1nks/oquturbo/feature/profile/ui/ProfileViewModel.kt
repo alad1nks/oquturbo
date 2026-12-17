@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
@@ -60,7 +61,49 @@ internal class ProfileViewModel(
 
     fun retryReminder() = reminders.retry()
 
-    private var isSavingIdentity = false
+    val totals =
+        activityRepository.observeTotals().retryWhen { error, _ ->
+            if (error is CancellationException) return@retryWhen false
+            delay(1_000)
+            true
+        }
+    private val mutableSaveState = MutableStateFlow(IdentitySaveState.Idle)
+    val saveState = mutableSaveState.asStateFlow()
+    private var previousTitle: TitleId? = null
+    private var previousIdentity: ProfileUiState? = null
+
+    fun openingTitles() {
+        previousTitle = uiState.value.takeIf { it.identityReady }?.selectedTitle
+    }
+
+    fun openingEditor() {
+        openingTitles()
+        previousIdentity = uiState.value.takeIf { it.identityReady }
+    }
+
+    suspend fun returnNotice(): IdentityNotice? {
+        val title = previousTitle
+        val identity = previousIdentity
+        previousTitle = null
+        previousIdentity = null
+        if (title == null && identity == null) return null
+        val updated =
+            try {
+                profileRepository.observePreferences().first()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                return null
+            }
+        val earned = uiState.value.titles.any { it.isUnlocked && it.id.name == updated.selectedTitle }
+        return when {
+            title != null && updated.selectedTitle != title.name && earned -> IdentityNotice.TitleSaved
+            identity != null && identity.avatar.name == updated.selectedAvatar &&
+                identity.displayName == updated.displayName ->
+                IdentityNotice.AvatarUnchanged
+            else -> null
+        }
+    }
 
     private var baseState =
         createProfileUiState(
@@ -70,7 +113,7 @@ internal class ProfileViewModel(
             emptyList(),
             null,
             DailyTrainingProgress(),
-        )
+        ).copy(identityReady = false)
     private var historyState: ProfilePracticeState = ProfilePracticeState.Loading
     private val mutableUiState = MutableStateFlow(baseState)
     val uiState = mutableUiState.asStateFlow()
@@ -226,25 +269,44 @@ internal class ProfileViewModel(
         avatarId: PersonalizationId,
         onSaved: () -> Unit,
     ) {
-        if (isSavingIdentity) return
-        val avatar = uiState.value.personalization.firstOrNull { it.id == avatarId && it.isUnlocked } ?: return
-        isSavingIdentity = true
-        viewModelScope.launch {
-            try {
-                profileRepository.updateIdentity(
-                    displayName = displayName,
-                    selectedAvatar = avatar.id.name,
-                )
-                onSaved()
-            } finally {
-                isSavingIdentity = false
+        val state = uiState.value
+        if (!state.identityReady ||
+            state.personalization.none {
+                it.id == avatarId && it.category == PersonalizationCategory.Avatar && it.isUnlocked
             }
+        ) {
+            return
         }
+        saveIdentity(onSaved) { profileRepository.updateIdentity(displayName, avatarId.name) }
     }
 
-    fun selectTitle(titleId: TitleId) {
-        if (uiState.value.titles.none { it.id == titleId && it.isUnlocked }) return
-        viewModelScope.launch { profileRepository.selectTitle(titleId.name) }
+    fun selectTitle(titleId: TitleId, onSaved: () -> Unit) {
+        val state = uiState.value
+        if (!state.identityReady || state.selectedTitle == titleId ||
+            state.titles.none {
+                it.id == titleId && it.isUnlocked
+            }
+        ) {
+            return
+        }
+        saveIdentity(onSaved) { profileRepository.selectTitle(titleId.name) }
+    }
+
+    private fun saveIdentity(onSaved: () -> Unit, write: suspend () -> Unit) {
+        if (mutableSaveState.value == IdentitySaveState.Saving) return
+        mutableSaveState.value = IdentitySaveState.Saving
+        viewModelScope.launch {
+            try {
+                write()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                mutableSaveState.value = IdentitySaveState.Error
+                return@launch
+            }
+            mutableSaveState.value = IdentitySaveState.Idle
+            onSaved()
+        }
     }
 
     fun selectPersonalization(itemId: PersonalizationId) {
@@ -284,6 +346,10 @@ internal class ProfileViewModel(
         const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 }
+
+internal enum class IdentitySaveState { Idle, Saving, Error }
+
+internal enum class IdentityNotice { TitleSaved, AvatarUnchanged }
 
 internal data class ProfileSettingsUiState(
     val darkThemeEnabled: Boolean = false,

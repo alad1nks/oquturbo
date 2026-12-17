@@ -1,0 +1,19 @@
+<resources>
+    <string name="profile_identity_achievements">Достижения и титулы</string>
+    <string name="profile_identity_first">Ваш первый уровень</string>
+    <string name="profile_identity_prompt">Для начала выберите имя</string>
+    <string name="profile_identity_lifetime">За всё время · сохранённые данные</string>
+    <string name="profile_identity_empty">Пока нет игр. Здесь появятся результаты тренировок.</string>
+    <string name="profile_identity_totals">Верных ответов: %1$s  ·  Игр: %2$s</string>
+    <string name="profile_identity_time">Планов: %1$s  ·  %2$s ч %3$s мин</string>
+    <string name="profile_identity_next">До уровня %2$d осталось %1$d XP.</string>
+    <string name="profile_identity_rank">Следующий ранг с уровня %1$d.</string>
+    <string name="profile_identity_xp">За каждый верный ответ даётся 1 XP. Для второго уровня нужно %1$d XP.</string>
+    <string name="profile_identity_save">Сохранить титул</string>
+    <string name="profile_identity_current">Сейчас</string>
+    <string name="profile_identity_cancel">Отмена</string>
+    <string name="profile_identity_preview">Предпросмотр</string>
+    <string name="profile_identity_saved">Титул сохранён</string>
+    <string name="profile_identity_unchanged">Аватар не изменён</string>
+    <string name="profile_identity_failure">Не удалось сохранить. Попробуйте ещё раз.</string>
+</resources>

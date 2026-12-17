@@ -2,33 +2,36 @@ package com.alad1nks.oquturbo.feature.profile.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.alad1nks.oquturbo.core.data.model.GameActivityTotals
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
-import com.alad1nks.oquturbo.core.ui.component.PageHeader
+import com.alad1nks.oquturbo.core.ui.component.AppButton
 import com.alad1nks.oquturbo.core.ui.component.appBackground
 import com.alad1nks.oquturbo.core.ui.preview.ScreenshotPreview
 import com.alad1nks.oquturbo.resources.AppResource
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -44,17 +47,37 @@ internal fun ProfileRouteContent(
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val totals by viewModel.totals.collectAsState(initial = null)
+    var notice by remember { mutableStateOf<IdentityNotice?>(null) }
+    val scope = rememberCoroutineScope()
     LifecycleResumeEffect(viewModel) {
+        val job =
+            scope.launch {
+                notice = viewModel.returnNotice()
+                delay(4_000)
+                notice = null
+            }
         viewModel.refreshProfile()
-        onPauseOrDispose {}
+        onPauseOrDispose { job.cancel() }
     }
 
     ProfileScreen(
         uiState = uiState,
-        onEditProfileClick = onEditProfileClick,
+        totals = totals,
+        notice = notice,
+        onEditProfileClick = {
+            viewModel.openingEditor()
+            onEditProfileClick()
+        },
         onRanksClick = onRanksClick,
-        onAchievementsClick = onAchievementsClick,
-        onTitlesClick = onTitlesClick,
+        onAchievementsClick = {
+            viewModel.openingTitles()
+            onAchievementsClick()
+        },
+        onTitlesClick = {
+            viewModel.openingTitles()
+            onTitlesClick()
+        },
         onPersonalizationClick = onPersonalizationClick,
         onSettingsClick = onSettingsClick,
         onStatsClick = onStatsClick,
@@ -75,9 +98,16 @@ internal fun ProfileScreen(
     onStatsClick: () -> Unit,
     modifier: Modifier = Modifier,
     onRetryPracticeHistory: () -> Unit = {},
+    totals: GameActivityTotals? = null,
+    notice: IdentityNotice? = null,
 ) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(notice) {
+        if (notice != null) listState.scrollToItem(0)
+    }
     Box(modifier = modifier.fillMaxSize().appBackground()) {
         LazyColumn(
+            state = listState,
             modifier =
                 Modifier
                     .align(Alignment.TopCenter)
@@ -94,20 +124,31 @@ internal fun ProfileScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             item {
-                ProfileHeader(onSettingsClick = onSettingsClick)
+                ProfileHeroCard(uiState, totals, notice, onRanksClick)
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AppButton(
+                        stringResource(AppResource.String.profile_edit_profile),
+                        onEditProfileClick,
+                        Modifier.fillMaxWidth(),
+                    )
+                    AppButton(
+                        stringResource(AppResource.String.profile_identity_achievements),
+                        onAchievementsClick,
+                        Modifier.fillMaxWidth(),
+                        selected = false,
+                    )
+                    AppButton(
+                        stringResource(AppResource.String.profile_settings_title),
+                        onSettingsClick,
+                        Modifier.fillMaxWidth(),
+                        selected = false,
+                    )
+                }
             }
             if (uiState.showNewRankBanner) {
                 item { NewRankBanner() }
-            }
-            item {
-                ProfileHeroCard(
-                    uiState = uiState,
-                    onEditProfileClick = onEditProfileClick,
-                    onRanksClick = onRanksClick,
-                )
-            }
-            if (!uiState.hasGameActivity) {
-                item { NewUserHint() }
             }
             item {
                 ProfileSummarySection(
@@ -126,9 +167,11 @@ internal fun ProfileScreen(
                 )
             }
             item {
-                ProfileTitleSection(
-                    selectedTitle = uiState.selectedTitle,
-                    onClick = onTitlesClick,
+                AppButton(
+                    stringResource(AppResource.String.profile_choose_title),
+                    onTitlesClick,
+                    Modifier.fillMaxWidth(),
+                    selected = false,
                 )
             }
             item {
@@ -145,42 +188,21 @@ internal fun ProfileScreen(
 }
 
 @Composable
-private fun ProfileHeader(
-    onSettingsClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(OquTurboLayout.gap),
-        verticalAlignment = Alignment.Top,
-    ) {
-        PageHeader(
-            title = stringResource(AppResource.String.profile_title),
-            modifier = Modifier.weight(1f),
-        )
-        FilledTonalIconButton(
-            onClick = onSettingsClick,
-            modifier = Modifier.size(56.dp),
-            shape = MaterialTheme.shapes.medium,
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Settings,
-                contentDescription = stringResource(AppResource.String.profile_settings_content_description),
-                modifier = Modifier.size(28.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        }
-    }
-}
-
-@Composable
 private fun ProfilePreviewContent(
     uiState: ProfileUiState,
     darkTheme: Boolean = false,
+    notice: IdentityNotice? = null,
 ) {
     OquTurboTheme(darkTheme = darkTheme) {
         ProfileScreen(
             uiState = uiState,
+            notice = notice,
+            totals =
+                if (uiState.hasGameActivity) {
+                    GameActivityTotals(310, 22_320_000, (uiState.level - 1) * 500L + uiState.currentLevelXp)
+                } else {
+                    GameActivityTotals()
+                },
             onEditProfileClick = {},
             onRanksClick = {},
             onAchievementsClick = {},
@@ -255,4 +277,18 @@ private fun ProfileCustomizedDarkPreview() {
         uiState = ProfileDemoData.customized,
         darkTheme = true,
     )
+}
+
+@Preview(widthDp = 390, heightDp = 960)
+@ScreenshotPreview
+@Composable
+private fun ProfileSavedTitlePreview() {
+    ProfilePreviewContent(uiState = ProfileDemoData.midRank, notice = IdentityNotice.TitleSaved)
+}
+
+@Preview(widthDp = 320, heightDp = 1600, locale = "ru", fontScale = 1.5f)
+@ScreenshotPreview
+@Composable
+private fun ProfileUnchangedAvatarPreview() {
+    ProfilePreviewContent(uiState = ProfileDemoData.midRank, notice = IdentityNotice.AvatarUnchanged)
 }

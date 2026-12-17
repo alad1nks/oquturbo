@@ -12,6 +12,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -124,6 +126,39 @@ class PracticeProfileUiTest {
                     "History includes dates after today. Check your device date.",
                 ).performScrollTo().assertIsDisplayed()
                 onNodeWithText("Earned today").assertDoesNotExist()
+            }
+        }
+
+    @Test
+    fun chooseEarnedTitleOnlyCommitsOnSave() =
+        inLocale("en") {
+            runDesktopComposeUiTest {
+                val saved = mutableListOf<TitleId>()
+                setContent { OquTurboTheme { ProfileTitlesScreen(ProfileDemoData.midRank, { saved.add(it) }, {}) } }
+                onNodeWithText("Quick Look · Locked").performScrollTo().assertIsNotEnabled()
+                onNodeWithText("Save title").performScrollTo().assertIsNotEnabled()
+                onNodeWithText("Starter").performScrollTo().performClick()
+                onNodeWithText("Starter · Selected").assertIsSelected()
+                assertEquals(emptyList(), saved)
+                onNodeWithText("Save title").performScrollTo().performClick()
+                assertEquals(listOf(TitleId.Starter), saved)
+            }
+        }
+
+    @Test
+    fun avatarPreviewCancelDoesNotSave() =
+        inLocale("en") {
+            runDesktopComposeUiTest {
+                var backs = 0
+                setContent {
+                    OquTurboTheme {
+                        ProfileEditScreen(ProfileDemoData.midRank, { _, _ -> error("Unexpected save") }, { backs++ })
+                    }
+                }
+                onNodeWithText("Focus avatar").performScrollTo().performClick()
+                onNodeWithText("Focus avatar · Preview only").performScrollTo().assertIsDisplayed()
+                onNodeWithText("Cancel").performScrollTo().performClick()
+                assertEquals(1, backs)
             }
         }
 

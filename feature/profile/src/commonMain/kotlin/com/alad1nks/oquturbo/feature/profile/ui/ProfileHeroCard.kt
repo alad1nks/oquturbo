@@ -1,345 +1,214 @@
 package com.alad1nks.oquturbo.feature.profile.ui
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
+import com.alad1nks.oquturbo.core.data.model.GameActivityTotals
+import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboType
+import com.alad1nks.oquturbo.core.designsystem.theme.decorativeAccent
+import com.alad1nks.oquturbo.core.designsystem.theme.success
 import com.alad1nks.oquturbo.core.ui.component.AppCard
+import com.alad1nks.oquturbo.core.ui.component.AppCardTone
 import com.alad1nks.oquturbo.resources.AppResource
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ProfileHeroCard(
     uiState: ProfileUiState,
-    onEditProfileClick: () -> Unit,
+    totals: GameActivityTotals?,
+    notice: IdentityNotice?,
     onRanksClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    val selectedBackground =
-        uiState.personalization.firstOrNull {
-            it.category == PersonalizationCategory.CardBackground && it.isSelected
-        }?.id
-    AppCard(
-        modifier = modifier.fillMaxWidth(),
-        containerColor =
-            if (selectedBackground == PersonalizationId.TwilightBackground) {
-                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
-            } else {
-                MaterialTheme.colorScheme.surface
-            },
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(OquTurboLayout.cardInset),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val isCompact = maxWidth < 480.dp
-                ProfileIdentity(
-                    uiState = uiState,
-                    onEditProfileClick = onEditProfileClick,
-                    centered = isCompact,
-                )
-            }
-
-            ProfileLevelProgress(uiState = uiState)
-
-            uiState.currentRank?.let { rank ->
-                RankSummary(
-                    uiState = uiState,
-                    rank = rank,
-                    onClick = onRanksClick,
-                )
-            }
+    val first = !uiState.hasGameActivity && uiState.displayName.isNullOrBlank()
+    val name =
+        if (first) {
+            stringResource(AppResource.String.profile_identity_first)
+        } else {
+            uiState.displayName ?: stringResource(AppResource.String.profile_player_name)
         }
-    }
-}
-
-@Composable
-private fun ProfileIdentity(
-    uiState: ProfileUiState,
-    onEditProfileClick: () -> Unit,
-    centered: Boolean,
-) {
-    if (centered) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            ProfileAvatar(
-                uiState = uiState,
-                onEditProfileClick = onEditProfileClick,
-            )
-            ProfileIdentityText(
-                uiState = uiState,
-                onEditProfileClick = onEditProfileClick,
-                modifier = Modifier.widthIn(max = 280.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            )
+    val subtitle =
+        if (first) {
+            stringResource(AppResource.String.profile_identity_prompt)
+        } else {
+            uiState.selectedTitle?.let { stringResource(it.titleResource()) }
         }
-    } else {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ProfileAvatar(
-                uiState = uiState,
-                onEditProfileClick = onEditProfileClick,
-            )
-            ProfileIdentityText(
-                uiState = uiState,
-                onEditProfileClick = onEditProfileClick,
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.Start,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ProfileAvatar(
-    uiState: ProfileUiState,
-    onEditProfileClick: () -> Unit,
-) {
-    val selectedFrame =
-        uiState.personalization.firstOrNull {
-            it.category == PersonalizationCategory.AvatarFrame && it.isSelected
-        }?.id
-    Box {
-        Surface(
-            modifier = Modifier.size(88.dp).clickable(onClick = onEditProfileClick),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            border =
-                BorderStroke(
-                    width = if (selectedFrame == PersonalizationId.ExplorerFrame) 3.dp else 1.dp,
-                    color =
-                        if (selectedFrame == PersonalizationId.ExplorerFrame) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.outlineVariant
-                        },
-                ),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector =
-                        uiState.personalization
-                            .firstOrNull { it.category == PersonalizationCategory.Avatar && it.isSelected }
-                            ?.id
-                            ?.icon() ?: Icons.Filled.Person,
-                    contentDescription = null,
-                    modifier = Modifier.size(44.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
-        Surface(
-            modifier = Modifier.align(Alignment.BottomEnd).size(30.dp),
-            shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.primary,
-        ) {
-            IconButton(onClick = onEditProfileClick) {
-                Icon(
-                    imageVector = Icons.Filled.Edit,
-                    contentDescription = stringResource(AppResource.String.profile_edit_profile),
-                    modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProfileIdentityText(
-    uiState: ProfileUiState,
-    onEditProfileClick: () -> Unit,
-    horizontalAlignment: Alignment.Horizontal,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = horizontalAlignment,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(
-            text = uiState.displayName ?: stringResource(AppResource.String.profile_player_name),
-            modifier = Modifier.clickable(onClick = onEditProfileClick),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        uiState.selectedTitle?.let { title ->
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        IdentityHeader(name, uiState.avatar, subtitle)
+        notice?.let {
             Text(
-                text = stringResource(title.titleResource()),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ProfileLevelProgress(uiState: ProfileUiState) {
-    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Text(
-                text = stringResource(AppResource.String.profile_overall_level_format, uiState.normalizedLevel),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text =
-                    stringResource(
-                        AppResource.String.profile_xp_format,
-                        uiState.currentLevelXp,
-                        uiState.nextLevelXp,
-                    ),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-        LinearProgressIndicator(
-            progress = { uiState.xpProgress },
-            modifier = Modifier.fillMaxWidth().height(10.dp).clip(MaterialTheme.shapes.small),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.primaryContainer,
-            strokeCap = StrokeCap.Round,
-        )
-        Text(
-            text =
                 stringResource(
-                    AppResource.String.profile_xp_to_next_format,
-                    (uiState.nextLevelXp - uiState.currentLevelXp).coerceAtLeast(0),
+                    if (it == IdentityNotice.TitleSaved) {
+                        AppResource.String.profile_identity_saved
+                    } else {
+                        AppResource.String.profile_identity_unchanged
+                    },
                 ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun RankSummary(
-    uiState: ProfileUiState,
-    rank: ProfileUiState.Rank,
-    onClick: () -> Unit,
-) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(
-                modifier = Modifier.size(48.dp),
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.primary,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Filled.EmojiEvents,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                    )
-                }
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                val rankNames = stringArrayResource(AppResource.Array.profile_rank_names)
-                Text(
-                    text = rank.title(rankNames),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                if (!uiState.isBeyondKnownRankRange) {
+                Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.success,
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        RankProgress(uiState, onRanksClick)
+        if (totals != null) {
+            AppCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text =
-                            stringResource(
-                                AppResource.String.profile_rank_range_format,
-                                uiState.currentRankFirstLevel,
-                                uiState.currentRankLastLevel,
-                            ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        stringResource(AppResource.String.profile_identity_lifetime),
+                        style = MaterialTheme.typography.titleMedium,
                     )
-                }
-                val nextRank = uiState.nextRank
-                val levelsUntilNextRank = uiState.levelsUntilNextRank
-                if (nextRank != null) {
-                    Text(
-                        text =
+                    if (totals.sessionCount == 0L && !uiState.hasGameActivity) {
+                        Text(stringResource(AppResource.String.profile_identity_empty))
+                    } else {
+                        val minutes = totals.durationMillis / 60_000
+                        Text(
                             stringResource(
-                                AppResource.String.profile_next_rank_format,
-                                nextRank.title(rankNames),
-                            ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                                AppResource.String.profile_identity_totals,
+                                totals.correctAnswers.toString(),
+                                totals.sessionCount.toString(),
+                            ) + "\n" +
+                                stringResource(
+                                    AppResource.String.profile_identity_time,
+                                    uiState.completedTrainings.toString(),
+                                    (minutes / 60).toString(),
+                                    (minutes % 60).toString(),
+                                ),
+                        )
+                    }
                 }
-                Text(
-                    text =
-                        if (nextRank != null && levelsUntilNextRank != null) {
-                            pluralStringResource(
-                                AppResource.Plural.profile_levels_to_next_rank_format,
-                                levelsUntilNextRank,
-                                levelsUntilNextRank,
-                            )
-                        } else {
-                            stringResource(AppResource.String.profile_highest_rank)
-                        },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
             }
         }
     }
 }
 
 @Composable
-private fun ProfileUiState.Rank.title(rankNames: List<String>): String =
-    rankNames.getOrNull(number - 1) ?: stringResource(AppResource.String.profile_rank_neutral_format, number)
+internal fun IdentityHeader(title: String, avatar: PersonalizationId, subtitle: String?) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val brand = stringResource(AppResource.String.daily_mind_app_name)
+        val profile = stringResource(AppResource.String.profile_title)
+        Text(
+            "$brand    /    $profile".uppercase(),
+            style = OquTurboType.metadata,
+            color = colors.primary,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            title,
+            Modifier.semantics {
+                heading()
+            },
+            style = MaterialTheme.typography.headlineLarge,
+            textAlign = TextAlign.Center,
+        )
+        ProfileAvatar(avatar)
+        subtitle?.let {
+            Text(it, style = MaterialTheme.typography.titleLarge, color = colors.primary, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+internal fun ProfileAvatar(avatar: PersonalizationId) {
+    val description = stringResource(avatar.titleResource())
+    val colors = MaterialTheme.colorScheme
+    if (avatar != PersonalizationId.DefaultAvatar) {
+        Icon(avatar.icon(), description, Modifier.size(72.dp), tint = colors.primary)
+        return
+    }
+    // Sunprint vector geometry in a 72-unit view box.
+    Canvas(Modifier.size(72.dp).semantics { contentDescription = description }) {
+        val unit = size.width / 72f
+        repeat(12) { index ->
+            rotate(30f * index) {
+                drawLine(
+                    colors.decorativeAccent,
+                    Offset(center.x, 8.25f * unit),
+                    Offset(center.x, 17.25f * unit),
+                    9f * unit,
+                    StrokeCap.Round,
+                )
+            }
+        }
+        drawCircle(colors.onBackground, 18.75f * unit)
+        for (x in listOf(27.375f, 39.375f)) {
+            drawOval(colors.background, Offset(x * unit, 31.125f * unit), Size(5.25f * unit, 8.25f * unit))
+        }
+    }
+}
+
+@Composable
+private fun RankProgress(state: ProfileUiState, onRanksClick: () -> Unit) {
+    val twilight = state.personalization.any { it.isSelected && it.id == PersonalizationId.TwilightBackground }
+    val rank = stringResource(AppResource.String.profile_rank_neutral_format, state.rankIndex + 1)
+    val rankName = stringArrayResource(AppResource.Array.profile_rank_names).getOrNull(state.rankIndex)
+    val range =
+        if (state.isBeyondKnownRankRange) {
+            stringResource(AppResource.String.profile_highest_rank)
+        } else {
+            stringResource(
+                AppResource.String.profile_rank_range_format,
+                state.currentRankFirstLevel,
+                state.currentRankLastLevel,
+            )
+        }
+    AppCard(
+        onClick = onRanksClick,
+        modifier = Modifier.fillMaxWidth(),
+        tone = if (twilight) AppCardTone.Secondary else AppCardTone.Primary,
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                listOfNotNull(rank, rankName, range).joinToString("  /  ").uppercase(),
+                style = OquTurboType.metadata,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            val level = stringResource(AppResource.String.profile_overall_level_format, state.normalizedLevel)
+            val xp = stringResource(AppResource.String.profile_xp_format, state.currentLevelXp, state.nextLevelXp)
+            Text("$level  ·  $xp", style = MaterialTheme.typography.titleLarge)
+            val remaining = (state.nextLevelXp - state.currentLevelXp).coerceAtLeast(0)
+            val nextLevel =
+                when {
+                    !state.hasGameActivity -> stringResource(AppResource.String.profile_identity_xp, state.nextLevelXp)
+                    else ->
+                        stringResource(
+                            AppResource.String.profile_identity_next,
+                            remaining,
+                            state.normalizedLevel + 1,
+                        )
+                }
+            val nextRank =
+                if (state.nextRank == null || !state.hasGameActivity) {
+                    null
+                } else {
+                    stringResource(AppResource.String.profile_identity_rank, state.currentRankLastLevel + 1)
+                }
+            Text(listOfNotNull(nextLevel, nextRank).joinToString(" "), style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
