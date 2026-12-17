@@ -1,5 +1,6 @@
 package com.alad1nks.oquturbo.feature.home.navigation
 
+import androidx.compose.runtime.collectAsState
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptionsBuilder
@@ -7,6 +8,7 @@ import androidx.navigation.compose.composable
 import com.alad1nks.oquturbo.core.data.model.DailyTrainingEntry
 import com.alad1nks.oquturbo.core.data.model.GameSeriesKey
 import com.alad1nks.oquturbo.feature.home.ui.DailyTrainingCompleteScreen
+import com.alad1nks.oquturbo.feature.home.ui.DailyTrainingCompleteViewModel
 import com.alad1nks.oquturbo.feature.home.ui.HomeRoute
 import com.alad1nks.oquturbo.feature.home.ui.HomeViewModel
 import kotlinx.serialization.Serializable
@@ -51,8 +53,16 @@ fun NavGraphBuilder.homeScreen(
     }
 }
 
-fun NavGraphBuilder.dailyTrainingCompleteScreen(onHomeClick: () -> Unit) {
+fun NavGraphBuilder.dailyTrainingCompleteScreen(
+    onHomeClick: () -> Unit,
+    onGamesClick: () -> Unit,
+) {
     composable<DailyTrainingCompleteRoute> {
-        DailyTrainingCompleteScreen(onHomeClick = onHomeClick)
+        val viewModel = koinViewModel<DailyTrainingCompleteViewModel>()
+        DailyTrainingCompleteScreen(
+            state = viewModel.state.collectAsState().value,
+            onHomeClick = onHomeClick,
+            onGamesClick = onGamesClick,
+        )
     }
 }

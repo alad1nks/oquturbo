@@ -2,10 +2,12 @@ package com.alad1nks.oquturbo.shared
 
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import com.alad1nks.oquturbo.core.data.model.DailyTrainingEntry
 import com.alad1nks.oquturbo.core.data.model.GameId
 import com.alad1nks.oquturbo.core.data.model.GameModeId
 import com.alad1nks.oquturbo.feature.baspagame.model.BaspaGameMode
+import com.alad1nks.oquturbo.feature.baspagame.navigation.BaspaGameRoute
 import com.alad1nks.oquturbo.feature.baspagame.navigation.baspaGameScreen
 import com.alad1nks.oquturbo.feature.baspagame.navigation.navigateToBaspaGame
 import com.alad1nks.oquturbo.feature.baspagame.navigation.navigateToBaspaTraining
@@ -17,11 +19,13 @@ import com.alad1nks.oquturbo.feature.dualfocus.navigation.navigateToDualFocus
 import com.alad1nks.oquturbo.feature.games.model.TrainingGame
 import com.alad1nks.oquturbo.feature.games.navigation.GamesRoute
 import com.alad1nks.oquturbo.feature.games.navigation.gamesScreen
+import com.alad1nks.oquturbo.feature.home.navigation.DailyTrainingCompleteRoute
 import com.alad1nks.oquturbo.feature.home.navigation.HomeRoute
 import com.alad1nks.oquturbo.feature.home.navigation.dailyTrainingCompleteScreen
 import com.alad1nks.oquturbo.feature.home.navigation.homeScreen
 import com.alad1nks.oquturbo.feature.home.navigation.navigateToDailyTrainingComplete
 import com.alad1nks.oquturbo.feature.kenkozgame.model.KenKozGameMode
+import com.alad1nks.oquturbo.feature.kenkozgame.navigation.KenKozGameRoute
 import com.alad1nks.oquturbo.feature.kenkozgame.navigation.kenKozGameScreen
 import com.alad1nks.oquturbo.feature.kenkozgame.navigation.navigateToKenKozGame
 import com.alad1nks.oquturbo.feature.kenkozgame.navigation.navigateToKenKozTraining
@@ -49,6 +53,7 @@ import com.alad1nks.oquturbo.feature.profile.navigation.profileRanksScreen
 import com.alad1nks.oquturbo.feature.profile.navigation.profileScreen
 import com.alad1nks.oquturbo.feature.profile.navigation.profileSettingsScreen
 import com.alad1nks.oquturbo.feature.profile.navigation.profileTitlesScreen
+import com.alad1nks.oquturbo.feature.remembernumber.navigation.RememberNumberRoute
 import com.alad1nks.oquturbo.feature.remembernumber.navigation.navigateToRememberNumber
 import com.alad1nks.oquturbo.feature.remembernumber.navigation.navigateToRememberNumberTraining
 import com.alad1nks.oquturbo.feature.remembernumber.navigation.rememberNumberScreen
@@ -118,14 +123,21 @@ internal fun App(
                     period = StatsPeriod.ThirtyDays,
                 ) { launchSingleTop = true }
             },
-            onStartTrainingClick = appState.navController::navigateToDailyTrainingEntry,
+            onStartTrainingClick = { entry ->
+                if (appState.navController.currentDestination?.hasRoute<HomeRoute>() == true) {
+                    appState.navController.navigateToDailyTrainingEntry(entry)
+                }
+            },
             onViewProgressClick = {
                 appState.navigateToTopLevelDestination(OquTurboTopLevelDestination.STATS)
             },
         )
         dailyTrainingCompleteScreen(
-            onHomeClick = {
-                appState.navController.popBackStack(route = HomeRoute, inclusive = false)
+            onHomeClick = { appState.navController.returnFromTraining<DailyTrainingCompleteRoute>() },
+            onGamesClick = {
+                if (appState.navController.returnFromTraining<DailyTrainingCompleteRoute>()) {
+                    appState.navigateToTopLevelDestination(OquTurboTopLevelDestination.GAMES)
+                }
             },
         )
         gamesScreen(
@@ -223,28 +235,22 @@ internal fun App(
             onBackClick = {
                 appState.navController.popBackStack(route = RememberNumberMenuRoute, inclusive = false)
             },
-            onTrainingBackClick = {
-                appState.navController.popBackStack(route = HomeRoute, inclusive = false)
-            },
-            onTrainingContinue = appState.navController::continueDailyTraining,
+            onTrainingBackClick = { appState.navController.returnFromTraining<RememberNumberRoute>() },
+            onTrainingContinue = { appState.navController.continueDailyTraining<RememberNumberRoute>(it) },
         )
         kenKozGameScreen(
             onBackClick = {
                 appState.navController.popBackStack(route = KenKozGameMenuRoute, inclusive = false)
             },
-            onTrainingBackClick = {
-                appState.navController.popBackStack(route = HomeRoute, inclusive = false)
-            },
-            onTrainingContinue = appState.navController::continueDailyTraining,
+            onTrainingBackClick = { appState.navController.returnFromTraining<KenKozGameRoute>() },
+            onTrainingContinue = { appState.navController.continueDailyTraining<KenKozGameRoute>(it) },
         )
         baspaGameScreen(
             onBackClick = {
                 appState.navController.popBackStack(route = BaspaGameMenuRoute, inclusive = false)
             },
-            onTrainingBackClick = {
-                appState.navController.popBackStack(route = HomeRoute, inclusive = false)
-            },
-            onTrainingContinue = appState.navController::continueDailyTraining,
+            onTrainingBackClick = { appState.navController.returnFromTraining<BaspaGameRoute>() },
+            onTrainingContinue = { appState.navController.continueDailyTraining<BaspaGameRoute>(it) },
         )
         memoryGridScreen(
             onBackClick = {
@@ -284,8 +290,12 @@ internal fun App(
     }
 }
 
-private fun NavController.continueDailyTraining(nextEntry: DailyTrainingEntry?) {
-    popBackStack(route = HomeRoute, inclusive = false)
+// A valid plan contains each game once. Ignore repeat callbacks from a departing destination.
+private inline fun <reified Source : Any> NavController.returnFromTraining(): Boolean =
+    currentDestination?.hasRoute<Source>() == true && popBackStack(route = HomeRoute, inclusive = false)
+
+internal inline fun <reified Source : Any> NavController.continueDailyTraining(nextEntry: DailyTrainingEntry?) {
+    if (!returnFromTraining<Source>()) return
     if (nextEntry == null) {
         navigateToDailyTrainingComplete()
     } else {
@@ -297,7 +307,6 @@ private fun NavController.navigateToDailyTrainingEntry(entry: DailyTrainingEntry
     check(entry.game.isDailyTrainingGameSupported()) {
         "${entry.game} is not available in daily training"
     }
-    popBackStack(route = HomeRoute, inclusive = false)
     when (entry.game) {
         GameId.NumberSprint ->
             when (entry.mode) {

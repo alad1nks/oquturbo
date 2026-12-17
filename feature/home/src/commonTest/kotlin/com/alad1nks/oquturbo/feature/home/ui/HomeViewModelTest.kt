@@ -2,6 +2,7 @@ package com.alad1nks.oquturbo.feature.home.ui
 
 import androidx.lifecycle.viewModelScope
 import com.alad1nks.oquturbo.core.data.model.DailyTrainingEntry
+import com.alad1nks.oquturbo.core.data.model.DailyTrainingPlan
 import com.alad1nks.oquturbo.core.data.model.DayCompletionStatus
 import com.alad1nks.oquturbo.core.data.model.GameId
 import com.alad1nks.oquturbo.core.data.model.GameModeId
@@ -44,6 +45,55 @@ import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class HomeViewModelTest {
+    @Test
+    fun summaryFollowsPersistedOrderAfterMissRetryAndResumeThenExpiresWithoutStorageEmission() =
+        exercise {
+            runCurrent()
+            val day = clock.millis / DAY
+
+            fun entry(game: GameId, mode: GameModeId, target: Int) =
+                DailyTrainingEntry("$day:$game:$mode", game, mode, target)
+
+            val first = entry(GameId.NumberSprint, GameModeId.NumberSprintBinary, 12)
+            val second = entry(GameId.WideEye, GameModeId.WideEyeWords, 6)
+            val last = entry(GameId.DontTap, GameModeId.DontTapWordLength, 8)
+            val plan = DailyTrainingPlan(epochDay = day, entries = listOf(first, second, last))
+            storage.setDailyTrainingJson(Json.encodeToString(plan))
+            val summary = DailyTrainingCompleteViewModel(repository, clock)
+            try {
+                assertEquals(TrainingSummary.Loading, summary.state.value)
+                runCurrent()
+                assertEquals(TrainingSummary.Unavailable, summary.state.value)
+                assertEquals(first, repository.completeEntry(first.id, 9).nextEntry)
+                repeat(2) { assertEquals(second, repository.completeEntry(first.id, 12).nextEntry) }
+                val reloaded = DailyTrainingRepository(storage, clock)
+                assertEquals(second, reloaded.ensureTodayTraining().nextEntry)
+                vm.refreshDailyTraining()
+                runCurrent()
+                var launched: DailyTrainingEntry? = null
+                vm.startTraining { launched = it }
+                runCurrent()
+                assertEquals(second, launched)
+                assertEquals(last, reloaded.completeEntry(second.id, 7).nextEntry)
+                runCurrent()
+                assertEquals(TrainingSummary.Unavailable, summary.state.value)
+                repeat(2) { assertNull(reloaded.completeEntry(last.id, 8).nextEntry) }
+                runCurrent()
+                val completed = assertIs<TrainingSummary.Completed>(summary.state.value)
+                assertEquals(
+                    plan.entries.map { it.copy(isCompleted = true) },
+                    completed.training.items.map { it.entry },
+                )
+                assertEquals(1, reloaded.observeProgress().first().totalCompletedTrainings)
+                clock.millis += DAY
+                advanceTimeBy(60_000)
+                runCurrent()
+                assertEquals(TrainingSummary.Unavailable, summary.state.value)
+            } finally {
+                summary.viewModelScope.cancel()
+            }
+        }
+
     @Test
     fun freshPartialCompletedAndReloadUseRepositoryProgressWithoutDuplicateAwards() =
         exercise {

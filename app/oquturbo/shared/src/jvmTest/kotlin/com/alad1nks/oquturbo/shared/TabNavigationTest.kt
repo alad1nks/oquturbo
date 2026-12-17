@@ -22,9 +22,12 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import com.alad1nks.oquturbo.core.data.repository.DailyTrainingRepository
 import com.alad1nks.oquturbo.core.storage.common.AppPreferences
 import com.alad1nks.oquturbo.feature.games.navigation.GamesRoute
+import com.alad1nks.oquturbo.feature.home.navigation.DailyTrainingCompleteRoute
 import com.alad1nks.oquturbo.feature.home.navigation.HomeRoute
 import com.alad1nks.oquturbo.feature.profile.navigation.ProfileRoute
 import com.alad1nks.oquturbo.feature.profile.navigation.ProfileSettingsRoute
+import com.alad1nks.oquturbo.feature.remembernumber.navigation.RememberNumberRoute
+import com.alad1nks.oquturbo.feature.remembernumber.navigation.navigateToRememberNumberTraining
 import com.alad1nks.oquturbo.feature.remembernumbermenu.navigation.RememberNumberMenuRoute
 import com.alad1nks.oquturbo.feature.stats.navigation.StatsRoute
 import com.alad1nks.oquturbo.shared.reminders.ReminderHomeActions
@@ -103,6 +106,28 @@ class TabNavigationTest {
                     onNode(tab and hasText("Today")).assertIsSelected()
                     onNode(hasScrollAction()).performScrollToNode(count)
                     onNode(count).assertIsDisplayed()
+                    for (action in listOf("Back to Today", "Explore games")) {
+                        runOnIdle {
+                            controller.navigateToRememberNumberTraining(4, "01", "finished", 12)
+                            controller.continueDailyTraining<RememberNumberRoute>(null)
+                            val summary = controller.currentBackStackEntry!!
+                            assertTrue(summary.destination.hasRoute<DailyTrainingCompleteRoute>())
+                            controller.continueDailyTraining<RememberNumberRoute>(null)
+                            assertSame(summary, controller.currentBackStackEntry)
+                        }
+                        waitUntil(timeoutMillis = 10_000) {
+                            onAllNodes(hasText("Training complete!")).fetchSemanticsNodes().isNotEmpty()
+                        }
+                        onNode(hasScrollAction()).performScrollToNode(hasText(action))
+                        onNodeWithText(action).performClick()
+                        if (action == "Explore games") {
+                            runOnIdle {
+                                assertTrue(controller.currentDestination!!.hasRoute<GamesRoute>())
+                                assertTrue(controller.popBackStack())
+                            }
+                        }
+                        runOnIdle { assertSame(home, controller.currentBackStackEntry) }
+                    }
                     assertEquals(before, preferences.snapshot())
                     return@runDesktopComposeUiTest
                 }

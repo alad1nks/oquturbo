@@ -18,7 +18,7 @@
     <string name="home_training_item_completed">Completed</string>
     <string name="home_training_congratulations">Training complete!</string>
     <string name="home_training_congratulations_message">You completed all three games in today’s training</string>
-    <string name="home_training_return_home">Return to Home</string>
+    <string name="home_training_return_home">Back to Today</string>
     <string name="home_recent_records">Recent records</string>
     <string name="home_no_recent_records">New records will appear here after you play</string>
     <string name="games_subtitle">Choose a game and train your skills</string>
