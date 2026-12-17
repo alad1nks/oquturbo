@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,7 +31,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -42,7 +40,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -51,6 +48,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -125,59 +123,129 @@ internal fun MemoryGridScreen(
             },
         )
     val ready = state.phase == MemoryGridPhase.Ready
-    val gameOver = state.phase == MemoryGridPhase.GameOver
-    val colors = MaterialTheme.colorScheme
     BoxWithConstraints(
         modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
+        val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val split = maxWidth >= 600.dp && maxHeight < 600.dp * scale
+        val boardFirst = maxHeight < 600.dp * scale || state.interrupted
         val spacing = if (maxHeight < 480.dp) 4.dp else 12.dp
-        val boardHeight = maxHeight - 160.dp
-        val exitSpace = if (gameOver) 72.dp else 0.dp
-        val viewport = (maxHeight - exitSpace).coerceAtLeast(0.dp)
-        if (gameOver) {
-            AppBackButton(
+        val boardHeight =
+            when {
+                split -> maxHeight - spacing * 2
+                boardFirst -> maxHeight - 180.dp
+                else -> maxHeight - 320.dp * scale
+            }
+        val board: @Composable () -> Unit = {
+            if (!state.interrupted) {
+                MemoryGridBoard(
+                    if (ready && mode == MemoryGridGameMode.Flash) state.copy(gridSize = 4) else state,
+                    mode,
+                    onCellClick,
+                    boardHeight,
+                )
+            }
+        }
+        val details: @Composable (Modifier) -> Unit = { panel ->
+            GridDetails(
+                state,
+                mode,
+                title,
+                boardFirst,
+                onStartClick,
                 onBackClick,
-                Modifier.align(Alignment.BottomCenter).padding(12.dp),
-                stringResource(AppResource.String.memory_grid_back),
+                onHistoryClick,
+                onResumeClick,
+                panel,
             )
         }
-        key(ready || gameOver, state.interrupted) {
+        // Only the controls scroll. A timed frame must be visible immediately after start, resume or replay.
+        if (split && !state.interrupted) {
+            Row(
+                Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(horizontal = 12.dp, vertical = spacing),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { board() }
+                details(Modifier.weight(1f))
+            }
+        } else {
             Column(
-                Modifier.widthIn(max = OquTurboLayout.playMaxWidth).fillMaxWidth()
-                    .padding(bottom = exitSpace).verticalScroll(rememberScrollState()).heightIn(min = viewport)
+                Modifier.widthIn(max = OquTurboLayout.playMaxWidth).fillMaxSize()
                     .padding(horizontal = OquTurboLayout.pageGutter, vertical = spacing),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(spacing),
             ) {
-                val score = stringResource(AppResource.String.memory_grid_score)
-                val name = stringResource(AppResource.String.memory_grid_title)
-                val nextScore =
-                    if (mode == MemoryGridGameMode.Flash) {
-                        if (state.phase == MemoryGridPhase.RoundSuccess) {
-                            state.score
-                        } else {
-                            state.score + 1
-                        }
-                    } else {
-                        state.sequence.size
-                    }
-                Box(contentAlignment = Alignment.Center) {
-                    val prefix = "$name   /   $title   /   $score".uppercase()
-                    if (nextScore.toString().length > state.score.toString().length) {
-                        Text(
-                            "$prefix $nextScore",
-                            Modifier.alpha(0f).clearAndSetSemantics {},
-                            style = OquTurboType.metadata,
-                        )
-                    }
-                    Text(
-                        "$prefix ${state.score}",
-                        style = OquTurboType.metadata,
-                        color = colors.primary,
-                        textAlign = TextAlign.Center,
-                    )
+                if (!boardFirst) GridHeader(state, mode, title)
+                board()
+                details(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun GridHeader(state: MemoryGridState, mode: MemoryGridGameMode, title: String) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val score = stringResource(AppResource.String.memory_grid_score)
+        val name = stringResource(AppResource.String.memory_grid_title)
+        val nextScore =
+            if (mode == MemoryGridGameMode.Flash) {
+                if (state.phase == MemoryGridPhase.RoundSuccess) {
+                    state.score
+                } else {
+                    state.score + 1
                 }
+            } else {
+                state.sequence.size
+            }
+        Box(contentAlignment = Alignment.Center) {
+            val prefix = "$name   /   $title   /   $score".uppercase()
+            if (nextScore.toString().length > state.score.toString().length) {
+                Text(
+                    "$prefix $nextScore",
+                    Modifier.alpha(0f).clearAndSetSemantics {},
+                    style = OquTurboType.metadata,
+                )
+            }
+            Text(
+                "$prefix ${state.score}",
+                style = OquTurboType.metadata,
+                color = colors.primary,
+                textAlign = TextAlign.Center,
+            )
+        }
+        if (!state.interrupted) PhaseInstructions(state, mode)
+    }
+}
+
+@Composable
+private fun GridDetails(
+    state: MemoryGridState,
+    mode: MemoryGridGameMode,
+    title: String,
+    includeHeader: Boolean,
+    onStartClick: () -> Unit,
+    onBackClick: () -> Unit,
+    onHistoryClick: () -> Unit,
+    onResumeClick: () -> Unit,
+    modifier: Modifier,
+) {
+    val ready = state.phase == MemoryGridPhase.Ready
+    val gameOver = state.phase == MemoryGridPhase.GameOver
+    Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        key(ready || gameOver, state.interrupted) {
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (includeHeader) GridHeader(state, mode, title)
                 if (state.interrupted) {
                     GameFeedback(GameOutcome.Interrupted)
                     AppButton(
@@ -186,13 +254,6 @@ internal fun MemoryGridScreen(
                         Modifier.fillMaxWidth(),
                     )
                 } else {
-                    PhaseInstructions(state, mode)
-                    MemoryGridBoard(
-                        if (ready && mode == MemoryGridGameMode.Flash) state.copy(gridSize = 4) else state,
-                        mode,
-                        onCellClick,
-                        boardHeight,
-                    )
                     when (state.phase) {
                         MemoryGridPhase.Ready -> {
                             Best(state)
@@ -230,6 +291,9 @@ internal fun MemoryGridScreen(
                     )
                 }
             }
+        }
+        if (gameOver) {
+            AppBackButton(onBackClick, contentDescription = stringResource(AppResource.String.memory_grid_back))
         }
     }
 }
@@ -278,7 +342,14 @@ private fun PhaseInstructions(state: MemoryGridState, mode: MemoryGridGameMode) 
                                 watch,
                             )
                         }
-                    else -> stringResource(AppResource.String.memory_grid_count, state.input.size, count, recall)
+                    MemoryGridPhase.AwaitingInput ->
+                        stringResource(
+                            AppResource.String.memory_grid_count,
+                            state.input.size,
+                            count,
+                            recall,
+                        )
+                    MemoryGridPhase.RoundSuccess, MemoryGridPhase.GameOver -> accepted
                 }
             Column(
                 if (visible) Modifier else Modifier.alpha(0f).clearAndSetSemantics {},
@@ -326,7 +397,7 @@ private fun MemoryGridBoard(
                 (cell * state.gridSize + gaps).toDp()
             }
         Column(
-            modifier = Modifier.size(side),
+            modifier = Modifier.size(side).testTag("MemoryGridBoard"),
             verticalArrangement = Arrangement.spacedBy(gap),
         ) {
             repeat(state.gridSize) { row ->
@@ -566,6 +637,7 @@ private fun ResultPanel(
                     null
                 },
         ),
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
     Text(
         stringResource(AppResource.String.memory_grid_session_correct_taps, state.correctCellCount),
@@ -1070,7 +1142,7 @@ private fun ReverseHistoryPreview() {
     }
 }
 
-@Preview(widthDp = 800, heightDp = 390)
+@Preview(widthDp = 800, heightDp = 320)
 @ScreenshotPreview
 @Composable
 private fun GridLandscapePreview() {
