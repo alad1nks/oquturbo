@@ -77,12 +77,12 @@ internal fun BaspaGameRoute(
     onBackClick: () -> Unit,
     onTrainingContinue: (DailyTrainingEntry?) -> Unit,
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState = viewModel.uiState.collectAsState().value
     BaspaGameScreen(
         uiState = uiState,
         onBackClick = onBackClick,
         onPauseClick = viewModel::togglePause,
-        onTap = viewModel::tap,
+        onTap = { viewModel.tap(uiState.stimulusRoundId) },
         onRestart = viewModel::restart,
         onTrainingContinue = { viewModel.continueTraining(onTrainingContinue) },
     )
@@ -100,7 +100,10 @@ internal fun BaspaGameScreen(
     Box(Modifier.fillMaxSize().appBackground().systemBarsPadding(), contentAlignment = Alignment.Center) {
         when (uiState.phase) {
             BaspaGameUiState.Phase.Initial -> Ready(uiState, onPauseClick, onBackClick)
-            BaspaGameUiState.Phase.Playing -> Play(uiState, onPauseClick, onTap)
+            BaspaGameUiState.Phase.Playing ->
+                key(uiState.stimulusRoundId) {
+                    Play(uiState, onPauseClick, onTap)
+                }
             else ->
                 Column(Modifier.fillMaxSize()) {
                     AppBackButton(
@@ -216,6 +219,7 @@ private fun Play(state: BaspaGameUiState, pause: () -> Unit, tap: () -> Unit) {
         Modifier.fillMaxSize().then(ring).clickable(
             interactionSource = interactions,
             indication = null,
+            enabled = state.stimulus.isNotEmpty(),
             onClickLabel = stringResource(AppResource.String.baspa_game_tap_hint),
             onClick = tap,
         ).padding(horizontal = 20.dp),

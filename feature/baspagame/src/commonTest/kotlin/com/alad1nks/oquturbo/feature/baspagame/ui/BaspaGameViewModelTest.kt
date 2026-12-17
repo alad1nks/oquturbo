@@ -403,6 +403,42 @@ class BaspaGameViewModelTest {
         }
 
     @Test
+    fun speedReadingStartsWithANewWordAndRejectsTapsFromAnEarlierRound() =
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            try {
+                val storage = RecordingStorage()
+                val vm =
+                    BaspaGameViewModel(
+                        mode = BaspaGameMode.SpeedReading,
+                        content = testContent(true),
+                        trainingEntryId = null,
+                        trainingRequiredScore = null,
+                        repository = BaspaGameRepository(storage),
+                        gameActivityRepository = GameActivityRepository(storage),
+                        dailyTrainingRepository = DailyTrainingRepository(storage),
+                        chooseMatch = { true },
+                    )
+                runCurrent()
+                startAndShowStimulus(vm)
+                val first = vm.uiState.value
+                assertFalse(first.shouldTap)
+                vm.onStimulusTimeout(first.stimulusRoundId)
+                advanceTimeBy(STIMULUS_GAP_MILLIS)
+                runCurrent()
+                assertEquals(first.stimulus, vm.uiState.value.stimulus)
+                assertTrue(vm.uiState.value.shouldTap)
+                vm.tap(first.stimulusRoundId)
+                assertEquals(0, vm.uiState.value.score)
+                vm.onStimulusTimeout(vm.uiState.value.stimulusRoundId)
+                runCurrent()
+                assertEquals(1, vm.uiState.value.completedCorrectAnswers)
+            } finally {
+                Dispatchers.resetMain()
+            }
+        }
+
+    @Test
     fun fourLettersTapAndSkipGiveOnePointAndTwoCorrectDecisions() =
         runTest {
             Dispatchers.setMain(StandardTestDispatcher(testScheduler))
