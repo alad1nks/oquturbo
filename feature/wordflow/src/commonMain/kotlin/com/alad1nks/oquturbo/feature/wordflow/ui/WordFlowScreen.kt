@@ -179,7 +179,6 @@ internal fun WordFlowScreen(
                                 label = stringResource(AppResource.String.word_flow_pause),
                                 onClick = onPauseClick,
                                 modifier = Modifier.fillMaxWidth(),
-                                selected = false,
                             )
                         } else {
                             GameFeedback(GameOutcome.Correct)
@@ -456,7 +455,6 @@ private fun ResultContent(
             label = stringResource(AppResource.String.word_flow_back),
             onClick = onBackClick,
             modifier = Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight),
-            selected = false,
         )
     }
 }
