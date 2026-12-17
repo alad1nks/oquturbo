@@ -258,6 +258,7 @@ import oquturbo.resources.generated.resources.library_rule_switch
 import oquturbo.resources.generated.resources.library_rule_symbol_count
 import oquturbo.resources.generated.resources.library_rule_wide_eye
 import oquturbo.resources.generated.resources.library_rule_word_flow
+import oquturbo.resources.generated.resources.library_show_fewer_skills
 import oquturbo.resources.generated.resources.library_skills
 import oquturbo.resources.generated.resources.library_symbol_count
 import oquturbo.resources.generated.resources.library_tile_dont_tap
@@ -1279,6 +1280,7 @@ object AppResource {
         val library_rule_symbol_count = Res.string.library_rule_symbol_count
         val library_rule_wide_eye = Res.string.library_rule_wide_eye
         val library_rule_word_flow = Res.string.library_rule_word_flow
+        val library_show_fewer_skills = Res.string.library_show_fewer_skills
         val library_skills = Res.string.library_skills
         val library_symbol_count = Res.string.library_symbol_count
         val library_tile_dont_tap = Res.string.library_tile_dont_tap

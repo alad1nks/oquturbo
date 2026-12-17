@@ -3,6 +3,7 @@
     <string name="library_intro">Earn XP and log practice time. Your daily plan stays unchanged.</string>
     <string name="library_all">All games</string>
     <string name="library_skills">All skills</string>
+    <string name="library_show_fewer_skills">Show fewer skills</string>
     <string name="library_count">%1$s / Games: %2$d</string>
     <string name="library_memory_grid">Visual and sequential memory</string>
     <string name="library_number_trail">Visual scanning</string>

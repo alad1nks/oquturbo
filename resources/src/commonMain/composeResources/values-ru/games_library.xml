@@ -3,6 +3,7 @@
     <string name="library_intro">Получайте опыт и учитывайте время занятий. Дневной план не изменится.</string>
     <string name="library_all">Все игры</string>
     <string name="library_skills">Все навыки</string>
+    <string name="library_show_fewer_skills">Показать меньше навыков</string>
     <string name="library_count">%1$s / Игр — %2$d</string>
     <string name="library_memory_grid">Зрительная память и порядок</string>
     <string name="library_number_trail">Зрительный поиск</string>

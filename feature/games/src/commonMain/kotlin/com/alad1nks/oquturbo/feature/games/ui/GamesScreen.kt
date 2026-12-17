@@ -138,8 +138,11 @@ private fun SkillFilters(skill: Skill?, onSelect: (Skill?) -> Unit) {
             onClick = { onSelect(Skill.Memory) },
         )
         AppButton(
-            label = stringResource(AppResource.String.library_skills),
-            selected = expanded,
+            label =
+                stringResource(
+                    if (expanded) AppResource.String.library_show_fewer_skills else AppResource.String.library_skills,
+                ),
+            selected = false,
             onClick = { expanded = !expanded },
         )
         Skill.entries.filter { it != Skill.Memory && (expanded || skill == it) }.forEach { option ->
