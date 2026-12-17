@@ -1,0 +1,37 @@
+<resources>
+    <string name="library_practice">СВОБОДНАЯ ПРАКТИКА</string>
+    <string name="library_intro">Получайте опыт и учитывайте время занятий. Дневной план не изменится.</string>
+    <string name="library_all">Все игры</string>
+    <string name="library_skills">Все навыки</string>
+    <string name="library_count">%1$s / Игр — %2$d</string>
+    <string name="library_memory_grid">Зрительная память и порядок</string>
+    <string name="library_number_trail">Зрительный поиск</string>
+    <string name="library_number_sprint">Память на числа</string>
+    <string name="library_wide_eye">Боковое зрение и чтение</string>
+    <string name="library_dont_tap">Внимание и самоконтроль</string>
+    <string name="library_word_flow">Понимание текста</string>
+    <string name="library_dual_focus">Распределение внимания</string>
+    <string name="library_rotation_match">Пространственное мышление</string>
+    <string name="library_symbol_count">Избирательное внимание</string>
+    <string name="library_rule_switch">Гибкость мышления</string>
+    <string name="library_rule_memory_grid">Повторите узор из клеток.</string>
+    <string name="library_rule_number_trail">Нажимайте числа по порядку.</string>
+    <string name="library_rule_number_sprint">Вспомните скрытые цифры.</string>
+    <string name="library_rule_wide_eye">Распознайте мелькнувшее слово.</string>
+    <string name="library_rule_dont_tap">Нажимайте только на совпадения.</string>
+    <string name="library_rule_word_flow">Дополните предложение.</string>
+    <string name="library_rule_dual_focus">Ищите совпадения в двух рядах.</string>
+    <string name="library_rule_rotation_match">Сравните повёрнутые узоры.</string>
+    <string name="library_rule_symbol_count">Посчитайте указанные фигуры.</string>
+    <string name="library_rule_rule_switch">Меняйте правило после каждого верного ответа.</string>
+    <string name="library_tile_memory_grid">1 2 3</string>
+    <string name="library_tile_number_trail">3 1 2</string>
+    <string name="library_tile_number_sprint">4827</string>
+    <string name="library_tile_wide_eye">А   Я</string>
+    <string name="library_tile_dont_tap">книга</string>
+    <string name="library_tile_word_flow">это _</string>
+    <string name="library_tile_dual_focus">▲  ●</string>
+    <string name="library_tile_rotation_match">└  ┐</string>
+    <string name="library_tile_symbol_count">●●○</string>
+    <string name="library_tile_rule_switch">Чётн.?</string>
+</resources>

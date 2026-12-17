@@ -1,7 +1,9 @@
 package com.alad1nks.oquturbo.core.ui.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,12 +27,61 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
+import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboType
 import com.alad1nks.oquturbo.core.ui.preview.ScreenshotPreview
+
+@Composable
+fun GameMenuItem(
+    tile: String,
+    skill: String,
+    title: String,
+    rule: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AppCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+            val colors = MaterialTheme.colorScheme
+            val stacked = maxWidth < 260.dp * LocalDensity.current.fontScale
+            val details: @Composable () -> Unit = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(skill, style = OquTurboType.metadata, color = colors.primary)
+                    Text(title, style = MaterialTheme.typography.titleLarge)
+                    Text(rule, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                }
+            }
+            if (stacked) {
+                Box(Modifier.padding(horizontal = 12.dp)) { details() }
+            } else {
+                Row(
+                    modifier = Modifier.padding(end = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .width(64.dp)
+                                .heightIn(min = 80.dp)
+                                .background(colors.primaryContainer, MaterialTheme.shapes.medium)
+                                .clearAndSetSemantics {},
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(tile, style = OquTurboType.metadata, color = colors.onPrimaryContainer)
+                    }
+                    details()
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun GameMenuItem(

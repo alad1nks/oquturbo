@@ -46,6 +46,17 @@ internal data class GamesUiState(
         ),
     val upcomingGames: List<UpcomingGame> = emptyList(),
 ) {
+    fun catalog(skill: Skill?): List<TrainingGame> =
+        games.filter { skill == null || skill in it.skills }
+            .map { it.game }
+            .sortedBy {
+                when (it) {
+                    TrainingGame.MemoryGrid -> 0
+                    TrainingGame.NumberTrail -> 1
+                    else -> 2
+                }
+            }
+
     data class GameSummary(
         val game: TrainingGame,
         val skills: List<Skill>,
