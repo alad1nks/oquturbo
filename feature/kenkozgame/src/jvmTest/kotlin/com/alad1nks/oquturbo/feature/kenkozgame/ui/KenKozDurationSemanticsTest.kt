@@ -99,9 +99,11 @@ class KenKozDurationSemanticsTest {
                             )
                         }
                     }
+                    onNodeWithText("Great result. Continue to the next game").assertDoesNotExist()
+                    if (score == 5) onNodeWithText("Goal reached").assertExists()
                     onNodeWithText("Duration: 1 second", useUnmergedTree = true).assertExists()
                     onNodeWithText(
-                        if (score == 5) "Goal reached" else "Score at least 5 points to continue",
+                        if (score == 5) "Continue" else "Score at least 5 points to continue",
                         useUnmergedTree = true,
                     ).performClick()
                     assertEquals(if (ready && score == 0) 1 else 0, retries)

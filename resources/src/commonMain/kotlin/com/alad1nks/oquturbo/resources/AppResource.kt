@@ -196,6 +196,7 @@ import oquturbo.resources.generated.resources.home_training_unavailable
 import oquturbo.resources.generated.resources.home_view_progress
 import oquturbo.resources.generated.resources.kenkoz_cue_across
 import oquturbo.resources.generated.resources.kenkoz_cue_characters
+import oquturbo.resources.generated.resources.kenkoz_cue_continue
 import oquturbo.resources.generated.resources.kenkoz_cue_difference
 import oquturbo.resources.generated.resources.kenkoz_cue_exposure
 import oquturbo.resources.generated.resources.kenkoz_cue_line
@@ -1762,6 +1763,7 @@ object AppResource {
         val baspa_title = Res.string.baspa_title
         val kenkoz_cue_across = Res.string.kenkoz_cue_across
         val kenkoz_cue_characters = Res.string.kenkoz_cue_characters
+        val kenkoz_cue_continue = Res.string.kenkoz_cue_continue
         val kenkoz_cue_difference = Res.string.kenkoz_cue_difference
         val kenkoz_cue_exposure = Res.string.kenkoz_cue_exposure
         val kenkoz_cue_line = Res.string.kenkoz_cue_line

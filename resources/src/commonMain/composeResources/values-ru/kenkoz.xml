@@ -11,4 +11,5 @@
     <string name="kenkoz_cue_millis">%1$d мс</string>
     <string name="kenkoz_cue_target">Цель %1$d</string>
     <string name="kenkoz_cue_mode">%1$s   /   %2$s</string>
+    <string name="kenkoz_cue_continue">Продолжить</string>
 </resources>

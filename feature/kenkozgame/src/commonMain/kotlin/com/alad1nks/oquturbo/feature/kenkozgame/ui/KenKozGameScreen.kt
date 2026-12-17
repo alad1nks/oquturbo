@@ -271,11 +271,16 @@ private fun Result(state: KenKozGameUiState, retry: () -> Unit, continueTraining
         state.completedDurationMillis?.let {
             CenteredText(stringResource(AppResource.String.kenkoz_result_duration, kenKozDurationText(it)))
         }
-        if (reached) CenteredText(stringResource(AppResource.String.home_training_goal_reached_message))
+        if (reached) {
+            CenteredText(stringResource(AppResource.String.home_training_goal_reached))
+            if (state.trainingNextEntry != null) {
+                CenteredText(stringResource(AppResource.String.home_training_goal_reached_message))
+            }
+        }
         AppButton(
             label =
                 when {
-                    reached -> stringResource(AppResource.String.home_training_goal_reached)
+                    reached -> stringResource(AppResource.String.kenkoz_cue_continue)
                     goal != null -> stringResource(AppResource.String.home_training_goal_not_reached, goal)
                     else -> stringResource(AppResource.String.kenkoz_game_try_again)
                 },
