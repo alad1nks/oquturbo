@@ -59,6 +59,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
+import com.alad1nks.oquturbo.core.designsystem.theme.success
 import com.alad1nks.oquturbo.core.ui.component.AppButton
 import com.alad1nks.oquturbo.core.ui.component.AppButtonState
 import com.alad1nks.oquturbo.core.ui.component.GameResultAction
@@ -222,7 +223,7 @@ internal fun DualFocusScreen(
             val accent =
                 when {
                     failure != null -> colors.error
-                    correct != null -> colors.tertiary
+                    correct != null -> colors.success
                     else -> colors.onSurface
                 }
             val feedback = failure != null || correct != null
