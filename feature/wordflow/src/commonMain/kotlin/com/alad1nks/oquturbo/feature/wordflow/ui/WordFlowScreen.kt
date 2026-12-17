@@ -3,9 +3,8 @@
 package com.alad1nks.oquturbo.feature.wordflow.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,37 +12,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -57,10 +43,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
 import com.alad1nks.oquturbo.core.ui.component.AppBackButton
+import com.alad1nks.oquturbo.core.ui.component.AppButton
+import com.alad1nks.oquturbo.core.ui.component.AppButtonState
+import com.alad1nks.oquturbo.core.ui.component.GameFeedback
 import com.alad1nks.oquturbo.core.ui.component.GameHeader
+import com.alad1nks.oquturbo.core.ui.component.GameOutcome
 import com.alad1nks.oquturbo.core.ui.component.GameResultCard
 import com.alad1nks.oquturbo.core.ui.component.GameStage
 import com.alad1nks.oquturbo.core.ui.component.GameStagePanel
@@ -124,67 +115,95 @@ internal fun WordFlowScreen(
     onResumeClick: () -> Unit = {},
 ) {
     val game = state.game
-    var headerHeight by remember { mutableIntStateOf(0) }
-    val headerInset = with(LocalDensity.current) { headerHeight.toDp() }
-    Box(modifier.fillMaxSize().appBackground()) {
+    val timed = game.phase == WordFlowPhase.Active || game.phase == WordFlowPhase.CorrectFeedback
+    val seconds = ceil((game.round?.remainingTimeMillis ?: 0L) / 1000.0).toInt()
+    // Keep the chosen word in view through feedback, then return to the next prompt or review.
+    val page = if (timed) WordFlowPhase.Active else game.phase
+    val scroll = key(page, game.round?.prompt?.id) { rememberScrollState() }
+    BoxWithConstraints(modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding()) {
+        val short = maxHeight < 480.dp * LocalDensity.current.fontScale
+        val readingHeight = if (!short && maxHeight >= 800.dp && LocalDensity.current.fontScale <= 1f) 288.dp else 0.dp
         Column(
-            modifier =
-                Modifier.align(Alignment.TopCenter).widthIn(max = OquTurboLayout.playMaxWidth).fillMaxWidth()
-                    .padding(top = maxOf(104.dp, headerInset + OquTurboLayout.textGap))
-                    .clipToBounds()
-                    .verticalScroll(rememberScrollState()).navigationBarsPadding()
-                    .padding(
-                        start = OquTurboLayout.pageGutter,
-                        end = OquTurboLayout.pageGutter,
-                        bottom = 32.dp,
-                    ),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            Modifier.align(Alignment.TopCenter).widthIn(max = OquTurboLayout.playMaxWidth).fillMaxWidth()
+                .then(if (short) Modifier.verticalScroll(scroll) else Modifier)
+                .padding(horizontal = OquTurboLayout.pageGutter),
         ) {
-            when (game.phase) {
-                WordFlowPhase.Ready -> ReadyContent(state, onStartClick)
-                WordFlowPhase.Active -> {
-                    OutlinedButton(
-                        onClick = onPauseClick,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight),
-                    ) {
-                        Icon(Icons.Default.Pause, contentDescription = null)
-                        Text(stringResource(AppResource.String.word_flow_pause))
+            GameHeader(
+                scoreLabel = stringResource(AppResource.String.word_flow_score),
+                score = game.score.toString(),
+                recordLabel =
+                    stringResource(
+                        if (timed) AppResource.String.word_flow_time else AppResource.String.word_flow_record,
+                    ),
+                record =
+                    if (timed) {
+                        stringResource(AppResource.String.word_flow_seconds, seconds)
+                    } else if (state.isRecordLoading) {
+                        stringResource(
+                            AppResource.String.word_flow_loading_record,
+                        )
+                    } else {
+                        state.record.toString()
+                    },
+                leadingContent =
+                    onBackClick?.let { callback ->
+                        {
+                            AppBackButton(
+                                onClick = callback,
+                                contentDescription = stringResource(AppResource.String.word_flow_back),
+                            )
+                        }
+                    },
+                modifier = Modifier.padding(vertical = 12.dp),
+            )
+            Column(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .then(if (short) Modifier else Modifier.verticalScroll(scroll))
+                        .padding(bottom = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) content@{
+                when (game.phase) {
+                    WordFlowPhase.Ready -> ReadyContent(state, onStartClick)
+                    WordFlowPhase.Paused -> PausedContent(onResumeClick)
+                    WordFlowPhase.Active, WordFlowPhase.CorrectFeedback -> {
+                        val round = game.round ?: return@content
+                        val description = stringResource(AppResource.String.word_flow_timer_accessibility, seconds)
+                        LinearProgressIndicator(
+                            progress = { round.remainingTimeMillis.toFloat() / round.totalTimeMillis },
+                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = description },
+                        )
+                        if (game.phase == WordFlowPhase.Active) {
+                            AppButton(
+                                label = stringResource(AppResource.String.word_flow_pause),
+                                onClick = onPauseClick,
+                                modifier = Modifier.fillMaxWidth(),
+                                selected = false,
+                            )
+                        } else {
+                            GameFeedback(GameOutcome.Correct)
+                        }
+                        val sentence =
+                            round.prompt.sentenceWithBlank(
+                                stringResource(AppResource.String.word_flow_blank),
+                            )
+                        SentenceCard(
+                            sentence = sentence,
+                            accessibilityDescription =
+                                stringResource(
+                                    AppResource.String.word_flow_sentence_accessibility,
+                                    sentence,
+                                ),
+                            modifier = Modifier.heightIn(min = readingHeight),
+                        )
+                        ChoiceList(state, onChoiceClick)
+                        Text(stringResource(AppResource.String.word_flow_record_value, state.record))
                     }
-                    PlayingContent(state, onChoiceClick)
+                    WordFlowPhase.Result -> ResultContent(state, onStartClick, onChoiceClick, onBackClick)
                 }
-                WordFlowPhase.Paused -> PausedContent(onResumeClick)
-                WordFlowPhase.CorrectFeedback -> PlayingContent(state, onChoiceClick)
-                WordFlowPhase.Result -> ResultContent(state, onStartClick, onChoiceClick, onBackClick)
             }
         }
-        GameHeader(
-            scoreLabel = stringResource(AppResource.String.word_flow_score),
-            score = game.score.toString(),
-            recordLabel = stringResource(AppResource.String.word_flow_record),
-            record =
-                if (state.isRecordLoading) {
-                    stringResource(
-                        AppResource.String.word_flow_loading_record,
-                    )
-                } else {
-                    state.record.toString()
-                },
-            leadingContent =
-                onBackClick?.let { callback ->
-                    {
-                        AppBackButton(
-                            onClick = callback,
-                            contentDescription = stringResource(AppResource.String.word_flow_back),
-                        )
-                    }
-                },
-            modifier =
-                Modifier.onSizeChanged {
-                    headerHeight = it.height
-                }.align(Alignment.TopCenter).widthIn(max = OquTurboLayout.pageMaxWidth).fillMaxWidth()
-                    .statusBarsPadding().padding(horizontal = OquTurboLayout.pageGutter, vertical = 16.dp),
-        )
     }
 }
 
@@ -221,14 +240,12 @@ private fun ReadyContent(state: WordFlowUiState, onStartClick: () -> Unit) {
             },
             style = MaterialTheme.typography.titleMedium,
         )
-        Button(
+        AppButton(
+            label = stringResource(AppResource.String.word_flow_start),
             onClick = onStartClick,
-            enabled = !state.isRecordLoading,
+            state = if (state.isRecordLoading) AppButtonState.Disabled else AppButtonState.Default,
             modifier = Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight),
-        ) {
-            Icon(Icons.Default.PlayArrow, contentDescription = null)
-            Text(stringResource(AppResource.String.word_flow_start))
-        }
+        )
     }
 }
 
@@ -241,11 +258,6 @@ private fun PausedContent(onResumeClick: () -> Unit) {
                 liveRegion = LiveRegionMode.Polite
             },
     ) {
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-            Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.Pause, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
-            }
-        }
         Text(
             stringResource(AppResource.String.word_flow_paused_title),
             modifier = Modifier.semantics { heading() },
@@ -258,54 +270,10 @@ private fun PausedContent(onResumeClick: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Button(
+        AppButton(
+            label = stringResource(AppResource.String.word_flow_resume),
             onClick = onResumeClick,
             modifier = Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight),
-        ) {
-            Icon(Icons.Default.PlayArrow, contentDescription = null)
-            Text(stringResource(AppResource.String.word_flow_resume))
-        }
-    }
-}
-
-@Composable
-private fun PlayingContent(state: WordFlowUiState, onChoiceClick: (String) -> Unit) {
-    val round = state.game.round ?: return
-    TimerRow(round)
-    val sentence = round.prompt.sentenceWithBlank(stringResource(AppResource.String.word_flow_blank))
-    SentenceCard(
-        sentence = sentence,
-        accessibilityDescription = stringResource(AppResource.String.word_flow_sentence_accessibility, sentence),
-    )
-    ChoiceList(state, onChoiceClick)
-}
-
-@Composable
-private fun TimerRow(round: WordFlowRound) {
-    val seconds = ceil(round.remainingTimeMillis / 1000.0).toInt()
-    val timerDescription = stringResource(AppResource.String.word_flow_timer_accessibility, seconds)
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text(stringResource(AppResource.String.word_flow_time), fontWeight = FontWeight.Bold)
-            }
-            Text(
-                stringResource(AppResource.String.word_flow_seconds, seconds),
-                modifier =
-                    Modifier.semantics {
-                        contentDescription = timerDescription
-                    },
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
-        LinearProgressIndicator(
-            progress = { round.remainingTimeMillis.toFloat() / round.totalTimeMillis },
-            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
@@ -313,18 +281,19 @@ private fun TimerRow(round: WordFlowRound) {
 @Composable
 private fun SentenceCard(
     sentence: String,
+    modifier: Modifier = Modifier,
     label: String? = null,
     accessibilityDescription: String? = null,
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface,
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(24.dp),
+            Modifier.fillMaxWidth().padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         ) {
             if (label != null) {
                 Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -336,7 +305,12 @@ private fun SentenceCard(
                         heading()
                         if (accessibilityDescription != null) contentDescription = accessibilityDescription
                     },
-                style = MaterialTheme.typography.headlineSmall,
+                style =
+                    MaterialTheme.typography.headlineSmall.copy(
+                        fontSize = 22.sp,
+                        lineHeight = 30.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
                 textAlign = TextAlign.Center,
             )
         }
@@ -354,7 +328,18 @@ private fun ChoiceList(state: WordFlowUiState, onChoiceClick: (String) -> Unit) 
 private fun Choice(state: WordFlowUiState, choice: String, onChoiceClick: (String) -> Unit) {
     val game = state.game
     val round = game.round ?: return
-    val enabled = game.phase == WordFlowPhase.Active
+    if (game.phase == WordFlowPhase.Active) {
+        AppButton(
+            label = choice,
+            onClick = { onChoiceClick(choice) },
+            modifier =
+                Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight).semantics {
+                    contentDescription = choice
+                },
+            selected = false,
+        )
+        return
+    }
     val isCorrect = choice == round.prompt.correctAnswer
     val isSelectedWrong = game.failure == WordFlowFailure.Wrong && choice == game.selectedAnswer
     val showCorrect =
@@ -383,43 +368,35 @@ private fun Choice(state: WordFlowUiState, choice: String, onChoiceClick: (Strin
     Surface(
         modifier =
             Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight)
-                .semantics {
+                .semantics(mergeDescendants = true) {
                     role = Role.Button
                     contentDescription = choiceDescription
-                    if (!enabled) disabled()
-                }.clickable(enabled = enabled) { onChoiceClick(choice) },
-        shape = RoundedCornerShape(16.dp),
+                    disabled()
+                },
+        shape = MaterialTheme.shapes.small,
         color =
             when {
-                isSelectedWrong -> MaterialTheme.colorScheme.errorContainer
-                showCorrect -> MaterialTheme.colorScheme.primaryContainer
+                isSelectedWrong -> MaterialTheme.colorScheme.error
+                showCorrect && game.phase == WordFlowPhase.CorrectFeedback -> MaterialTheme.colorScheme.primary
                 else -> MaterialTheme.colorScheme.surface
             },
         border =
             BorderStroke(
-                if (isSelectedWrong || showCorrect) 2.dp else 1.dp,
-                when {
-                    isSelectedWrong -> MaterialTheme.colorScheme.error
-                    showCorrect -> MaterialTheme.colorScheme.primary
-                    else -> MaterialTheme.colorScheme.outlineVariant
-                },
+                1.dp,
+                if (showCorrect) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
             ),
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.fillMaxWidth().padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (showCorrect) Icon(Icons.Default.Check, null, tint = MaterialTheme.colorScheme.primary)
-            if (isSelectedWrong) Icon(Icons.Default.Close, null, tint = MaterialTheme.colorScheme.error)
-            Column(Modifier.weight(1f)) {
-                Text(choice, style = MaterialTheme.typography.titleMedium)
-                if (feedback != null) {
-                    Text(
-                        feedback,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
+            if (showCorrect) Icon(Icons.Default.Check, null)
+            if (isSelectedWrong) Icon(Icons.Default.Close, null)
+            Column(Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(choice, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+                if (feedback != null && game.phase == WordFlowPhase.Result) {
+                    Text(feedback, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -438,26 +415,12 @@ private fun ResultContent(
     val difficultyResource = game.difficultyResource() ?: return
     val completedDurationMillis = state.completedDurationMillis ?: return
     val timeout = game.failure == WordFlowFailure.Timeout
-    Icon(
-        if (timeout) Icons.Default.Timer else Icons.Default.Close,
-        contentDescription = null,
-        tint = if (timeout) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-    )
-    Text(
-        stringResource(
-            if (timeout) AppResource.String.word_flow_timeout_title else AppResource.String.word_flow_wrong_title,
-        ),
-        modifier = Modifier.semantics { heading() },
-        style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.Bold,
-        textAlign = TextAlign.Center,
-    )
-    Text(
-        stringResource(
-            if (timeout) AppResource.String.word_flow_timeout_message else AppResource.String.word_flow_wrong_message,
-        ),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
+    GameFeedback(
+        outcome = if (timeout) GameOutcome.Timeout else GameOutcome.Wrong,
+        detail =
+            stringResource(
+                if (timeout) AppResource.String.word_flow_timeout_message else AppResource.String.word_flow_wrong_message,
+            ),
     )
     ChoiceList(state, onChoiceClick)
     SentenceCard(
@@ -483,17 +446,18 @@ private fun ResultContent(
             ),
         modifier = Modifier.fillMaxWidth(),
     )
-    Button(onClick = onReplayClick, modifier = Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight)) {
-        Icon(Icons.Default.Replay, contentDescription = null)
-        Text(stringResource(AppResource.String.word_flow_replay))
-    }
+    AppButton(
+        label = stringResource(AppResource.String.word_flow_replay),
+        onClick = onReplayClick,
+        modifier = Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight),
+    )
     if (onBackClick != null) {
-        OutlinedButton(
+        AppButton(
+            label = stringResource(AppResource.String.word_flow_back),
             onClick = onBackClick,
             modifier = Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight),
-        ) {
-            Text(stringResource(AppResource.String.word_flow_back))
-        }
+            selected = false,
+        )
     }
 }
 
@@ -790,4 +754,29 @@ private fun WordFlowPausedCompactKazakhPreview() {
 @Composable
 private fun WordFlowPausedStandalonePreview() {
     OquTurboTheme { WordFlowScreen(pausePreviewState("en", WordFlowPhase.Paused), {}, {}, null) }
+}
+
+@Preview(name = "Long prompt", widthDp = 320, heightDp = 844, locale = "kk", fontScale = 1.5f)
+@ScreenshotPreview
+@Composable
+private fun WordFlowLongPreview() {
+    OquTurboTheme(darkTheme = true) { WordFlowScreen(pausePreviewState("kk", WordFlowPhase.Active), {}, {}, {}) }
+}
+
+@Preview(name = "Review", widthDp = 320, heightDp = 2200, locale = "kk", fontScale = 1.5f)
+@ScreenshotPreview
+@Composable
+private fun WordFlowReviewPreview() {
+    OquTurboTheme(darkTheme = true) { WordFlowScreen(compactKazakhState(), {}, {}, {}) }
+}
+
+@Preview(name = "Wide feedback", widthDp = 840, heightDp = 920, locale = "ru", fontScale = 1.5f)
+@ScreenshotPreview
+@Composable
+private fun WordFlowWidePreview() {
+    val state = pausePreviewState("ru", WordFlowPhase.CorrectFeedback)
+    OquTurboTheme(darkTheme = true) {
+        WordFlowScreen(state.copy(game = state.game.copy(selectedAnswer = state.game.round?.prompt?.correctAnswer)), {
+        }, {}, null)
+    }
 }

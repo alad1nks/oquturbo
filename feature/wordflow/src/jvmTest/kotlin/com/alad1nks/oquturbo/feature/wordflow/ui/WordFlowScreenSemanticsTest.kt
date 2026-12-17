@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
+import com.alad1nks.oquturbo.feature.wordflow.model.WordFlowFailure
 import com.alad1nks.oquturbo.feature.wordflow.model.WordFlowPhase
 import com.alad1nks.oquturbo.feature.wordflow.model.WordFlowPrompt
 import com.alad1nks.oquturbo.feature.wordflow.model.WordFlowRound
@@ -204,6 +206,59 @@ class WordFlowScreenSemanticsTest {
             Locale.setDefault(previousLocale)
         }
     }
+
+    @Test
+    fun enlargedFeedbackLocksChoicesAndReviewDistinguishesMistakesFromTimeouts() =
+        runSkikoComposeUiTest(size = Size(320f, 640f)) {
+            val active = activeState()
+            val state = mutableStateOf(active)
+            var selected = ""
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f, fontScale = 1.5f)) {
+                    OquTurboTheme(darkTheme = true) {
+                        WordFlowScreen(state.value, { state.value = active }, { selected = it }, null)
+                    }
+                }
+            }
+            onNodeWithText("spoon").performScrollTo().assertIsDisplayed().performClick()
+            assertEquals("spoon", selected)
+            runOnIdle {
+                state.value =
+                    active.copy(
+                        game = active.game.copy(phase = WordFlowPhase.CorrectFeedback, selectedAnswer = "book"),
+                    )
+            }
+            onNodeWithContentDescription("book. Correct").assertIsNotEnabled()
+            onNodeWithText("window").assertIsNotEnabled()
+            for (failure in listOf(WordFlowFailure.Wrong, WordFlowFailure.Timeout)) {
+                val wrong = failure == WordFlowFailure.Wrong
+                runOnIdle {
+                    state.value =
+                        active.copy(
+                            game =
+                                active.game.copy(
+                                    phase = WordFlowPhase.Result,
+                                    failure = failure,
+                                    selectedAnswer = if (wrong) "spoon" else null,
+                                ),
+                        )
+                }
+                onNodeWithText(if (wrong) "Not quite" else "Time’s up").performScrollTo().assertIsDisplayed()
+                onNodeWithContentDescription(
+                    "book. Correct answer",
+                ).performScrollTo().assertIsDisplayed().assertIsNotEnabled()
+                if (wrong) {
+                    onNodeWithContentDescription(
+                        "spoon. Your answer",
+                    ).performScrollTo().assertIsDisplayed().assertIsNotEnabled()
+                } else {
+                    onNodeWithText("Your answer").assertDoesNotExist()
+                }
+                onNodeWithText("The reader closed the book.").performScrollTo().assertIsDisplayed()
+                onNodeWithText("Replay").performScrollTo().assertIsDisplayed().performClick()
+                onNodeWithText("Pause").assertIsDisplayed()
+            }
+        }
 
     private fun activeState(): WordFlowUiState {
         val prompt =
