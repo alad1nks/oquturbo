@@ -172,7 +172,6 @@ import oquturbo.resources.generated.resources.home_start_training
 import oquturbo.resources.generated.resources.home_title
 import oquturbo.resources.generated.resources.home_today_brand
 import oquturbo.resources.generated.resources.home_today_explore
-import oquturbo.resources.generated.resources.home_today_games
 import oquturbo.resources.generated.resources.home_today_goal
 import oquturbo.resources.generated.resources.home_today_invite
 import oquturbo.resources.generated.resources.home_today_level
@@ -1205,7 +1204,6 @@ object AppResource {
         val home_start_training = Res.string.home_start_training
         val home_today_brand = Res.string.home_today_brand
         val home_today_explore = Res.string.home_today_explore
-        val home_today_games = Res.string.home_today_games
         val home_today_goal = Res.string.home_today_goal
         val home_today_invite = Res.string.home_today_invite
         val home_today_level = Res.string.home_today_level
