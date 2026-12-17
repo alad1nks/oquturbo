@@ -203,18 +203,16 @@ private fun Ready(state: KenKozGameUiState, onStartClick: () -> Unit) {
         GameStagePanel(GameStage.Ready) {
             val example =
                 when (state.mode) {
-                    KenKozGameMode.Characters ->
-                        stringResource(
-                            AppResource.String.kenkoz_game_characters,
-                        ).take(4).map { it.toString() }
-                    KenKozGameMode.FindDifference -> {
-                        val pair =
-                            stringArrayResource(
-                                AppResource.Array.kenkoz_game_difference_pairs,
-                            ).first().split(',')
-                        listOf(pair.last(), pair.first(), pair.first(), pair.first())
+                    KenKozGameMode.Characters -> {
+                        val characters = stringResource(AppResource.String.kenkoz_game_characters)
+                        uniqueStimuli(characters.map(Char::toString)).take(4)
                     }
-                    else -> stringArrayResource(AppResource.Array.kenkoz_game_words).take(4)
+                    KenKozGameMode.FindDifference -> {
+                        val pairs = stringArrayResource(AppResource.Array.kenkoz_game_difference_pairs)
+                        val (regular, different) = differenceStimuli(pairs).first()
+                        listOf(different, regular, regular, regular)
+                    }
+                    else -> uniqueStimuli(stringArrayResource(AppResource.Array.kenkoz_game_words)).take(4)
                 }
             Stimulus(
                 state.mode,
