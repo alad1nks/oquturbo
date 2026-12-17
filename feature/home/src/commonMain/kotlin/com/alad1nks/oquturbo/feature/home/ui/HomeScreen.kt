@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -46,6 +47,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -222,15 +224,23 @@ private fun TodayHeader(state: HomeUiState, welcome: Boolean) {
                 TodayLevel(state)
             }
         } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        stringResource(AppResource.String.home_today_training),
-                        style = MaterialTheme.typography.headlineLarge,
-                    )
-                    TodayLevel(state)
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val title = stringResource(AppResource.String.home_today_training)
+                if (maxWidth / LocalDensity.current.fontScale < 300.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TodaySun(Modifier.size(68.dp))
+                        Text(title, style = MaterialTheme.typography.titleLarge)
+                        TodayLevel(state)
+                    }
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(title, style = MaterialTheme.typography.headlineLarge)
+                            TodayLevel(state)
+                        }
+                        TodaySun(Modifier.size(68.dp))
+                    }
                 }
-                TodaySun(Modifier.size(68.dp))
             }
         }
     }
@@ -321,11 +331,7 @@ private fun TrainingCard(
     }
     val next = training.nextItem
     val count = stringResource(AppResource.String.home_training_progress, training.completedCount, training.totalCount)
-    AppCard(
-        modifier = Modifier.fillMaxWidth(),
-        tone = AppCardTone.Primary,
-        containerColor = if (welcome) colors.background else colors.primaryContainer,
-    ) {
+    TrainingSurface(welcome) {
         Column(
             Modifier.fillMaxWidth().padding(if (welcome) 0.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -387,6 +393,15 @@ private fun TrainingCard(
             )
             TrainingFocusStatus(focus)
         }
+    }
+}
+
+@Composable
+private fun TrainingSurface(welcome: Boolean, content: @Composable () -> Unit) {
+    if (welcome) {
+        content()
+    } else {
+        AppCard(modifier = Modifier.fillMaxWidth(), tone = AppCardTone.Primary) { content() }
     }
 }
 
