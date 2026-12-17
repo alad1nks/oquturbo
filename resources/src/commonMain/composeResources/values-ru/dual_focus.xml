@@ -16,4 +16,5 @@
     <string name="dual_focus_tapped_left">Нажато слева</string>
     <string name="dual_focus_tapped_right">Нажато справа</string>
     <string name="dual_focus_xp">+%1$d XP</string>
+    <string name="dual_focus_target_description">%1$s: %2$s</string>
 </resources>
