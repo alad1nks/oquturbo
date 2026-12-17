@@ -67,3 +67,12 @@ private fun BaspaGameMenuScreenPreview() {
         }
     }
 }
+
+@Preview(name = "Compact menu", widthDp = 320, heightDp = 760, locale = "kk", fontScale = 1.5f)
+@ScreenshotPreview
+@Composable
+private fun BaspaMenuCompactPreview() {
+    OquTurboTheme(darkTheme = true) {
+        BaspaGameMenuScreen(onModeClick = {}, showBackButton = true)
+    }
+}

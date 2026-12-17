@@ -32,6 +32,7 @@ internal class BaspaGameViewModel(
     private val repository: BaspaGameRepository,
     private val gameActivityRepository: GameActivityRepository,
     private val dailyTrainingRepository: DailyTrainingRepository,
+    private val chooseMatch: () -> Boolean = { kotlin.random.Random.nextBoolean() },
 ) : ViewModel() {
     private val _uiState =
         MutableStateFlow(
@@ -67,8 +68,11 @@ internal class BaspaGameViewModel(
             if (sessionInProgress) {
                 recordAtSessionStart = maxOf(recordAtSessionStart, storedRecord)
             }
+            val length = content.wordLengths[wordLengthIndex]
             _uiState.update {
                 it.copy(
+                    exampleMatch = content.allWords.firstOrNull { it.length == length }.orEmpty(),
+                    exampleSkip = content.allWords.firstOrNull { it.length != length }.orEmpty(),
                     record = maxOf(it.record, storedRecord),
                     isRecordLoaded = true,
                     categoryName = content.categories[categoryIndex].name,
@@ -105,7 +109,7 @@ internal class BaspaGameViewModel(
                 resumeSessionTelemetry()
                 _uiState.update { it.copy(phase = BaspaGameUiState.Phase.Playing) }
                 if (_uiState.value.stimulus.isEmpty()) {
-                    scheduleNextRound()
+                    scheduleNextRound(_uiState.value.decision)
                 } else {
                     startTimer()
                 }
@@ -148,6 +152,8 @@ internal class BaspaGameViewModel(
         _uiState.update {
             it.copy(
                 stimulus = stimulus.text,
+                decision = null,
+                previousStimulus = "",
                 shouldTap = stimulus.shouldTap,
                 stimulusColorId = stimulus.colorId,
                 stimulusColorName = stimulus.colorName,
@@ -157,9 +163,24 @@ internal class BaspaGameViewModel(
         if (_uiState.value.phase == BaspaGameUiState.Phase.Playing) startTimer()
     }
 
-    private fun scheduleNextRound(delayMillis: Long = WORDS_GAP_MILLIS) {
+    private fun scheduleNextRound(decision: Decision? = null) {
+        val delayMillis = if (decision == Decision.RuleChange) CHALLENGE_CHANGE_GAP_MILLIS else WORDS_GAP_MILLIS
         timerJob?.cancel()
-        _uiState.update { it.copy(stimulus = "") }
+        _uiState.update {
+            it.copy(
+                previousStimulus =
+                    if (decision == null || decision == Decision.RuleChange) {
+                        ""
+                    } else {
+                        it.stimulus.ifEmpty {
+                            it.previousStimulus
+                        }
+                    },
+                stimulus = "",
+                decision = decision,
+                roundStart = null,
+            )
+        }
         timerJob =
             viewModelScope.launch {
                 delay(delayMillis.milliseconds)
@@ -170,6 +191,7 @@ internal class BaspaGameViewModel(
     }
 
     private fun startTimer() {
+        _uiState.update { it.copy(roundStart = TimeSource.Monotonic.markNow()) }
         val stimulusRoundId = _uiState.value.stimulusRoundId
         timerJob =
             viewModelScope.launch {
@@ -186,7 +208,7 @@ internal class BaspaGameViewModel(
             mistake(mistakeReason)
         } else {
             correctAnswers++
-            scheduleNextRound()
+            scheduleNextRound(Decision.Skip)
         }
     }
 
@@ -212,9 +234,9 @@ internal class BaspaGameViewModel(
                 BaspaGameMode.TextColor -> changeTextColor()
                 else -> Unit
             }
-            scheduleNextRound(CHALLENGE_CHANGE_GAP_MILLIS)
+            scheduleNextRound(Decision.RuleChange)
         } else {
-            scheduleNextRound()
+            scheduleNextRound(Decision.Tap)
         }
     }
 
@@ -324,7 +346,7 @@ internal class BaspaGameViewModel(
             BaspaGameMode.WordLength -> wordLengthWord()
             BaspaGameMode.TextColor -> {
                 val targetColor = content.colors[colorIndex]
-                val shouldTap = listOf(true, false).random()
+                val shouldTap = chooseMatch()
                 val displayedColor =
                     if (shouldTap) {
                         targetColor
@@ -333,7 +355,7 @@ internal class BaspaGameViewModel(
                     }
                 Stimulus(
                     text =
-                        if (listOf(true, false).random()) {
+                        if (kotlin.random.Random.nextBoolean()) {
                             content.colors.random().word
                         } else {
                             content.allWords.random()
@@ -350,7 +372,7 @@ internal class BaspaGameViewModel(
     }
 
     private fun categoryWord(): Stimulus {
-        val shouldTap = listOf(true, false).random()
+        val shouldTap = chooseMatch()
         val currentCategory = content.categories[categoryIndex]
         val otherWords = content.categories.filterIndexed { index, _ -> index != categoryIndex }.flatMap { it.words }
         return Stimulus(
@@ -370,7 +392,7 @@ internal class BaspaGameViewModel(
     }
 
     private fun stimulusForRule(matches: (String) -> Boolean): Stimulus {
-        val shouldTap = listOf(true, false).random()
+        val shouldTap = chooseMatch()
         val words = content.allWords.filter { matches(it) == shouldTap }
         return Stimulus(
             text = words.random(),
@@ -409,7 +431,7 @@ internal class BaspaGameViewModel(
 
     private fun speedReadingStimulus(): Stimulus {
         val allWords = content.allWords
-        val repeat = seenWords.isNotEmpty() && listOf(true, false).random()
+        val repeat = seenWords.isNotEmpty() && chooseMatch()
         val word =
             if (repeat) {
                 seenWords.random()

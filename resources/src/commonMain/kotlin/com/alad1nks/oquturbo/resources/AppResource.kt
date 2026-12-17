@@ -52,6 +52,14 @@ import oquturbo.resources.generated.resources.baspa_game_tap_hint
 import oquturbo.resources.generated.resources.baspa_game_try_again
 import oquturbo.resources.generated.resources.baspa_letters
 import oquturbo.resources.generated.resources.baspa_statements
+import oquturbo.resources.generated.resources.baspa_play_change
+import oquturbo.resources.generated.resources.baspa_play_example
+import oquturbo.resources.generated.resources.baspa_play_hint
+import oquturbo.resources.generated.resources.baspa_play_seconds
+import oquturbo.resources.generated.resources.baspa_play_skip
+import oquturbo.resources.generated.resources.baspa_play_tap
+import oquturbo.resources.generated.resources.baspa_play_target
+import oquturbo.resources.generated.resources.baspa_play_time
 import oquturbo.resources.generated.resources.baspa_title
 import oquturbo.resources.generated.resources.baspa_word_lengths
 import oquturbo.resources.generated.resources.daily_mind_app_name
@@ -1747,6 +1755,14 @@ object AppResource {
         val baspa_game_menu_true_false_title = Res.string.baspa_game_menu_true_false_title
         val baspa_game_menu_word_length_subtitle = Res.string.baspa_game_menu_word_length_subtitle
         val baspa_game_menu_word_length_title = Res.string.baspa_game_menu_word_length_title
+        val baspa_play_change = Res.string.baspa_play_change
+        val baspa_play_example = Res.string.baspa_play_example
+        val baspa_play_hint = Res.string.baspa_play_hint
+        val baspa_play_seconds = Res.string.baspa_play_seconds
+        val baspa_play_skip = Res.string.baspa_play_skip
+        val baspa_play_tap = Res.string.baspa_play_tap
+        val baspa_play_target = Res.string.baspa_play_target
+        val baspa_play_time = Res.string.baspa_play_time
         val baspa_title = Res.string.baspa_title
         val kenkoz_game_back = Res.string.kenkoz_game_back
         val kenkoz_game_characters = Res.string.kenkoz_game_characters

@@ -2,6 +2,9 @@ package com.alad1nks.oquturbo.feature.baspagame.ui
 
 import com.alad1nks.oquturbo.core.data.model.DailyTrainingEntry
 import com.alad1nks.oquturbo.feature.baspagame.model.BaspaGameMode
+import kotlin.time.TimeMark
+
+internal enum class Decision { Tap, Skip, RuleChange }
 
 internal data class BaspaGameUiState(
     val mode: BaspaGameMode,
@@ -15,6 +18,11 @@ internal data class BaspaGameUiState(
     val stimulusColorName: String = "",
     val stimulusRoundId: Long = 0L,
     val shouldTap: Boolean = false,
+    val decision: Decision? = null,
+    val previousStimulus: String = "",
+    val roundStart: TimeMark? = null,
+    val exampleMatch: String = "",
+    val exampleSkip: String = "",
     val score: Int = 0,
     val completedCorrectAnswers: Int? = null,
     val record: Int = 0,

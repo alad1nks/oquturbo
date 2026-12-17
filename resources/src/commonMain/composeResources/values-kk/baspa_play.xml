@@ -1,0 +1,10 @@
+<resources>
+    <string name="baspa_play_change">Жаңа ереже</string>
+    <string name="baspa_play_example">«%1$s» сөзін басыңыз. «%2$s» сөзін өткізіңіз.</string>
+    <string name="baspa_play_hint">Қалғанын өткізіңіз.</string>
+    <string name="baspa_play_seconds">%1$d,%2$d с</string>
+    <string name="baspa_play_skip">Өткізілді</string>
+    <string name="baspa_play_tap">Басу · +1</string>
+    <string name="baspa_play_target">%1$s   /   Мақсат %2$d</string>
+    <string name="baspa_play_time">Уақыт қалды</string>
+</resources>
