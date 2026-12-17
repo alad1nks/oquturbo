@@ -86,9 +86,9 @@ internal class BaspaGameViewModel(
         }
     }
 
-    fun tap() {
+    fun tap(roundId: Long = _uiState.value.stimulusRoundId) {
         val state = _uiState.value
-        if (state.phase != BaspaGameUiState.Phase.Playing || state.stimulus.isEmpty()) return
+        if (!state.isCurrentStimulusRound(roundId)) return
         state.mistakeReasonOnTap()?.let(::mistake) ?: success()
     }
 
@@ -96,6 +96,7 @@ internal class BaspaGameViewModel(
         when (_uiState.value.phase) {
             BaspaGameUiState.Phase.Initial -> {
                 if (!_uiState.value.isRecordLoaded) return
+                seenWords.clear()
                 startSessionTelemetry()
                 _uiState.update { it.copy(phase = BaspaGameUiState.Phase.Playing) }
                 scheduleNextRound()

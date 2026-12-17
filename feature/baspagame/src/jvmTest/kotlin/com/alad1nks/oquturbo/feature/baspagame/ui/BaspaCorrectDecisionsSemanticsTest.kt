@@ -9,10 +9,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -103,6 +105,43 @@ class BaspaCorrectDecisionsSemanticsTest {
             }
         } finally {
             Locale.setDefault(originalLocale)
+        }
+    }
+
+    @Test
+    fun pressStartedDuringFeedbackCannotActivateNextStimulus() {
+        runDesktopComposeUiTest(width = 390, height = 844) {
+            val state =
+                mutableStateOf(
+                    BaspaGameUiState(
+                        mode = BaspaGameMode.WordLength,
+                        wordLength = 4,
+                        phase = BaspaGameUiState.Phase.Playing,
+                        decision = Decision.Skip,
+                        previousStimulus = "sun",
+                    ),
+                )
+            var taps = 0
+            setContent {
+                OquTurboTheme {
+                    BaspaGameScreen(state.value, {}, {}, { taps++ }, {}, {})
+                }
+            }
+            onNodeWithText("sun", useUnmergedTree = true).performTouchInput { down(center) }
+            runOnIdle {
+                state.value =
+                    state.value.copy(
+                        stimulus = "book",
+                        previousStimulus = "",
+                        stimulusRoundId = 1,
+                        decision = null,
+                    )
+            }
+            val next = onNodeWithText("book", useUnmergedTree = true)
+            next.performTouchInput { up() }
+            runOnIdle { assertEquals(0, taps) }
+            next.performTouchInput { click() }
+            runOnIdle { assertEquals(1, taps) }
         }
     }
 
