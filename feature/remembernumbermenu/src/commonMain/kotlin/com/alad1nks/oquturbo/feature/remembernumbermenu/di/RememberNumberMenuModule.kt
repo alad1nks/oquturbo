@@ -7,6 +7,6 @@ import org.koin.dsl.module
 fun rememberNumberMenuModule(showThemeIcon: Boolean) =
     module {
         viewModel {
-            RememberNumberMenuViewModel(showThemeIcon, get())
+            RememberNumberMenuViewModel(showThemeIcon, get(), get())
         }
     }

@@ -8,6 +8,18 @@ import kotlin.test.assertTrue
 
 class RememberNumberAnswerComparisonTest {
     @Test
+    fun explainsOnlyActualTranspositionsAsSwaps() {
+        fun compare(value: String) =
+            requireNotNull(RememberNumberUiState.Mistake(value, 0, "5831", 0).answerComparisonOrNull())
+
+        assertEquals(listOf(2, 3), compare("5381").wrongPositions)
+        assertTrue(compare("5381").isSwap)
+        assertFalse(compare("5551").isSwap)
+        assertFalse(compare("1111").isSwap)
+        assertEquals(listOf(1, 2, 3), compare("1111").wrongPositions)
+    }
+
+    @Test
     fun preservesTenDigitValuesAndMarksOnlyFirstAndLastSubmittedDigitsAsMismatches() {
         val comparison =
             requireNotNull(

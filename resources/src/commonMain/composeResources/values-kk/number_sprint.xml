@@ -1,0 +1,11 @@
+<resources>
+    <string name="remember_number_clear">Тазарту</string>
+    <string name="remember_number_configuration">Ұзындығы: %1$d · Цифрлар: %2$s</string>
+    <string name="remember_number_delete">Өшіру</string>
+    <string name="remember_number_memorize">Есте сақтаңыз</string>
+    <string name="remember_number_mismatches">Қате орындар: %1$s</string>
+    <string name="remember_number_next">Дұрыс! Келесі санды есте сақтаңыз</string>
+    <string name="remember_number_recall">Санды енгізіңіз</string>
+    <string name="remember_number_swapped">%1$d және %2$d орындарындағы цифрлар ауысып кеткен.</string>
+    <string name="remember_number_target">Күндік мақсат: %1$d</string>
+</resources>

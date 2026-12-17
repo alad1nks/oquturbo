@@ -1,161 +1,174 @@
 package com.alad1nks.oquturbo.feature.remembernumber.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.keyframes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Backspace
+import androidx.compose.material.icons.outlined.Clear
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
+import com.alad1nks.oquturbo.resources.AppResource
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun NumberDisplay(
+    value: String,
+    length: Int,
+    reading: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = colors.surface,
+        shape = MaterialTheme.shapes.large,
+        border = if (reading) null else BorderStroke(OquTurboLayout.focusStroke, colors.primary),
+    ) {
+        BoxWithConstraints(
+            Modifier.heightIn(min = if (reading) 160.dp else 84.dp).padding(12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            val size = minOf(if (reading) 72f else 44f, maxWidth.value / length / LocalDensity.current.fontScale)
+            Row(
+                modifier =
+                    Modifier.clearAndSetSemantics {
+                        if (reading) contentDescription = value.toList().joinToString(" ")
+                    },
+            ) {
+                repeat(length) { index ->
+                    Text(
+                        text = value.getOrNull(index)?.toString() ?: "–",
+                        fontSize = size.sp,
+                        lineHeight = (size * 1.2f).sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (index < value.length) colors.onSurface else colors.outline,
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Composable
 internal fun RememberNumberTextField(
     value: String,
     onValueChange: (String) -> Unit,
     maxLength: Int,
-    backgroundColor: @Composable (Int) -> Color,
-    borderColor: @Composable (Int) -> Color,
-    showFocusedPlaceholder: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    var textFieldValue by remember(value) {
-        mutableStateOf(
-            value =
-                TextFieldValue(
-                    text = value,
-                    selection = TextRange(value.length),
-                ),
+    val hint = stringResource(AppResource.String.remember_number_recall)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        BasicTextField(
+            value = TextFieldValue(value, TextRange(value.length)),
+            onValueChange = { next -> onValueChange(next.text.filter { it in '0'..'9' }.take(maxLength)) },
+            modifier = modifier.semantics { contentDescription = hint },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, showKeyboardOnFocus = false),
+            decorationBox = { innerTextField ->
+                Box {
+                    Box(Modifier.size(1.dp).alpha(0f)) { innerTextField() }
+                    NumberDisplay(value, maxLength, reading = false)
+                }
+            },
         )
-    }
-
-    BasicTextField(
-        value = textFieldValue,
-        onValueChange = { newText ->
-            if (value.length >= maxLength) {
-                return@BasicTextField
-            }
-
-            val filtered = newText.text.filter { it.isDigit() }.take(maxLength)
-            onValueChange(filtered)
-        },
-        modifier = modifier,
-        keyboardOptions =
-            KeyboardOptions(
-                keyboardType = KeyboardType.Number,
-                imeAction = ImeAction.Done,
-            ),
-        decorationBox = {
-            BoxWithConstraints(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
-                val itemsPerRow = if (maxLength <= 5) maxLength else (maxLength + 1) / 2
-                val horizontalSpacing = if (maxLength <= 5) 12.dp else 8.dp
-                val availableTileWidth =
-                    (maxWidth - horizontalSpacing * (itemsPerRow - 1)) / itemsPerRow
-                val tileSize = minOf(availableTileWidth, 72.dp)
-
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement =
-                        Arrangement.spacedBy(
-                            space = horizontalSpacing,
-                            alignment = Alignment.CenterHorizontally,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    maxItemsInEachRow = itemsPerRow,
-                ) {
-                    repeat(maxLength) { index ->
-                        val char = value.getOrNull(index)
-                        val isFocused = index == value.length
-                        val shape = RoundedCornerShape(16.dp)
-
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(tileSize)
-                                    .clip(shape)
-                                    .background(backgroundColor(index))
-                                    .border(
-                                        width = 2.dp,
-                                        color = borderColor(index),
-                                        shape = shape,
-                                    ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (char != null) {
-                                Text(
-                                    text = char.toString(),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            } else if (isFocused && showFocusedPlaceholder) {
-                                FocusedPlaceHolder()
-                            }
+        for (row in 0..3) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                repeat(3) { column ->
+                    val key = row * 3 + column + 1
+                    val digit = if (key == 11) "0" else key.toString()
+                    val icon =
+                        when (key) {
+                            10 -> Icons.Outlined.Clear
+                            12 -> Icons.AutoMirrored.Outlined.Backspace
+                            else -> null
                         }
+                    val label =
+                        when (key) {
+                            10 -> stringResource(AppResource.String.remember_number_clear)
+                            12 -> stringResource(AppResource.String.remember_number_delete)
+                            else -> digit
+                        }
+                    NumberKey(label, icon, Modifier.weight(1f)) {
+                        val next =
+                            when (key) {
+                                10 -> ""
+                                12 -> value.dropLast(1)
+                                else -> (value + digit).take(maxLength)
+                            }
+                        onValueChange(next)
                     }
                 }
             }
-        },
-    )
+        }
+    }
 }
 
 @Composable
-private fun FocusedPlaceHolder(modifier: Modifier = Modifier) {
-    val animateFloatAsState by animateFloatAsState(
-        targetValue = 1f,
-        animationSpec =
-            infiniteRepeatable(
-                animation =
-                    keyframes {
-                        durationMillis = 1000
-                        0f at 0 using LinearEasing
-                        1f at 500 using LinearEasing
-                        0f at 1000 using LinearEasing
-                    },
-                repeatMode = RepeatMode.Reverse,
-            ),
-    )
-
-    AnimatedVisibility(
-        visible = animateFloatAsState > 0.5f,
-        modifier = modifier,
+private fun NumberKey(
+    label: String,
+    icon: ImageVector?,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 52.dp).semantics { role = Role.Button },
+        interactionSource = interactions,
+        color = colors.surface,
+        shape = MaterialTheme.shapes.small,
+        border =
+            if (focused) {
+                BorderStroke(
+                    OquTurboLayout.focusStroke,
+                    colors.primary,
+                )
+            } else {
+                BorderStroke(1.dp, colors.outline)
+            },
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .width(2.dp)
-                    .height(32.dp)
-                    .background(MaterialTheme.colorScheme.onSurface),
-        )
+        Box(contentAlignment = Alignment.Center) {
+            if (icon == null) {
+                Text(label, style = MaterialTheme.typography.titleLarge)
+            } else {
+                Icon(icon, contentDescription = label)
+            }
+        }
     }
 }

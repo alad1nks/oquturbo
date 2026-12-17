@@ -34,6 +34,40 @@ import kotlin.time.TimeSource
 @OptIn(ExperimentalCoroutinesApi::class)
 class RememberNumberViewModelTest {
     @Test
+    fun normalizedDigitsAndLengthDefineEachSeries() =
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            try {
+                val storage = TestStorage()
+                for (length in listOf(4, 10)) {
+                    val model = createViewModel(storage, maxLength = length, availableDigits = "101")
+                    assertEquals("01", model.digits)
+                    model.start()
+                    runCurrent()
+                    advanceTimeBy(1699)
+                    assertIs<RememberNumberUiState.Reading>(model.uiState.value)
+                    advanceTimeBy(1)
+                    runCurrent()
+                    assertEquals(RememberNumberUiState.Writing("", 0), model.uiState.value)
+                    model.writeText("2".repeat(length))
+                    model.writeText("")
+                    runCurrent()
+                    assertIs<RememberNumberUiState.Mistake>(model.uiState.value)
+                    model.viewModelScope.cancel()
+                }
+                val sessions = GameActivityRepository(storage).observeSessions().first()
+                assertEquals(2, sessions.size)
+                assertEquals(null, sessions.single { it.mode == GameModeId.NumberSprintBinary }.variantId)
+                assertEquals(
+                    "length:10;digits:01",
+                    sessions.single { it.mode == GameModeId.NumberSprintCustom }.variantId,
+                )
+            } finally {
+                Dispatchers.resetMain()
+            }
+        }
+
+    @Test
     fun acknowledgementUsesRepositoryReturnedTrueAndFalse() =
         runTest {
             Dispatchers.setMain(StandardTestDispatcher(testScheduler))

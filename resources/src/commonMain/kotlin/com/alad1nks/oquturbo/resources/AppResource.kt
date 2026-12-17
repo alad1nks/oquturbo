@@ -541,6 +541,9 @@ import oquturbo.resources.generated.resources.profile_unlock_training_format
 import oquturbo.resources.generated.resources.profile_unlocked
 import oquturbo.resources.generated.resources.profile_xp_format
 import oquturbo.resources.generated.resources.profile_xp_to_next_format
+import oquturbo.resources.generated.resources.remember_number_clear
+import oquturbo.resources.generated.resources.remember_number_configuration
+import oquturbo.resources.generated.resources.remember_number_delete
 import oquturbo.resources.generated.resources.remember_number_duration_less_than_one_second
 import oquturbo.resources.generated.resources.remember_number_duration_minutes
 import oquturbo.resources.generated.resources.remember_number_duration_minutes_seconds
@@ -554,6 +557,7 @@ import oquturbo.resources.generated.resources.remember_number_game_start
 import oquturbo.resources.generated.resources.remember_number_game_try_again
 import oquturbo.resources.generated.resources.remember_number_game_your_answer
 import oquturbo.resources.generated.resources.remember_number_game_your_answer_description
+import oquturbo.resources.generated.resources.remember_number_memorize
 import oquturbo.resources.generated.resources.remember_number_menu_item_binary_subtitle
 import oquturbo.resources.generated.resources.remember_number_menu_item_binary_title
 import oquturbo.resources.generated.resources.remember_number_menu_item_classic_subtitle
@@ -568,7 +572,12 @@ import oquturbo.resources.generated.resources.remember_number_menu_item_custom_s
 import oquturbo.resources.generated.resources.remember_number_menu_item_custom_title
 import oquturbo.resources.generated.resources.remember_number_menu_subtitle
 import oquturbo.resources.generated.resources.remember_number_menu_title
+import oquturbo.resources.generated.resources.remember_number_mismatches
+import oquturbo.resources.generated.resources.remember_number_next
+import oquturbo.resources.generated.resources.remember_number_recall
 import oquturbo.resources.generated.resources.remember_number_result_duration
+import oquturbo.resources.generated.resources.remember_number_swapped
+import oquturbo.resources.generated.resources.remember_number_target
 import oquturbo.resources.generated.resources.remember_number_title
 import oquturbo.resources.generated.resources.reminder_accepted
 import oquturbo.resources.generated.resources.reminder_after_practice
@@ -1788,6 +1797,15 @@ object AppResource {
         val remember_number_game_new_record = Res.string.remember_number_game_new_record
         val remember_number_game_record = Res.string.remember_number_game_record
         val remember_number_game_score = Res.string.remember_number_game_score
+        val remember_number_clear = Res.string.remember_number_clear
+        val remember_number_configuration = Res.string.remember_number_configuration
+        val remember_number_delete = Res.string.remember_number_delete
+        val remember_number_memorize = Res.string.remember_number_memorize
+        val remember_number_mismatches = Res.string.remember_number_mismatches
+        val remember_number_next = Res.string.remember_number_next
+        val remember_number_recall = Res.string.remember_number_recall
+        val remember_number_swapped = Res.string.remember_number_swapped
+        val remember_number_target = Res.string.remember_number_target
         val remember_number_game_start = Res.string.remember_number_game_start
         val remember_number_game_try_again = Res.string.remember_number_game_try_again
         val remember_number_game_your_answer = Res.string.remember_number_game_your_answer

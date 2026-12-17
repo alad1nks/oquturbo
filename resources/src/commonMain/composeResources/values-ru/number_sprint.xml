@@ -1,0 +1,11 @@
+<resources>
+    <string name="remember_number_clear">Сброс</string>
+    <string name="remember_number_configuration">Длина: %1$d · Цифры: %2$s</string>
+    <string name="remember_number_delete">Стереть</string>
+    <string name="remember_number_memorize">Запомните</string>
+    <string name="remember_number_mismatches">Ошибки на позициях: %1$s</string>
+    <string name="remember_number_next">Верно! Запомните следующее число</string>
+    <string name="remember_number_recall">Введите число</string>
+    <string name="remember_number_swapped">Цифры на позициях %1$d и %2$d поменялись местами.</string>
+    <string name="remember_number_target">Цель дня: %1$d</string>
+</resources>
