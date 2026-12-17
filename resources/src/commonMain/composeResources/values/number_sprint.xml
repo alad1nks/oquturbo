@@ -1,4 +1,5 @@
 <resources>
+    <string name="remember_number_auto_check">Your answer is checked as soon as you enter the last digit.</string>
     <string name="remember_number_clear">Clear</string>
     <string name="remember_number_configuration">Length: %1$d · Digits: %2$s</string>
     <string name="remember_number_delete">Delete</string>

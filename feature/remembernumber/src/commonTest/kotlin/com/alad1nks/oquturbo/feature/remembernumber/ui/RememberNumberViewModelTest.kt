@@ -34,6 +34,29 @@ import kotlin.time.TimeSource
 @OptIn(ExperimentalCoroutinesApi::class)
 class RememberNumberViewModelTest {
     @Test
+    fun rapidKeypadEditsUseLatestInputWithoutWaitingForRecomposition() =
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            try {
+                val model = createViewModel(TestStorage(), maxLength = 4)
+                model.start()
+                runCurrent()
+                advanceTimeBy(1700)
+                runCurrent()
+
+                model.writeText { it + "0" }
+                model.writeText { it + "7" }
+                assertEquals("07", model.uiState.value.text)
+                model.writeText { it.dropLast(1) }
+                model.writeText { it + "8" }
+                assertEquals("08", model.uiState.value.text)
+                model.viewModelScope.cancel()
+            } finally {
+                Dispatchers.resetMain()
+            }
+        }
+
+    @Test
     fun normalizedDigitsAndLengthDefineEachSeries() =
         runTest {
             Dispatchers.setMain(StandardTestDispatcher(testScheduler))
@@ -49,8 +72,8 @@ class RememberNumberViewModelTest {
                     advanceTimeBy(1)
                     runCurrent()
                     assertEquals(RememberNumberUiState.Writing("", 0), model.uiState.value)
-                    model.writeText("2".repeat(length))
-                    model.writeText("")
+                    model.writeText { "2".repeat(length) }
+                    model.writeText { "" }
                     runCurrent()
                     assertIs<RememberNumberUiState.Mistake>(model.uiState.value)
                     model.viewModelScope.cancel()
@@ -170,14 +193,14 @@ class RememberNumberViewModelTest {
                                 val answer = assertIs<RememberNumberUiState.Reading>(vm.uiState.value).text
                                 advanceTimeBy(1_700)
                                 runCurrent()
-                                vm.writeText(answer)
+                                vm.writeText { answer }
                                 runCurrent()
                             }
                             advanceTimeBy(1_700)
                             runCurrent()
                             assertIs<RememberNumberUiState.Writing>(vm.uiState.value)
                             clock += 65_999.milliseconds
-                            vm.writeText("x".repeat(length))
+                            vm.writeText { "x".repeat(length) }
                             runCurrent()
                             val pending = assertIs<RememberNumberUiState.Mistake>(vm.uiState.value)
                             assertEquals(65_999L, pending.completedDurationMillis)
@@ -205,7 +228,7 @@ class RememberNumberViewModelTest {
                             advanceTimeBy(1_700)
                             runCurrent()
                             clock += 999.milliseconds
-                            vm.writeText("x".repeat(length))
+                            vm.writeText { "x".repeat(length) }
                             runCurrent()
                             assertEquals(
                                 999L,
@@ -337,13 +360,13 @@ class RememberNumberViewModelTest {
         advanceTimeBy(1_700)
         runCurrent()
         repeat(score) {
-            viewModel.writeText("0")
+            viewModel.writeText { "0" }
             runCurrent()
             advanceTimeBy(1_000)
             runCurrent()
         }
         beforeFailure()
-        viewModel.writeText("1")
+        viewModel.writeText { "1" }
         runCurrent()
     }
 

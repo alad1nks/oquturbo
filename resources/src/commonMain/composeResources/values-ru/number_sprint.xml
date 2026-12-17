@@ -1,4 +1,5 @@
 <resources>
+    <string name="remember_number_auto_check">Ответ проверяется сразу после ввода последней цифры.</string>
     <string name="remember_number_clear">Сброс</string>
     <string name="remember_number_configuration">Длина: %1$d · Цифры: %2$s</string>
     <string name="remember_number_delete">Стереть</string>
