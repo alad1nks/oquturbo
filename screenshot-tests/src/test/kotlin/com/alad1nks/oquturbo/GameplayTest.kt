@@ -19,12 +19,14 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
 import com.alad1nks.oquturbo.core.ui.component.AnimatedGameStateOverlay
+import com.alad1nks.oquturbo.core.ui.component.AppBackButton
 import com.alad1nks.oquturbo.core.ui.component.AppButton
 import com.alad1nks.oquturbo.core.ui.component.GameFeedback
 import com.alad1nks.oquturbo.core.ui.component.GameHeader
@@ -32,6 +34,7 @@ import com.alad1nks.oquturbo.core.ui.component.GameOutcome
 import com.alad1nks.oquturbo.core.ui.component.GameScoreBadge
 import com.alad1nks.oquturbo.core.ui.component.GameStateOverlay
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalTestApi::class)
@@ -45,7 +48,12 @@ class GameplayTest {
                 CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
                     OquTurboTheme {
                         Column(Modifier.width(280.dp)) {
-                            GameHeader("Score", score.value, "Record", "100")
+                            GameHeader(
+                                "Score",
+                                score.value,
+                                "Record",
+                                "2147483646",
+                            ) { AppBackButton({}) }
                             GameScoreBadge("Timer", "0:13", Modifier.testTag("timer"))
                             AppButton("Answer", {}, Modifier.testTag("answer"))
                             outcome.value?.let { GameFeedback(it) }
@@ -56,6 +64,14 @@ class GameplayTest {
 
             fun bounds() = listOf("timer", "answer").map { onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
             val original = bounds()
+            runOnIdle { score.value = "2147483647" }
+            for (value in listOf("2147483647", "2147483646")) {
+                val text = onNodeWithText(value, useUnmergedTree = true)
+                val visible = text.fetchSemanticsNode().boundsInRoot.width
+                assertTrue(visible >= text.fetchSemanticsNode().size.width - 1)
+            }
+            assertEquals(original, bounds())
+            runOnIdle { score.value = "9" }
             for (result in GameOutcome.entries) {
                 runOnIdle {
                     score.value += "9"
