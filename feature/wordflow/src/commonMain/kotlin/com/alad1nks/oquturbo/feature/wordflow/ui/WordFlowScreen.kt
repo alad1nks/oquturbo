@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
 import com.alad1nks.oquturbo.core.ui.component.AppBackButton
@@ -224,7 +225,7 @@ internal fun WordFlowScreen(
                                     sentence,
                                 ),
                             modifier = Modifier.heightIn(min = readingHeight),
-                            compact = compactReading,
+                            compact = this@BoxWithConstraints.maxWidth < 360.dp,
                         )
                         ChoiceList(state, onChoiceClick)
                         Text(stringResource(AppResource.String.word_flow_record_value, state.record))
@@ -337,7 +338,11 @@ private fun SentenceCard(
                     },
                 style =
                     if (compact) {
-                        MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
+                        MaterialTheme.typography.headlineSmall.copy(
+                            fontSize = 18.sp,
+                            lineHeight = 26.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
                     } else {
                         MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
                     },
