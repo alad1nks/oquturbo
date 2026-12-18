@@ -1,0 +1,14 @@
+<resources>
+    <string name="rule_switch_practice">Еркін жаттығу</string>
+    <string name="rule_switch_guide">Әр дұрыс жауаптан кейін ереже өзгереді. Жауапқа алдымен 6, кейін 5 және 4 секунд беріледі. 5 цифры шықпайды.</string>
+    <string name="rule_switch_example">Мысал</string>
+    <string name="rule_switch_next">Келесі ереже: %1$s</string>
+    <string name="rule_switch_end">Қателессеңіз немесе уақыт бітсе, ойын аяқталады.</string>
+    <string name="rule_switch_left">Қалды</string>
+    <string name="rule_switch_seconds">%1$d,%2$d с</string>
+    <string name="rule_switch_hint">Көрсетілген ережеге сай жауап беріңіз.</string>
+    <string name="rule_switch_see">Нәтижені көру</string>
+    <string name="rule_switch_count">Дұрыс жауаптар саны: %1$d</string>
+    <string name="rule_switch_xp">+%1$d XP</string>
+    <string name="rule_switch_duration">Ойын уақыты: %1$s</string>
+</resources>

@@ -716,21 +716,30 @@ import oquturbo.resources.generated.resources.rule_switch_below
 import oquturbo.resources.generated.resources.rule_switch_chosen
 import oquturbo.resources.generated.resources.rule_switch_correct
 import oquturbo.resources.generated.resources.rule_switch_correct_answer
+import oquturbo.resources.generated.resources.rule_switch_count
 import oquturbo.resources.generated.resources.rule_switch_description
 import oquturbo.resources.generated.resources.rule_switch_digit
+import oquturbo.resources.generated.resources.rule_switch_duration
+import oquturbo.resources.generated.resources.rule_switch_end
 import oquturbo.resources.generated.resources.rule_switch_even
+import oquturbo.resources.generated.resources.rule_switch_example
 import oquturbo.resources.generated.resources.rule_switch_exit
+import oquturbo.resources.generated.resources.rule_switch_guide
+import oquturbo.resources.generated.resources.rule_switch_hint
 import oquturbo.resources.generated.resources.rule_switch_instructions
+import oquturbo.resources.generated.resources.rule_switch_left
 import oquturbo.resources.generated.resources.rule_switch_loading_record
 import oquturbo.resources.generated.resources.rule_switch_magnitude
 import oquturbo.resources.generated.resources.rule_switch_mode
 import oquturbo.resources.generated.resources.rule_switch_new_record
+import oquturbo.resources.generated.resources.rule_switch_next
 import oquturbo.resources.generated.resources.rule_switch_odd
 import oquturbo.resources.generated.resources.rule_switch_parity
 import oquturbo.resources.generated.resources.rule_switch_pause
 import oquturbo.resources.generated.resources.rule_switch_paused_message
 import oquturbo.resources.generated.resources.rule_switch_paused_title
 import oquturbo.resources.generated.resources.rule_switch_placeholder
+import oquturbo.resources.generated.resources.rule_switch_practice
 import oquturbo.resources.generated.resources.rule_switch_ready_title
 import oquturbo.resources.generated.resources.rule_switch_record
 import oquturbo.resources.generated.resources.rule_switch_record_unavailable
@@ -743,11 +752,14 @@ import oquturbo.resources.generated.resources.rule_switch_save_failed
 import oquturbo.resources.generated.resources.rule_switch_saving_result
 import oquturbo.resources.generated.resources.rule_switch_score
 import oquturbo.resources.generated.resources.rule_switch_score_value
+import oquturbo.resources.generated.resources.rule_switch_seconds
+import oquturbo.resources.generated.resources.rule_switch_see
 import oquturbo.resources.generated.resources.rule_switch_start
 import oquturbo.resources.generated.resources.rule_switch_time_remaining
 import oquturbo.resources.generated.resources.rule_switch_timeout_title
 import oquturbo.resources.generated.resources.rule_switch_title
 import oquturbo.resources.generated.resources.rule_switch_wrong_title
+import oquturbo.resources.generated.resources.rule_switch_xp
 import oquturbo.resources.generated.resources.stats_activity_completed
 import oquturbo.resources.generated.resources.stats_activity_games_only
 import oquturbo.resources.generated.resources.stats_activity_none
@@ -1122,13 +1134,24 @@ object AppResource {
         val practice_date_format = Res.string.practice_date_format
 
         val rule_switch_title = Res.string.rule_switch_title
+        val rule_switch_count = Res.string.rule_switch_count
         val rule_switch_description = Res.string.rule_switch_description
+        val rule_switch_duration = Res.string.rule_switch_duration
+        val rule_switch_end = Res.string.rule_switch_end
+        val rule_switch_example = Res.string.rule_switch_example
+        val rule_switch_guide = Res.string.rule_switch_guide
+        val rule_switch_hint = Res.string.rule_switch_hint
+        val rule_switch_left = Res.string.rule_switch_left
         val rule_switch_mode = Res.string.rule_switch_mode
+        val rule_switch_next = Res.string.rule_switch_next
+        val rule_switch_practice = Res.string.rule_switch_practice
         val rule_switch_ready_title = Res.string.rule_switch_ready_title
         val rule_switch_instructions = Res.string.rule_switch_instructions
         val rule_switch_score = Res.string.rule_switch_score
         val rule_switch_record = Res.string.rule_switch_record
         val rule_switch_record_value = Res.string.rule_switch_record_value
+        val rule_switch_seconds = Res.string.rule_switch_seconds
+        val rule_switch_see = Res.string.rule_switch_see
         val rule_switch_start = Res.string.rule_switch_start
         val rule_switch_retry = Res.string.rule_switch_retry
         val rule_switch_back = Res.string.rule_switch_back
@@ -1159,6 +1182,7 @@ object AppResource {
         val rule_switch_correct_answer = Res.string.rule_switch_correct_answer
         val rule_switch_exit = Res.string.rule_switch_exit
         val rule_switch_score_value = Res.string.rule_switch_score_value
+        val rule_switch_xp = Res.string.rule_switch_xp
         val symbol_count_title = Res.string.symbol_count_title
         val symbol_count_description = Res.string.symbol_count_description
         val symbol_count_mode = Res.string.symbol_count_mode
