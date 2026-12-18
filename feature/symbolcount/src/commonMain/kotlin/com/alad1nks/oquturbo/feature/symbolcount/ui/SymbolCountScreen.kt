@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -24,20 +25,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -47,6 +44,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -60,9 +58,14 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
+import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboType
+import com.alad1nks.oquturbo.core.designsystem.theme.success
 import com.alad1nks.oquturbo.core.ui.component.AppBackButton
+import com.alad1nks.oquturbo.core.ui.component.AppButton
+import com.alad1nks.oquturbo.core.ui.component.AppButtonState
 import com.alad1nks.oquturbo.core.ui.component.GameHeaderActionButton
 import com.alad1nks.oquturbo.core.ui.component.GameResultCard
+import com.alad1nks.oquturbo.core.ui.component.GameResultSummary
 import com.alad1nks.oquturbo.core.ui.component.GameScoreBadge
 import com.alad1nks.oquturbo.core.ui.component.GameStage
 import com.alad1nks.oquturbo.core.ui.component.GameStagePanel
@@ -76,7 +79,6 @@ import com.alad1nks.oquturbo.feature.symbolcount.model.SymbolCountPhase
 import com.alad1nks.oquturbo.feature.symbolcount.model.SymbolCountState
 import com.alad1nks.oquturbo.resources.AppResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.ceil
 
 @Composable
 internal fun SymbolCountRoute(viewModel: SymbolCountViewModel, onBackClick: (() -> Unit)?) {
@@ -124,76 +126,36 @@ internal fun SymbolCountScreen(
     onRetrySaveClick: () -> Unit = {},
 ) {
     BoxWithConstraints(modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding()) {
-        val fieldSide = (maxHeight - 390.dp).coerceIn(180.dp, 320.dp).coerceAtMost(maxWidth - 32.dp)
-        val horizontal = if (maxWidth < 360.dp) OquTurboLayout.compactGameGutter else OquTurboLayout.pageGutter
+        val game = state.game
+        val playing = game.phase == SymbolCountPhase.Active || game.phase == SymbolCountPhase.Correct
+        val compact = maxHeight < 720.dp || LocalDensity.current.fontScale > 1.2f
+        val scroll = key(game.phase) { rememberScrollState() }
         Column(
             Modifier.align(Alignment.TopCenter).widthIn(max = OquTurboLayout.playMaxWidth).fillMaxWidth()
-                .padding(horizontal = horizontal)
-                .verticalScroll(rememberScrollState()),
+                .padding(horizontal = OquTurboLayout.pageGutter)
+                .verticalScroll(scroll)
+                .padding(vertical = if (playing && compact) 4.dp else 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(if (playing && compact) 8.dp else 16.dp),
         ) {
-            SymbolCountHeader(state, onBackClick)
-            when (state.game.phase) {
-                SymbolCountPhase.Ready -> ReadyContent(state, onStartClick, onReloadClick)
-                SymbolCountPhase.Active, SymbolCountPhase.Correct ->
-                    PlayingContent(
-                        state,
-                        onAnswerClick,
-                        onPauseClick,
-                        fieldSide,
-                    )
-                SymbolCountPhase.Paused -> PausedContent(onResumeClick)
-                SymbolCountPhase.Result ->
-                    ResultContent(
-                        state,
-                        onStartClick,
+            if (playing) {
+                PlayingContent(state, onAnswerClick, onPauseClick, onBackClick, maxHeight, compact)
+            } else {
+                when (game.phase) {
+                    SymbolCountPhase.Ready -> ReadyContent(state, onStartClick, onReloadClick)
+                    SymbolCountPhase.Paused -> PausedContent(onResumeClick)
+                    SymbolCountPhase.Result -> ResultContent(state, onStartClick, onReloadClick, onRetrySaveClick)
+                    else -> Unit
+                }
+                if (onBackClick != null) {
+                    AppButton(
+                        stringResource(AppResource.String.symbol_count_back),
                         onBackClick,
-                        onReloadClick,
-                        onRetrySaveClick,
+                        Modifier.fillMaxWidth(),
+                        selected = false,
                     )
+                }
             }
-            Box(Modifier.size(12.dp))
-        }
-    }
-}
-
-@Composable
-private fun SymbolCountHeader(state: SymbolCountUiState, onBackClick: (() -> Unit)?) {
-    val stacked = LocalDensity.current.fontScale > 1.2f || state.game.score >= 1000 || state.record >= 1000
-    val best =
-        if (state.isRecordLoading || state.recordLoadFailed) {
-            stringResource(AppResource.String.symbol_count_placeholder)
-        } else {
-            state.record.toString()
-        }
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (onBackClick != null) {
-            AppBackButton(
-                onBackClick,
-                contentDescription = stringResource(AppResource.String.symbol_count_back),
-            )
-        }
-        if (stacked) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                GameScoreBadge(
-                    stringResource(AppResource.String.symbol_count_score),
-                    state.game.score.toString(),
-                    Modifier.fillMaxWidth(),
-                )
-                GameScoreBadge(stringResource(AppResource.String.symbol_count_record), best, Modifier.fillMaxWidth())
-            }
-        } else {
-            GameScoreBadge(
-                stringResource(AppResource.String.symbol_count_score),
-                state.game.score.toString(),
-                Modifier.weight(1f),
-            )
-            GameScoreBadge(stringResource(AppResource.String.symbol_count_record), best, Modifier.weight(1f))
         }
     }
 }
@@ -204,65 +166,51 @@ private fun ReadyContent(
     onStartClick: () -> Unit,
     onReloadClick: () -> Unit,
 ) {
-    GameStagePanel(
-        stage = GameStage.Ready,
-        modifier = Modifier.widthIn(max = OquTurboLayout.playMaxWidth).fillMaxWidth(),
+    val strings = AppResource.String
+    val colors = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    Text(
+        stringResource(strings.symbol_count_practice),
+        style = OquTurboType.metadata,
+        color = colors.primary,
+        textAlign = TextAlign.Center,
+    )
+    Text(
+        stringResource(strings.symbol_count_ready_title),
+        Modifier.semantics { heading() },
+        style = type.headlineLarge,
+        textAlign = TextAlign.Center,
+    )
+    Text(stringResource(strings.games_skill_attention), style = type.titleLarge, color = colors.primary)
+    Column(
+        Modifier.fillMaxWidth().background(colors.surface, MaterialTheme.shapes.medium).padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            stringResource(AppResource.String.symbol_count_mode),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            stringResource(AppResource.String.symbol_count_ready_title),
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            stringResource(AppResource.String.symbol_count_instructions),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            CountShape.entries.forEach { SymbolGlyph(it, Modifier.size(32.dp)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            listOf(CountShape.Circle, CountShape.Triangle, CountShape.Square, CountShape.Circle).forEach {
+                SymbolGlyph(it, Modifier.size(36.dp))
+            }
         }
-        Text(
-            if (state.recordLoadFailed) {
-                stringResource(AppResource.String.symbol_count_record_unavailable)
-            } else if (state.isRecordLoading) {
-                stringResource(AppResource.String.symbol_count_loading_record)
-            } else {
-                stringResource(AppResource.String.symbol_count_record_value, state.record)
-            },
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
-        Button(
-            onClick =
-                if (state.recordLoadFailed) {
-                    onReloadClick
-                } else {
-                    onStartClick
-                },
-            enabled = !state.isRecordLoading,
-            modifier = Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight),
-        ) {
-            Icon(Icons.Default.PlayArrow, contentDescription = null)
-            Text(
-                stringResource(
-                    if (state.recordLoadFailed) {
-                        AppResource.String.symbol_count_retry_load
-                    } else {
-                        AppResource.String.symbol_count_start
-                    },
-                ),
-            )
-        }
+        Text(stringResource(strings.symbol_count_example), style = type.titleMedium, textAlign = TextAlign.Center)
     }
+    Text(stringResource(strings.symbol_count_guide), style = type.bodyLarge, textAlign = TextAlign.Center)
+    Text(stringResource(strings.symbol_count_instructions), style = type.bodyLarge, textAlign = TextAlign.Center)
+    Text(
+        when {
+            state.recordLoadFailed -> stringResource(strings.symbol_count_record_unavailable)
+            state.isRecordLoading -> stringResource(strings.symbol_count_loading_record)
+            else -> stringResource(strings.symbol_count_record_value, state.record)
+        },
+        style = type.titleMedium,
+        textAlign = TextAlign.Center,
+    )
+    AppButton(
+        stringResource(if (state.recordLoadFailed) strings.symbol_count_retry_load else strings.symbol_count_start),
+        if (state.recordLoadFailed) onReloadClick else onStartClick,
+        Modifier.fillMaxWidth(),
+        state = if (state.isRecordLoading) AppButtonState.Disabled else AppButtonState.Default,
+    )
 }
 
 @Composable
@@ -300,77 +248,117 @@ private fun PausedContent(onResumeClick: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Button(
-            onClick = onResumeClick,
-            modifier = Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight),
-        ) {
-            Icon(Icons.Filled.PlayArrow, contentDescription = null)
-            Text(stringResource(AppResource.String.symbol_count_resume))
-        }
+        AppButton(stringResource(AppResource.String.symbol_count_resume), onResumeClick, Modifier.fillMaxWidth())
     }
 }
+
+@Composable
+private fun clock(seconds: Long): String =
+    stringResource(
+        AppResource.String.symbol_count_clock,
+        (seconds / 60).toString().padStart(2, '0'),
+        (seconds % 60).toString().padStart(2, '0'),
+    )
 
 @Composable
 private fun PlayingContent(
     state: SymbolCountUiState,
     onAnswerClick: (Long, Int) -> Unit,
     onPauseClick: () -> Unit,
-    fieldSide: Dp,
+    onBackClick: (() -> Unit)?,
+    height: Dp,
+    compact: Boolean,
 ) {
     val board = state.game.board ?: return
     val active = state.game.phase == SymbolCountPhase.Active
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                stringResource(
-                    AppResource.String.symbol_count_time_remaining,
-                    ceil(board.remainingTimeMillis / 1000.0).toInt(),
-                ),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            LinearProgressIndicator(
-                progress = { board.remainingTimeMillis.toFloat() / board.totalTimeMillis },
-                modifier = Modifier.fillMaxWidth(),
-            )
+    val strings = AppResource.String
+    val colors = MaterialTheme.colorScheme
+    val urgent = board.remainingTimeMillis <= 3000
+    val scale = LocalDensity.current.fontScale
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (onBackClick != null) {
+            AppBackButton(onBackClick, contentDescription = stringResource(strings.symbol_count_back))
         }
+        Box(Modifier.weight(1f))
         GameHeaderActionButton(
             Icons.Filled.Pause,
             onPauseClick,
-            contentDescription = stringResource(AppResource.String.symbol_count_pause),
+            contentDescription = stringResource(strings.symbol_count_pause),
+        )
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        GameScoreBadge(stringResource(strings.symbol_count_score), state.game.score.toString(), Modifier.weight(1f))
+        GameScoreBadge(
+            stringResource(if (urgent) strings.symbol_count_hurry else strings.symbol_count_time),
+            clock((board.remainingTimeMillis + 999) / 1000),
+            Modifier.weight(1f),
+            urgent = urgent,
         )
     }
     TargetPrompt(board.target)
-    SymbolField(board, fieldSide)
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        board.options.chunked(2).forEach { options ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                options.forEach { value ->
-                    val description = stringResource(AppResource.String.symbol_count_answer_description, value)
-                    Button(
-                        onClick = { onAnswerClick(board.id, value) },
-                        enabled = active,
-                        modifier =
-                            Modifier.weight(1f).heightIn(min = OquTurboLayout.actionMinHeight).testTag("answer-$value")
-                                .semantics { contentDescription = description },
+    Text(
+        stringResource(strings.symbol_count_guide),
+        color = colors.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+        textAlign = TextAlign.Center,
+    )
+    val reserved = if (compact) 208.dp + 156.dp * scale else 440.dp
+    SymbolField(board, Modifier.fillMaxWidth().height((height - reserved).coerceIn(156.dp, 300.dp)), review = !active)
+    Answers(board, if (active) onAnswerClick else null, state.game.selectedNumber)
+    if (active) {
+        Text(stringResource(strings.symbol_count_choose), textAlign = TextAlign.Center)
+    } else {
+        Row(
+            Modifier.border(2.dp, colors.success, MaterialTheme.shapes.small).padding(8.dp)
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Default.Check, null, Modifier.size(20.dp), tint = colors.success)
+            Text(stringResource(strings.symbol_count_correct), color = colors.success)
+            Text(board.actualCount.toString(), color = colors.success)
+        }
+    }
+}
+
+@Composable
+private fun Answers(board: SymbolCountBoard, onAnswerClick: ((Long, Int) -> Unit)?, selected: Int?) {
+    val colors = MaterialTheme.colorScheme
+    key(board.id) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            board.options.forEach { value ->
+                val description = stringResource(AppResource.String.symbol_count_answer_description, value)
+                val modifier =
+                    Modifier.weight(1f).heightIn(min = 48.dp).testTag("answer-$value")
+                        .semantics { contentDescription = description }
+                if (onAnswerClick != null) {
+                    AppButton(value.toString(), { onAnswerClick(board.id, value) }, modifier, selected = false)
+                } else {
+                    val correct = value == board.actualCount
+                    val wrong = value == selected && !correct
+                    val fill =
+                        when {
+                            correct -> colors.primary
+                            wrong -> colors.error
+                            else -> colors.surface
+                        }
+                    Box(
+                        modifier.background(fill, MaterialTheme.shapes.small).semantics { disabled() },
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Text(value.toString(), style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            value.toString(),
+                            color =
+                                when {
+                                    correct -> colors.onPrimary
+                                    wrong -> colors.onError
+                                    else -> colors.onSurface
+                                },
+                            style = MaterialTheme.typography.labelLarge,
+                        )
                     }
                 }
             }
-        }
-    }
-    Row(
-        Modifier.heightIn(min = 24.dp).semantics { liveRegion = LiveRegionMode.Polite },
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (!active) {
-            Icon(Icons.Default.Check, null, Modifier.size(20.dp))
-            Text(stringResource(AppResource.String.symbol_count_correct))
         }
     }
 }
@@ -392,7 +380,7 @@ private fun TargetPrompt(shape: CountShape) {
         SymbolGlyph(shape, Modifier.size(32.dp))
         Text(
             stringResource(AppResource.String.symbol_count_target, shapeName(shape)),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.testTag("target"),
         )
@@ -400,21 +388,14 @@ private fun TargetPrompt(shape: CountShape) {
 }
 
 @Composable
-private fun SymbolField(board: SymbolCountBoard, side: Dp, review: Boolean = false) {
+private fun SymbolField(board: SymbolCountBoard, modifier: Modifier, review: Boolean) {
     val description = stringResource(AppResource.String.symbol_count_field_description, board.size)
-    val modifier = Modifier.size(side).testTag("field").semantics { contentDescription = description }
-    if (review) {
-        Box(modifier.background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large)) {
-            SymbolFieldCells(board, review = true)
-        }
-    } else {
-        Surface(
-            modifier,
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainer,
-        ) {
-            SymbolFieldCells(board, review = false)
-        }
+    Box(
+        modifier.testTag("field").semantics { contentDescription = description }
+            .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium)
+            .padding(8.dp),
+    ) {
+        SymbolFieldCells(board, review)
     }
 }
 
@@ -444,14 +425,26 @@ private fun SymbolFieldCells(board: SymbolCountBoard, review: Boolean) {
                         Modifier.weight(1f).fillMaxSize()
                             .then(if (review) Modifier.testTag("review-cell-$row-$column") else Modifier)
                             .semantics { contentDescription = label },
+                        contentAlignment = Alignment.Center,
                     ) {
-                        SymbolGlyph(shape, Modifier.fillMaxSize())
                         if (review && shape == board.target) {
-                            Box(
-                                Modifier.fillMaxSize().padding(2.dp)
-                                    .border(2.dp, MaterialTheme.colorScheme.onSurface, MaterialTheme.shapes.small)
+                            val number = board.shapes.take(row * board.size + column + 1).count { it == board.target }
+                            BoxWithConstraints(
+                                Modifier.size(36.dp)
+                                    .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
                                     .testTag("review-match-$row-$column"),
-                            )
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                val digitSize =
+                                    with(LocalDensity.current) { (minOf(maxWidth, maxHeight) * 0.55f).toSp() }
+                                Text(
+                                    number.toString(),
+                                    style = OquTurboType.timer.copy(fontSize = digitSize, lineHeight = digitSize),
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        } else {
+                            SymbolGlyph(shape, Modifier.size(38.dp))
                         }
                     }
                 }
@@ -494,7 +487,6 @@ private fun SymbolGlyph(shape: CountShape, modifier: Modifier = Modifier) {
 private fun ResultContent(
     state: SymbolCountUiState,
     onRetry: () -> Unit,
-    onBackClick: (() -> Unit)?,
     onReloadClick: () -> Unit,
     onRetrySaveClick: () -> Unit,
 ) {
@@ -535,11 +527,6 @@ private fun ResultContent(
             },
             textAlign = TextAlign.Center,
         )
-        GameResultCard(
-            primaryText = stringResource(AppResource.String.symbol_count_score) + ": " + game.score,
-            secondaryText = stringResource(AppResource.String.symbol_count_record_value, state.record),
-            modifier = Modifier.fillMaxWidth(),
-        )
         when (state.saveStatus) {
             SymbolCountSaveStatus.Pending ->
                 Text(
@@ -576,38 +563,46 @@ private fun ResultContent(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
     )
-    BoxWithConstraints(Modifier.widthIn(max = 280.dp).fillMaxWidth().aspectRatio(1f)) {
-        SymbolField(board, maxWidth, review = true)
-    }
-    Button(
-        if (state.saveStatus == SymbolCountSaveStatus.Failed) {
-            onRetrySaveClick
-        } else if (state.recordLoadFailed) {
-            onReloadClick
-        } else {
-            onRetry
-        },
-        Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight),
-        enabled = !state.isRecordLoading && state.saveStatus != SymbolCountSaveStatus.Pending,
-    ) {
-        Icon(Icons.Default.Replay, null)
-        Text(
-            stringResource(
-                if (state.saveStatus == SymbolCountSaveStatus.Failed) {
-                    AppResource.String.symbol_count_retry_save
-                } else if (state.recordLoadFailed) {
-                    AppResource.String.symbol_count_retry_load
+    SymbolField(board, Modifier.widthIn(max = 280.dp).fillMaxWidth().aspectRatio(1f), review = true)
+    Answers(board, null, game.selectedNumber)
+    val strings = AppResource.String
+    val saved = state.saveStatus == SymbolCountSaveStatus.Saved
+    GameResultCard(
+        GameResultSummary(
+            outcome = stringResource(strings.symbol_count_complete),
+            score = stringResource(strings.symbol_count_score_value, game.score),
+            duration = stringResource(strings.symbol_count_duration, clock(game.activeDurationMillis / 1000)),
+            earnedXp = if (saved) stringResource(strings.symbol_count_xp, game.correctAnswers) else null,
+            personalBest =
+                if (state.recordLoadFailed || state.isRecordLoading) {
+                    null
                 } else {
-                    AppResource.String.symbol_count_retry
+                    stringResource(
+                        strings.symbol_count_record_value,
+                        state.record,
+                    )
                 },
-            ),
-        )
-    }
-    if (onBackClick != null) {
-        OutlinedButton(onBackClick, Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight)) {
-            Text(stringResource(AppResource.String.symbol_count_back))
-        }
-    }
+        ),
+        Modifier.fillMaxWidth(),
+    )
+    val failed = state.saveStatus == SymbolCountSaveStatus.Failed
+    val blocked = state.isRecordLoading || state.saveStatus == SymbolCountSaveStatus.Pending
+    AppButton(
+        stringResource(
+            when {
+                failed -> strings.symbol_count_retry_save
+                state.recordLoadFailed -> strings.symbol_count_retry_load
+                else -> strings.symbol_count_retry
+            },
+        ),
+        when {
+            failed -> onRetrySaveClick
+            state.recordLoadFailed -> onReloadClick
+            else -> onRetry
+        },
+        Modifier.fillMaxWidth(),
+        state = if (blocked) AppButtonState.Disabled else AppButtonState.Default,
+    )
 }
 
 internal fun symbolCountPreviewState(
@@ -616,44 +611,45 @@ internal fun symbolCountPreviewState(
     failure: SymbolCountFailure? = null,
     save: SymbolCountSaveStatus = SymbolCountSaveStatus.None,
 ): SymbolCountUiState {
-    val count = if (size == 3) 3 else 5
+    val score = (size - 3) * 5
     val shapes =
-        List(size * size) { index ->
-            if (index < count) CountShape.Circle else CountShape.entries[1 + index % 3]
+        when (size) {
+            4 -> listOf(2, 0, 1, 2, 0, 1, 2, 1, 1, 2, 0, 0, 2, 1, 2, 1).map { CountShape.entries[it] }
+            else ->
+                List(size * size) { index ->
+                    val targets = if (size == 3) setOf(1, 3, 7) else setOf(2, 5, 9, 11, 18, 21)
+                    if (index in targets) CountShape.Circle else CountShape.entries[1 + index % 3]
+                }
+        }
+    val options =
+        when (size) {
+            3 -> listOf(1, 3, 4, 2)
+            4 -> listOf(2, 3, 4, 5)
+            else -> listOf(4, 5, 6, 7)
+        }
+    val total = SymbolCountGame.timeFor(score)
+    val remaining =
+        when {
+            failure == SymbolCountFailure.Timeout -> 0L
+            size == 5 -> 2000L
+            else -> 12000L
         }
     return SymbolCountUiState(
         game =
             SymbolCountState(
                 phase = phase,
-                board =
-                    SymbolCountBoard(
-                        1,
-                        size,
-                        shapes,
-                        CountShape.Circle,
-                        if (size == 3) listOf(1, 3, 4, 2) else listOf(2, 5, 6, 1),
-                        SymbolCountGame.timeFor(
-                            if (size == 3) {
-                                0
-                            } else if (size == 4) {
-                                5
-                            } else {
-                                10
-                            },
-                        ),
-                    ),
-                score =
-                    if (size == 3) {
-                        0
-                    } else if (size == 4) {
-                        5
-                    } else {
-                        10
-                    },
+                board = SymbolCountBoard(1, size, shapes, CountShape.Circle, options, total, remaining),
+                score = if (phase == SymbolCountPhase.Correct) score + 1 else score,
+                activeDurationMillis = score * 3000L + total - remaining,
                 failure = failure,
-                selectedNumber = if (failure == SymbolCountFailure.Wrong) 2 else null,
+                selectedNumber =
+                    when {
+                        failure == SymbolCountFailure.Wrong -> if (size == 3) 2 else options[1]
+                        phase == SymbolCountPhase.Correct -> shapes.count { it == CountShape.Circle }
+                        else -> null
+                    },
             ),
-        record = 7,
+        record = maxOf(7, score),
         isRecordLoading = false,
         saveStatus = save,
     )
@@ -794,7 +790,7 @@ private fun SymbolCountTimeoutPreview() {
         SymbolCountScreen(
             symbolCountPreviewState(
                 SymbolCountPhase.Result,
-                3,
+                5,
                 SymbolCountFailure.Timeout,
                 SymbolCountSaveStatus.Saved,
             ),
@@ -913,6 +909,7 @@ internal fun symbolCountReviewPreviewState(size: Int, failure: SymbolCountFailur
             state.game.copy(
                 board =
                     board.copy(
+                        options = if (size == 5) listOf(4, 5, 6, 8) else board.options,
                         shapes =
                             board.shapes.mapIndexed { index, shape ->
                                 if (index in targets) board.target else CountShape.entries[1 + shape.ordinal % 3]
@@ -956,4 +953,11 @@ private fun SymbolCountReviewDarkPreview() {
     OquTurboTheme(darkTheme = true) {
         SymbolCountScreen(symbolCountReviewPreviewState(5, SymbolCountFailure.Wrong), {}, { _, _ -> }, {})
     }
+}
+
+@Preview(name = "Symbol Count wide", widthDp = 800, heightDp = 844, locale = "en")
+@ScreenshotPreview
+@Composable
+private fun SymbolCountWidePreview() {
+    OquTurboTheme { SymbolCountScreen(symbolCountPreviewState(SymbolCountPhase.Active, 4), {}, { _, _ -> }, null) }
 }

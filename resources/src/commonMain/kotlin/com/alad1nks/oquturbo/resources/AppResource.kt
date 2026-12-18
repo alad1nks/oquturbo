@@ -879,11 +879,18 @@ import oquturbo.resources.generated.resources.stats_yesterday
 import oquturbo.resources.generated.resources.symbol_count_answer_description
 import oquturbo.resources.generated.resources.symbol_count_back
 import oquturbo.resources.generated.resources.symbol_count_cell_description
+import oquturbo.resources.generated.resources.symbol_count_choose
 import oquturbo.resources.generated.resources.symbol_count_circle
+import oquturbo.resources.generated.resources.symbol_count_clock
+import oquturbo.resources.generated.resources.symbol_count_complete
 import oquturbo.resources.generated.resources.symbol_count_correct
 import oquturbo.resources.generated.resources.symbol_count_description
 import oquturbo.resources.generated.resources.symbol_count_diamond
+import oquturbo.resources.generated.resources.symbol_count_duration
+import oquturbo.resources.generated.resources.symbol_count_example
 import oquturbo.resources.generated.resources.symbol_count_field_description
+import oquturbo.resources.generated.resources.symbol_count_guide
+import oquturbo.resources.generated.resources.symbol_count_hurry
 import oquturbo.resources.generated.resources.symbol_count_instructions
 import oquturbo.resources.generated.resources.symbol_count_loading_record
 import oquturbo.resources.generated.resources.symbol_count_mode
@@ -892,6 +899,7 @@ import oquturbo.resources.generated.resources.symbol_count_pause
 import oquturbo.resources.generated.resources.symbol_count_paused_message
 import oquturbo.resources.generated.resources.symbol_count_paused_title
 import oquturbo.resources.generated.resources.symbol_count_placeholder
+import oquturbo.resources.generated.resources.symbol_count_practice
 import oquturbo.resources.generated.resources.symbol_count_ready_title
 import oquturbo.resources.generated.resources.symbol_count_record
 import oquturbo.resources.generated.resources.symbol_count_record_unavailable
@@ -906,9 +914,11 @@ import oquturbo.resources.generated.resources.symbol_count_review_explanation
 import oquturbo.resources.generated.resources.symbol_count_save_failed
 import oquturbo.resources.generated.resources.symbol_count_saving_result
 import oquturbo.resources.generated.resources.symbol_count_score
+import oquturbo.resources.generated.resources.symbol_count_score_value
 import oquturbo.resources.generated.resources.symbol_count_square
 import oquturbo.resources.generated.resources.symbol_count_start
 import oquturbo.resources.generated.resources.symbol_count_target
+import oquturbo.resources.generated.resources.symbol_count_time
 import oquturbo.resources.generated.resources.symbol_count_time_remaining
 import oquturbo.resources.generated.resources.symbol_count_timeout_detail
 import oquturbo.resources.generated.resources.symbol_count_timeout_title
@@ -916,6 +926,7 @@ import oquturbo.resources.generated.resources.symbol_count_title
 import oquturbo.resources.generated.resources.symbol_count_triangle
 import oquturbo.resources.generated.resources.symbol_count_wrong_detail
 import oquturbo.resources.generated.resources.symbol_count_wrong_title
+import oquturbo.resources.generated.resources.symbol_count_xp
 import oquturbo.resources.generated.resources.weekly_days_count
 import oquturbo.resources.generated.resources.weekly_home
 import oquturbo.resources.generated.resources.weekly_next_goal
@@ -1202,6 +1213,17 @@ object AppResource {
         val symbol_count_pause = Res.string.symbol_count_pause
         val symbol_count_resume = Res.string.symbol_count_resume
         val symbol_count_time_remaining = Res.string.symbol_count_time_remaining
+        val symbol_count_choose = Res.string.symbol_count_choose
+        val symbol_count_clock = Res.string.symbol_count_clock
+        val symbol_count_complete = Res.string.symbol_count_complete
+        val symbol_count_duration = Res.string.symbol_count_duration
+        val symbol_count_example = Res.string.symbol_count_example
+        val symbol_count_guide = Res.string.symbol_count_guide
+        val symbol_count_hurry = Res.string.symbol_count_hurry
+        val symbol_count_practice = Res.string.symbol_count_practice
+        val symbol_count_score_value = Res.string.symbol_count_score_value
+        val symbol_count_time = Res.string.symbol_count_time
+        val symbol_count_xp = Res.string.symbol_count_xp
         val symbol_count_target = Res.string.symbol_count_target
         val symbol_count_circle = Res.string.symbol_count_circle
         val symbol_count_square = Res.string.symbol_count_square
