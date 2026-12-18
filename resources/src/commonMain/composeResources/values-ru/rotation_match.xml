@@ -1,0 +1,15 @@
+<resources>
+    <string name="rotation_match_complete">Раунд завершён</string>
+    <string name="rotation_match_count">Верно: %1$d</string>
+    <string name="rotation_match_example">Поверните узор на 90°, и он совпадёт со вторым. Зеркальное отражение не считается совпадением.</string>
+    <string name="rotation_match_half">Поверните левое поле на 180°.</string>
+    <string name="rotation_match_hurry">Скорее</string>
+    <string name="rotation_match_left">Поверните левое поле на 90° влево.</string>
+    <string name="rotation_match_mirror_rule">Зеркальное отражение не считается совпадением.</string>
+    <string name="rotation_match_plan">Свободная игра не меняет план.</string>
+    <string name="rotation_match_practice">Свободная игра</string>
+    <string name="rotation_match_question">Совпадут при повороте?</string>
+    <string name="rotation_match_right">Поверните левое поле на 90° вправо.</string>
+    <string name="rotation_match_time_left">Осталось</string>
+    <string name="rotation_match_xp">+%1$d XP</string>
+</resources>

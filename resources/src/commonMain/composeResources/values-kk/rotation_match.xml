@@ -1,0 +1,15 @@
+<resources>
+    <string name="rotation_match_complete">Раунд аяқталды</string>
+    <string name="rotation_match_count">Дұрыс жауап: %1$d</string>
+    <string name="rotation_match_example">90° бұрсаңыз, өрнектер сәйкес келеді. Айнадағы бейне басқа өрнек болып саналады.</string>
+    <string name="rotation_match_half">Сол жақтағы торды 180° бұрыңыз.</string>
+    <string name="rotation_match_hurry">Асығыңыз</string>
+    <string name="rotation_match_left">Сол жақтағы торды 90° солға бұрыңыз.</string>
+    <string name="rotation_match_mirror_rule">Айнадағы бейне басқа өрнек болып саналады.</string>
+    <string name="rotation_match_plan">Еркін ойын жоспарыңызды өзгертпейді.</string>
+    <string name="rotation_match_practice">Еркін жаттығу</string>
+    <string name="rotation_match_question">Бұрғанда сәйкес келе ме?</string>
+    <string name="rotation_match_right">Сол жақтағы торды 90° оңға бұрыңыз.</string>
+    <string name="rotation_match_time_left">Қалды</string>
+    <string name="rotation_match_xp">+%1$d XP</string>
+</resources>

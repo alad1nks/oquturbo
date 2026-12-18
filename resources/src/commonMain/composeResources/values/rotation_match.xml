@@ -1,0 +1,15 @@
+<resources>
+    <string name="rotation_match_complete">Round complete</string>
+    <string name="rotation_match_count">%1$d correct</string>
+    <string name="rotation_match_example">A quarter turn makes these match. Mirror images count as different.</string>
+    <string name="rotation_match_half">Turn the left grid 180°.</string>
+    <string name="rotation_match_hurry">Hurry</string>
+    <string name="rotation_match_left">Turn the left grid 90° left.</string>
+    <string name="rotation_match_mirror_rule">A mirror image counts as different.</string>
+    <string name="rotation_match_plan">Independent play leaves your plan unchanged.</string>
+    <string name="rotation_match_practice">Free practice</string>
+    <string name="rotation_match_question">Same after turning?</string>
+    <string name="rotation_match_right">Turn the left grid 90° right.</string>
+    <string name="rotation_match_time_left">Time left</string>
+    <string name="rotation_match_xp">+%1$d XP</string>
+</resources>
