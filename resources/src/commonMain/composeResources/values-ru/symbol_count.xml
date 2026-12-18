@@ -1,0 +1,13 @@
+<resources>
+    <string name="symbol_count_practice">Самостоятельная практика</string>
+    <string name="symbol_count_example">Два круга. Выберите 2.</string>
+    <string name="symbol_count_guide">Считайте только в поле, без образца.</string>
+    <string name="symbol_count_choose">Выберите количество</string>
+    <string name="symbol_count_time">Время</string>
+    <string name="symbol_count_hurry">Скорее</string>
+    <string name="symbol_count_score_value">Счёт: %1$d</string>
+    <string name="symbol_count_xp">+%1$d XP</string>
+    <string name="symbol_count_duration">Время игры: %1$s</string>
+    <string name="symbol_count_complete">Раунд завершён</string>
+    <string name="symbol_count_clock">%1$s:%2$s</string>
+</resources>

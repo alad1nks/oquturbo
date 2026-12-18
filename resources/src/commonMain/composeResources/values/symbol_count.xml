@@ -1,0 +1,13 @@
+<resources>
+    <string name="symbol_count_practice">Independent practice</string>
+    <string name="symbol_count_example">Two circles. Choose 2.</string>
+    <string name="symbol_count_guide">Count in the field only. Exclude the guide.</string>
+    <string name="symbol_count_choose">Choose the count</string>
+    <string name="symbol_count_time">Time</string>
+    <string name="symbol_count_hurry">Hurry</string>
+    <string name="symbol_count_score_value">Score: %1$d</string>
+    <string name="symbol_count_xp">+%1$d XP</string>
+    <string name="symbol_count_duration">Active time: %1$s</string>
+    <string name="symbol_count_complete">Round complete</string>
+    <string name="symbol_count_clock">%1$s:%2$s</string>
+</resources>
