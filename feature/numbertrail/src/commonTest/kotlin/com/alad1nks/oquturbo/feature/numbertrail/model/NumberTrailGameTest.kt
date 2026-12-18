@@ -9,6 +9,32 @@ import kotlin.test.assertTrue
 
 class NumberTrailGameTest {
     @Test
+    fun fourthTapOnBoardFourPreservesProgressAndDeadlineTakesPriority() {
+        for (timeout in listOf(false, true)) {
+            val game = NumberTrailGame(Random(19))
+            game.start()
+            repeat(3) {
+                val board = game.state.board!!
+                for (n in 1..4) game.answer(board.id, board.numbers.indexOf(n), 100)
+                game.elapse(600)
+            }
+            val board = game.state.board!!
+            assertEquals((1..9).toList(), board.numbers.sorted())
+            for (n in 1..3) game.answer(board.id, board.numbers.indexOf(n), 1000)
+            assertEquals(4, game.state.board!!.target)
+            game.answer(board.id, board.numbers.indexOf(5), if (timeout) 17000 else 800)
+            val result = game.state
+            assertEquals(NumberTrailPhase.Result, result.phase)
+            assertEquals(board.numbers, result.board!!.numbers)
+            assertEquals(4, result.board!!.target)
+            assertEquals(15, result.score)
+            assertEquals(if (timeout) 21200L else 5000L, result.activeDurationMillis)
+            assertEquals(if (timeout) NumberTrailFailure.Timeout else NumberTrailFailure.Wrong, result.failure)
+            assertEquals(if (timeout) null else 5, result.selectedNumber)
+        }
+    }
+
+    @Test
     fun failuresRetainEverySupportedBoardAndIgnoreLateEventsUntilReplay() {
         for (size in 2..4) {
             for (timeout in listOf(false, true)) {
