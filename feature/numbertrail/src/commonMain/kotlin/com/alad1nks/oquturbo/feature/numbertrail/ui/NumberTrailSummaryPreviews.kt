@@ -46,6 +46,7 @@ private fun SummaryPreview(timeout: Boolean = false, early: Boolean = false, scr
             {},
             { _, _ -> },
             {},
+            initialStep = TrailStep.Summary,
             scrollState = rememberScrollState(if (scrolled) Int.MAX_VALUE else 0),
         )
     }

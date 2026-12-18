@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24,14 +26,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -40,6 +36,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -61,10 +61,15 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
+import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboType
 import com.alad1nks.oquturbo.core.ui.component.AppBackButton
+import com.alad1nks.oquturbo.core.ui.component.AppButton
+import com.alad1nks.oquturbo.core.ui.component.AppButtonState
 import com.alad1nks.oquturbo.core.ui.component.GameHeaderActionButton
+import com.alad1nks.oquturbo.core.ui.component.GameResultAction
+import com.alad1nks.oquturbo.core.ui.component.GameResultActions
 import com.alad1nks.oquturbo.core.ui.component.GameResultCard
-import com.alad1nks.oquturbo.core.ui.component.GameScoreBadge
+import com.alad1nks.oquturbo.core.ui.component.GameResultSummary
 import com.alad1nks.oquturbo.core.ui.component.GameStage
 import com.alad1nks.oquturbo.core.ui.component.GameStagePanel
 import com.alad1nks.oquturbo.core.ui.component.appBackground
@@ -120,70 +125,197 @@ internal fun NumberTrailScreen(
     onPauseClick: () -> Unit = {},
     onResumeClick: () -> Unit = {},
     onReloadClick: () -> Unit = {},
-    scrollState: ScrollState = rememberScrollState(),
+    scrollState: ScrollState? = null,
+    initialStep: TrailStep = TrailStep.Feedback,
 ) {
-    BoxWithConstraints(modifier.fillMaxSize().appBackground()) {
+    val game = state.game
+    var step by remember(game.phase, game.board?.id) { mutableStateOf(initialStep) }
+    val summary = game.phase == NumberTrailPhase.Result && step == TrailStep.Summary
+    val scroll = scrollState ?: key(game.phase, step) { rememberScrollState() }
+    BoxWithConstraints(modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding()) {
         val horizontal = if (maxWidth < 360.dp) OquTurboLayout.compactGameGutter else OquTurboLayout.pageGutter
+        val compact = maxHeight < 760.dp || LocalDensity.current.fontScale > 1.2f
+        val gap = if (compact) 8.dp else 20.dp
         Column(
             Modifier.align(Alignment.TopCenter).widthIn(max = OquTurboLayout.playMaxWidth).fillMaxWidth()
-                .statusBarsPadding().navigationBarsPadding().padding(horizontal = horizontal)
-                .verticalScroll(scrollState),
+                .padding(horizontal = horizontal).verticalScroll(scroll).padding(vertical = gap),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(gap),
         ) {
-            NumberTrailHeader(state, onBackClick)
-            when (state.game.phase) {
-                NumberTrailPhase.Ready -> ReadyContent(state, onStartClick, onReloadClick)
-                NumberTrailPhase.Active, NumberTrailPhase.BoardComplete ->
-                    PlayingContent(
-                        state,
-                        onAnswerClick,
-                        onPauseClick,
-                    )
-                NumberTrailPhase.Paused -> PausedContent(onResumeClick)
-                NumberTrailPhase.Result -> ResultContent(state, onStartClick, onBackClick, onReloadClick)
+            when {
+                game.phase == NumberTrailPhase.Ready -> ReadyContent(state, onStartClick, onReloadClick, onBackClick)
+                game.phase == NumberTrailPhase.Paused -> {
+                    if (onBackClick != null) {
+                        AppBackButton(
+                            onBackClick,
+                            contentDescription = stringResource(AppResource.String.number_trail_back),
+                        )
+                    }
+                    PausedContent(onResumeClick)
+                }
+                summary -> ResultContent(state, onStartClick, onBackClick, onReloadClick)
+                else -> {
+                    BoardContent(game, step, compact, onBackClick, onPauseClick, onAnswerClick) { step = it }
+                }
             }
-            Box(Modifier.size(12.dp))
         }
     }
 }
 
+internal enum class TrailStep { Feedback, Review, Summary }
+
 @Composable
-private fun NumberTrailHeader(state: NumberTrailUiState, onBackClick: (() -> Unit)?) {
-    val stacked = LocalDensity.current.fontScale > 1.2f || state.game.score >= 1000 || state.record >= 1000
-    val best =
-        if (state.isRecordLoading || state.recordLoadFailed) {
-            stringResource(AppResource.String.number_trail_placeholder)
-        } else {
-            state.record.toString()
-        }
+private fun BoardContent(
+    game: NumberTrailState,
+    step: TrailStep,
+    compact: Boolean,
+    onBackClick: (() -> Unit)?,
+    onPauseClick: () -> Unit,
+    onAnswerClick: (Long, Int) -> Unit,
+    onStep: (TrailStep) -> Unit,
+) {
+    val board = game.board ?: return
+    val active = game.phase == NumberTrailPhase.Active
+    val finished = game.phase == NumberTrailPhase.Result
+    val strings = AppResource.String
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         if (onBackClick != null) {
             AppBackButton(
                 onBackClick,
-                contentDescription = stringResource(AppResource.String.number_trail_back),
+                contentDescription = stringResource(strings.number_trail_back),
             )
         }
-        if (stacked) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                GameScoreBadge(
-                    stringResource(AppResource.String.number_trail_score),
-                    state.game.score.toString(),
-                    Modifier.fillMaxWidth(),
-                )
-                GameScoreBadge(stringResource(AppResource.String.number_trail_record), best, Modifier.fillMaxWidth())
-            }
-        } else {
-            GameScoreBadge(
-                stringResource(AppResource.String.number_trail_score),
-                state.game.score.toString(),
+        if (!compact) {
+            Text(
+                stringResource(strings.number_trail_free),
                 Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.primary,
+                style = OquTurboType.metadata,
+                textAlign = TextAlign.Center,
             )
-            GameScoreBadge(stringResource(AppResource.String.number_trail_record), best, Modifier.weight(1f))
+        }
+        if (active) {
+            GameHeaderActionButton(
+                Icons.Filled.Pause,
+                onPauseClick,
+                contentDescription = stringResource(strings.number_trail_pause),
+            )
+        }
+    }
+    val title =
+        when {
+            finished && step == TrailStep.Review -> stringResource(strings.number_trail_review_title)
+            game.failure == NumberTrailFailure.Timeout ->
+                stringResource(
+                    strings.number_trail_timeout_title,
+                )
+            finished -> stringResource(strings.number_trail_wrong_title)
+            !active -> stringResource(strings.number_trail_board_complete)
+            board.target == 1 -> stringResource(strings.number_trail_first)
+            else -> stringResource(strings.number_trail_target, board.target)
+        }
+    Text(
+        title,
+        Modifier.semantics {
+            heading()
+            liveRegion = LiveRegionMode.Polite
+        },
+        style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineLarge,
+        textAlign = TextAlign.Center,
+    )
+    val seconds = ceil(board.remainingTimeMillis / 1000.0).toInt()
+    Row(
+        Modifier.widthIn(max = 316.dp).fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 16.dp),
+    ) {
+        Metric(
+            stringResource(strings.number_trail_score),
+            game.score.toString(),
+            compact,
+            Modifier.weight(1f),
+        )
+        Metric(
+            stringResource(strings.number_trail_left),
+            stringResource(strings.number_trail_clock, seconds.toString().padStart(2, '0')),
+            compact,
+            Modifier.weight(1f),
+            seconds <= 3,
+        )
+    }
+    if (finished) {
+        val review = step == TrailStep.Review
+        val wrong = game.failure == NumberTrailFailure.Wrong
+        NumberTrailBoardReview(game, showLegend = review || !wrong)
+        Surface(
+            shape = MaterialTheme.shapes.small,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                if (wrong) {
+                    stringResource(
+                        strings.number_trail_wrong_detail,
+                        requireNotNull(game.selectedNumber),
+                        board.target,
+                    )
+                } else {
+                    stringResource(strings.number_trail_timeout_detail, board.target)
+                },
+                Modifier.padding(12.dp),
+            )
+        }
+        val next = if (wrong && !review) TrailStep.Review else TrailStep.Summary
+        AppButton(
+            stringResource(
+                if (next == TrailStep.Review) strings.number_trail_review else strings.number_trail_result,
+            ),
+            {
+                onStep(next)
+            },
+            Modifier.fillMaxWidth(),
+        )
+    } else {
+        PlayingContent(board, active, onAnswerClick)
+        if (!active || board.target == 4) {
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    stringResource(
+                        if (active) strings.number_trail_streak else strings.number_trail_next_board,
+                    ),
+                    Modifier.padding(12.dp),
+                )
+            }
+        } else if (board.target == 1) {
+            Text(stringResource(strings.number_trail_description), textAlign = TextAlign.Center)
+        }
+        Text(
+            stringResource(strings.number_trail_found, board.target - 1, board.numbers.size),
+            style = OquTurboType.metadata,
+        )
+    }
+}
+
+@Composable
+private fun Metric(label: String, value: String, compact: Boolean, modifier: Modifier, urgent: Boolean = false) {
+    Surface(modifier, shape = MaterialTheme.shapes.small) {
+        Column(
+            Modifier.padding(vertical = if (compact) 4.dp else 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(label, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            Text(
+                value,
+                style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
+                color = if (urgent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            )
         }
     }
 }
@@ -193,63 +325,72 @@ private fun ReadyContent(
     state: NumberTrailUiState,
     onStartClick: () -> Unit,
     onReloadClick: () -> Unit,
+    onBackClick: (() -> Unit)?,
 ) {
-    GameStagePanel(
-        stage = GameStage.Ready,
-        modifier = Modifier.widthIn(max = OquTurboLayout.playMaxWidth).fillMaxWidth(),
-    ) {
-        Text(
-            stringResource(AppResource.String.number_trail_mode),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            stringResource(AppResource.String.number_trail_ready_title),
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            stringResource(AppResource.String.number_trail_instructions),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            if (state.recordLoadFailed) {
-                stringResource(AppResource.String.number_trail_record_unavailable)
-            } else if (state.isRecordLoading) {
-                stringResource(AppResource.String.number_trail_loading_record)
-            } else {
-                stringResource(AppResource.String.number_trail_record_value, state.record)
-            },
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
-        Button(
-            onClick =
-                if (state.recordLoadFailed) {
-                    onReloadClick
-                } else {
-                    onStartClick
-                },
-            enabled = !state.isRecordLoading,
-            modifier = Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight),
+    val strings = AppResource.String
+    val colors = MaterialTheme.colorScheme
+    if (onBackClick != null) {
+        val source = remember { MutableInteractionSource() }
+        val focused by source.collectIsFocusedAsState()
+        OutlinedButton(
+            onBackClick,
+            Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            interactionSource = source,
+            border = BorderStroke(if (focused) OquTurboLayout.focusStroke else 1.dp, colors.onSurface),
         ) {
-            Icon(Icons.Default.PlayArrow, contentDescription = null)
-            Text(
-                stringResource(
-                    if (state.recordLoadFailed) {
-                        AppResource.String.number_trail_retry_load
-                    } else {
-                        AppResource.String.number_trail_start
-                    },
-                ),
-            )
+            Text(stringResource(strings.number_trail_back_games))
         }
     }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(stringResource(strings.number_trail_skill), style = OquTurboType.metadata, color = colors.primary)
+        Text(
+            stringResource(strings.number_trail_title),
+            Modifier.semantics {
+                heading()
+            },
+            style = MaterialTheme.typography.headlineLarge,
+        )
+        if (onBackClick != null) Text(stringResource(strings.number_trail_practice))
+    }
+    Surface(shape = MaterialTheme.shapes.medium) {
+        Column(
+            Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(stringResource(strings.number_trail_example), style = OquTurboType.metadata, color = colors.primary)
+            listOf(3, 1, 2, 4, 6, 5, 8, 9, 7).chunked(3).forEach { numbers ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    numbers.forEach { n ->
+                        Surface(
+                            Modifier.weight(1f),
+                            shape = MaterialTheme.shapes.small,
+                            color = if (n == 1) colors.primary else colors.surface,
+                            border = BorderStroke(1.dp, colors.outline),
+                        ) {
+                            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                                Text(n.toString(), style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Text(stringResource(strings.number_trail_instructions), Modifier.fillMaxWidth())
+    Text(
+        when {
+            state.recordLoadFailed -> stringResource(strings.number_trail_record_unavailable)
+            state.isRecordLoading -> stringResource(strings.number_trail_loading_record)
+            else -> stringResource(strings.number_trail_record_value, state.record)
+        },
+    )
+    AppButton(
+        stringResource(if (state.recordLoadFailed) strings.number_trail_retry_load else strings.number_trail_start),
+        if (state.recordLoadFailed) onReloadClick else onStartClick,
+        Modifier.fillMaxWidth(),
+        if (state.isRecordLoading) AppButtonState.Disabled else AppButtonState.Default,
+    )
 }
 
 @Composable
@@ -287,121 +428,72 @@ private fun PausedContent(onResumeClick: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Button(
-            onClick = onResumeClick,
-            modifier = Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight),
-        ) {
-            Icon(Icons.Filled.PlayArrow, contentDescription = null)
-            Text(stringResource(AppResource.String.number_trail_resume))
-        }
+        AppButton(stringResource(AppResource.String.number_trail_resume), onResumeClick, Modifier.fillMaxWidth())
     }
 }
 
 @Composable
-private fun PlayingContent(state: NumberTrailUiState, onAnswerClick: (Long, Int) -> Unit, onPauseClick: () -> Unit) {
-    val board = state.game.board ?: return
-    val active = state.game.phase == NumberTrailPhase.Active
-    if (active) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    stringResource(
-                        AppResource.String.number_trail_time_remaining,
-                        ceil(board.remainingTimeMillis / 1000.0).toInt(),
-                    ),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                LinearProgressIndicator(progress = {
-                    board.remainingTimeMillis.toFloat() / board.totalTimeMillis
-                }, modifier = Modifier.fillMaxWidth())
-            }
-            GameHeaderActionButton(
-                Icons.Filled.Pause,
-                onPauseClick,
-                contentDescription = stringResource(AppResource.String.number_trail_pause),
-            )
-        }
-    }
-    Text(
-        stringResource(AppResource.String.number_trail_grid_size, board.size),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (!active) Icon(Icons.Default.Check, null)
-        Text(
-            if (active) {
-                stringResource(
-                    AppResource.String.number_trail_target,
-                    board.target,
-                )
-            } else {
-                stringResource(AppResource.String.number_trail_board_complete)
-            },
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-    }
-    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val boardWidth = maxWidth.coerceIn(216.dp, 400.dp)
-        val horizontalScroll = rememberScrollState()
-        Box(if (maxWidth < 216.dp) Modifier.horizontalScroll(horizontalScroll) else Modifier) {
-            Column(Modifier.width(boardWidth).aspectRatio(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                repeat(board.size) { row ->
-                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        repeat(board.size) { column ->
-                            val index = row * board.size + column
-                            val number = board.numbers[index]
-                            val completed = number < board.target
-                            val description = stringResource(AppResource.String.number_trail_tile_description, number)
-                            val completedDescription = stringResource(AppResource.String.number_trail_tile_completed)
-                            Surface(
-                                Modifier.weight(1f).fillMaxSize().semantics {
-                                    role = Role.Button
-                                    contentDescription = description
-                                    if (completed) stateDescription = completedDescription
-                                    if (!active || completed) disabled()
-                                }.clickable(enabled = active && !completed) { onAnswerClick(board.id, index) },
-                                shape = MaterialTheme.shapes.medium,
-                                color =
-                                    if (completed) {
-                                        MaterialTheme.colorScheme.primaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.surface
+private fun PlayingContent(board: NumberTrailBoard, active: Boolean, onAnswerClick: (Long, Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    val largeText = LocalDensity.current.fontScale > 1.2f
+    Surface(shape = MaterialTheme.shapes.medium, modifier = Modifier.widthIn(max = 424.dp).fillMaxWidth()) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+            val boardWidth = maxWidth.coerceIn(216.dp, 400.dp)
+            val horizontalScroll = rememberScrollState()
+            Box(if (maxWidth < 216.dp) Modifier.horizontalScroll(horizontalScroll) else Modifier) {
+                Column(Modifier.width(boardWidth).aspectRatio(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    repeat(board.size) { row ->
+                        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            repeat(board.size) { column ->
+                                val index = row * board.size + column
+                                val number = board.numbers[index]
+                                val completed = number < board.target
+                                val source = remember { MutableInteractionSource() }
+                                val focused by source.collectIsFocusedAsState()
+                                val description =
+                                    stringResource(AppResource.String.number_trail_tile_description, number)
+                                val completedDescription =
+                                    stringResource(AppResource.String.number_trail_tile_completed)
+                                Surface(
+                                    Modifier.weight(1f).fillMaxSize().semantics {
+                                        role = Role.Button
+                                        contentDescription = description
+                                        if (completed) stateDescription = completedDescription
+                                        if (!active || completed) disabled()
+                                    }.clickable(
+                                        interactionSource = source,
+                                        indication = androidx.compose.foundation.LocalIndication.current,
+                                        enabled = active && !completed,
+                                    ) {
+                                        onAnswerClick(board.id, index)
                                     },
-                                border =
-                                    BorderStroke(
-                                        1.dp,
-                                        if (completed) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.outlineVariant
-                                        },
-                                    ),
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        number.toString(),
-                                        style =
-                                            if (board.size == 4) {
-                                                MaterialTheme.typography.titleLarge
-                                            } else {
-                                                MaterialTheme.typography.headlineMedium
-                                            },
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                    if (completed) {
-                                        Icon(
-                                            Icons.Default.Check,
-                                            null,
-                                            Modifier.align(Alignment.TopEnd).padding(3.dp).size(16.dp),
-                                            tint = MaterialTheme.colorScheme.primary,
+                                    shape = MaterialTheme.shapes.small,
+                                    color = if (completed) colors.primary else colors.surface,
+                                    border =
+                                        BorderStroke(
+                                            if (focused) OquTurboLayout.focusStroke else 1.dp,
+                                            if (focused) colors.onSurface else colors.outline,
+                                        ),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            number.toString(),
+                                            style =
+                                                when {
+                                                    board.size == 4 && largeText -> type.titleMedium
+                                                    board.size == 4 -> type.titleLarge
+                                                    else -> type.headlineSmall
+                                                },
+                                            fontWeight = FontWeight.Bold,
                                         )
+                                        if (completed) {
+                                            Icon(
+                                                Icons.Default.Check,
+                                                null,
+                                                Modifier.align(Alignment.TopEnd).padding(2.dp).size(14.dp),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -411,7 +503,6 @@ private fun PlayingContent(state: NumberTrailUiState, onAnswerClick: (Long, Int)
             }
         }
     }
-    if (!active) Text(stringResource(AppResource.String.number_trail_next_board), textAlign = TextAlign.Center)
 }
 
 @Composable
@@ -422,30 +513,40 @@ private fun ResultContent(
     onReloadClick: () -> Unit,
 ) {
     val game = state.game
-    val target = game.board?.target ?: return
-    val timeout = game.failure == NumberTrailFailure.Timeout
-    Icon(if (timeout) Icons.Default.Timer else Icons.Default.Close, null, Modifier.size(40.dp))
+    val strings = AppResource.String
     Text(
-        stringResource(
-            if (timeout) AppResource.String.number_trail_timeout_title else AppResource.String.number_trail_wrong_title,
-        ),
-        Modifier.semantics { heading() },
-        style = MaterialTheme.typography.headlineMedium,
-        textAlign = TextAlign.Center,
-    )
-    Text(
-        if (timeout) {
-            stringResource(AppResource.String.number_trail_timeout_detail, target)
-        } else {
-            stringResource(AppResource.String.number_trail_wrong_detail, requireNotNull(game.selectedNumber), target)
+        stringResource(strings.number_trail_finished),
+        Modifier.semantics {
+            heading()
         },
+        style = MaterialTheme.typography.headlineLarge,
         textAlign = TextAlign.Center,
     )
-    NumberTrailBoardReview(game)
     GameResultCard(
-        primaryText = stringResource(AppResource.String.number_trail_score) + ": " + game.score,
-        secondaryText = stringResource(AppResource.String.number_trail_record_value, state.record),
-        modifier = Modifier.fillMaxWidth(),
+        GameResultSummary(
+            outcome = stringResource(strings.number_trail_title),
+            score = stringResource(strings.number_trail_points, game.score),
+            correctCount = stringResource(strings.number_trail_correct, game.correctAnswers),
+            earnedXp =
+                if (state.saveStatus == NumberTrailSaveStatus.Saved) {
+                    stringResource(
+                        strings.number_trail_xp,
+                        game.correctAnswers,
+                    )
+                } else {
+                    null
+                },
+            personalBest =
+                if (!state.recordLoadFailed && !state.isRecordLoading) {
+                    stringResource(
+                        strings.number_trail_record_value,
+                        state.record,
+                    )
+                } else {
+                    null
+                },
+        ),
+        Modifier.fillMaxWidth(),
     )
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -496,30 +597,28 @@ private fun ResultContent(
             textAlign = TextAlign.Center,
         )
     }
-    Button(
-        if (state.recordLoadFailed) {
-            onReloadClick
-        } else {
-            onRetry
-        },
-        Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight),
-        enabled = !state.isRecordLoading,
-    ) {
-        Icon(Icons.Default.Replay, null)
-        Text(
-            stringResource(
-                if (state.recordLoadFailed) {
-                    AppResource.String.number_trail_retry_load
-                } else {
-                    AppResource.String.number_trail_retry
-                },
-            ),
+    val label = if (state.recordLoadFailed) strings.number_trail_retry_load else strings.number_trail_retry
+    val primary =
+        GameResultAction(
+            stringResource(label),
+            if (state.recordLoadFailed) onReloadClick else onRetry,
         )
-    }
-    if (onBackClick != null) {
-        OutlinedButton(onBackClick, Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight)) {
-            Text(stringResource(AppResource.String.number_trail_back))
+    if (state.isRecordLoading) {
+        AppButton(primary.label, primary.onClick, Modifier.fillMaxWidth(), AppButtonState.Disabled)
+        if (onBackClick != null) {
+            AppBackButton(
+                onBackClick,
+                contentDescription = stringResource(strings.number_trail_back),
+            )
         }
+    } else {
+        GameResultActions(
+            primary,
+            secondary =
+                onBackClick?.let {
+                    GameResultAction(stringResource(strings.number_trail_back_games), it)
+                },
+        )
     }
 }
 
@@ -539,7 +638,7 @@ private fun previewState(
                     NumberTrailBoard(
                         1,
                         size,
-                        (1..size * size).reversed().toList(),
+                        if (size == 3) listOf(3, 1, 2, 4, 6, 5, 8, 9, 7) else (1..size * size).reversed().toList(),
                         when (size) {
                             2 -> 12_000
                             3 -> 20_000
@@ -553,11 +652,22 @@ private fun previewState(
                         },
                         target,
                     ),
-                score = target - 1,
+                score =
+                    when (size) {
+                        2 -> 0
+                        3 -> 12
+                        else -> 39
+                    } + target - 1,
+                completedBoards =
+                    when (size) {
+                        2 -> 0
+                        3 -> 3
+                        else -> 6
+                    },
                 failure = failure,
                 selectedNumber = if (failure == NumberTrailFailure.Wrong) 12 else null,
             ),
-        record = if (newRecord) target - 1 else 7,
+        record = if (newRecord) 39 + target - 1 else 67,
         isRecordLoading = false,
         isNewRecord = newRecord,
         saveStatus = save,
@@ -719,6 +829,7 @@ private fun NumberTrailNewRecordPreview() {
             },
             { _, _ -> },
             null,
+            initialStep = TrailStep.Summary,
         )
     }
 }
@@ -740,6 +851,7 @@ private fun NumberTrailSavePendingPreview() {
             },
             { _, _ -> },
             null,
+            initialStep = TrailStep.Summary,
         )
     }
 }
@@ -761,6 +873,7 @@ private fun NumberTrailSaveFailedPreview() {
             },
             { _, _ -> },
             null,
+            initialStep = TrailStep.Summary,
         )
     }
 }
@@ -796,7 +909,8 @@ private fun NumberTrailReviewFirstPreview() {
 private fun NumberTrailReviewDarkPreview() {
     val state = previewState(NumberTrailPhase.Result, 3, 5, NumberTrailFailure.Wrong, NumberTrailSaveStatus.Saved)
     OquTurboTheme(darkTheme = true) {
-        NumberTrailScreen(state.copy(game = state.game.copy(selectedNumber = 9)), {}, { _, _ -> }, {})
+        NumberTrailScreen(state.copy(game = state.game.copy(selectedNumber = 9)), {
+        }, { _, _ -> }, {}, initialStep = TrailStep.Review)
     }
 }
 
@@ -821,6 +935,15 @@ private fun NumberTrailReviewLargePreview() {
             {},
         )
     }
+}
+
+@Preview(name = "Number Trail wrong fourth", widthDp = 390, heightDp = 844, locale = "en")
+@Preview(name = "Number Trail wide wrong fourth", widthDp = 800, heightDp = 900, locale = "en")
+@ScreenshotPreview
+@Composable
+private fun NumberTrailFourthPreview() {
+    val state = previewState(NumberTrailPhase.Result, 3, 4, NumberTrailFailure.Wrong, NumberTrailSaveStatus.Saved)
+    OquTurboTheme { NumberTrailScreen(state.copy(game = state.game.copy(selectedNumber = 6)), {}, { _, _ -> }, {}) }
 }
 
 @Composable

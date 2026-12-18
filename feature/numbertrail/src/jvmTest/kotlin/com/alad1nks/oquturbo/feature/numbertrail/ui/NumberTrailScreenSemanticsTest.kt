@@ -109,6 +109,8 @@ class NumberTrailScreenSemanticsTest {
                     }, { _, _ -> }, {}, modifier = Modifier.requiredSize(320.dp, 640.dp))
                 }
             }
+            onNodeWithText("Review trail").performScrollTo().performClick()
+            onNodeWithText("Board review").assertIsDisplayed()
             for (save in listOf(
                 NumberTrailSaveStatus.Pending,
                 NumberTrailSaveStatus.Failed,
@@ -117,13 +119,14 @@ class NumberTrailScreenSemanticsTest {
                 state.value = state.value.copy(saveStatus = save)
                 onNodeWithContentDescription("Number 1, next required number").performScrollTo().assertIsDisplayed()
                 onNodeWithContentDescription("Number 4, your wrong choice").assertExists()
-                onNodeWithText("Completed boards: 0").assertExists()
-                onNodeWithText("Active time: less than 1 second").assertExists()
                 assertEquals(game.state, state.value.game)
             }
+            onNodeWithText("See result").performScrollTo().performClick()
+            onNodeWithText("Completed boards: 0").assertExists()
+            onNodeWithText("Active time: less than 1 second").assertExists()
             state.value = state.value.copy(recordLoadFailed = true, isRecordLoading = true)
             onNodeWithText("Retry").performScrollTo().assertIsNotEnabled()
-            onNodeWithContentDescription("Number 1, next required number").assertExists()
+            onNodeWithContentDescription("Number 1, next required number").assertDoesNotExist()
             state.value = state.value.copy(recordLoadFailed = false, isRecordLoading = false)
             onNodeWithText("Try again").performScrollTo().performClick()
             assertEquals(1, replays)
@@ -168,6 +171,13 @@ class NumberTrailScreenSemanticsTest {
                     onNodeWithContentDescription(
                         expected,
                     ).performScrollTo().assertIsDisplayed().assertHasNoClickAction()
+                    val action =
+                        when (locale) {
+                            "ru" -> "К результату"
+                            "kk" -> "Нәтижені көру"
+                            else -> "See result"
+                        }
+                    onNodeWithText(action).performScrollTo().performClick()
                     onNodeWithText(replay).performScrollTo().assertIsDisplayed().assertIsEnabled()
                 }
             }
@@ -177,7 +187,7 @@ class NumberTrailScreenSemanticsTest {
     }
 
     @Test
-    fun enlargedShortScreenCanScrollToFinalTileAndBackToPause() =
+    fun enlargedShortScreenShowsAllTilesAndPauseWithoutScrolling() =
         runComposeUiTest {
             val game = active().game.copy(board = NumberTrailBoard(1, 4, (1..16).toList(), 30_000), score = 12345)
             setContent {
@@ -193,7 +203,13 @@ class NumberTrailScreenSemanticsTest {
                     }
                 }
             }
-            onNodeWithContentDescription("Number 16").performScrollTo().assertIsDisplayed().assertIsEnabled()
+            for (number in 1..16) {
+                val bounds =
+                    onNodeWithContentDescription(
+                        "Number $number",
+                    ).assertIsDisplayed().assertIsEnabled().fetchSemanticsNode().boundsInRoot
+                assertEquals(true, bounds.width >= 48 && bounds.height >= 48)
+            }
             onNodeWithContentDescription("Pause").performScrollTo().assertIsDisplayed().assertIsEnabled()
         }
 
@@ -225,14 +241,14 @@ class NumberTrailScreenSemanticsTest {
             onNodeWithContentDescription("Pause").performClick()
             for (n in 1..4) onNodeWithContentDescription("Number $n").assertDoesNotExist()
             onNodeWithText("Find 2").assertDoesNotExist()
-            onNodeWithText("Time left: 12 s").assertDoesNotExist()
+            onNodeWithText("00:12").assertDoesNotExist()
             onNodeWithContentDescription("Back").assertDoesNotExist()
             onNodeWithText("Resume").performClick()
             onNodeWithContentDescription("Number 2").assertIsEnabled()
         }
 
     @Test
-    fun completedBoardDisablesEveryTileAndHasNoCountdown() =
+    fun completedBoardDisablesEveryTileAndFreezesCountdown() =
         runComposeUiTest {
             val active = active()
             setContent {
@@ -254,7 +270,7 @@ class NumberTrailScreenSemanticsTest {
             for (n in 1..4) onNodeWithContentDescription("Number $n").assertIsNotEnabled()
             onNodeWithText("Board complete").assertExists()
             onNodeWithContentDescription("Pause").assertDoesNotExist()
-            onNodeWithText("Time left: 12 s").assertDoesNotExist()
+            onNodeWithText("00:12").assertExists()
             onNodeWithContentDescription("Back").assertExists()
         }
 
@@ -281,6 +297,7 @@ class NumberTrailScreenSemanticsTest {
                     game = active().game.copy(phase = NumberTrailPhase.Result, failure = NumberTrailFailure.Timeout),
                     recordLoadFailed = true,
                 )
+            onNodeWithText("See result").performScrollTo().performClick()
             onNodeWithText("Retry").performScrollTo().assertIsEnabled().performClick()
             assertEquals(1, reloads)
             onNodeWithText("New record!").assertDoesNotExist()

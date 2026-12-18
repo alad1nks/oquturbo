@@ -380,15 +380,24 @@ import oquturbo.resources.generated.resources.memory_grid_watch_order
 import oquturbo.resources.generated.resources.memory_grid_xp
 import oquturbo.resources.generated.resources.number_trail_active_time
 import oquturbo.resources.generated.resources.number_trail_back
+import oquturbo.resources.generated.resources.number_trail_back_games
 import oquturbo.resources.generated.resources.number_trail_board_complete
+import oquturbo.resources.generated.resources.number_trail_clock
 import oquturbo.resources.generated.resources.number_trail_completed_boards
+import oquturbo.resources.generated.resources.number_trail_correct
 import oquturbo.resources.generated.resources.number_trail_description
 import oquturbo.resources.generated.resources.number_trail_duration_less_than_one_second
 import oquturbo.resources.generated.resources.number_trail_duration_minutes
 import oquturbo.resources.generated.resources.number_trail_duration_minutes_seconds
 import oquturbo.resources.generated.resources.number_trail_duration_seconds
+import oquturbo.resources.generated.resources.number_trail_example
+import oquturbo.resources.generated.resources.number_trail_finished
+import oquturbo.resources.generated.resources.number_trail_first
+import oquturbo.resources.generated.resources.number_trail_found
+import oquturbo.resources.generated.resources.number_trail_free
 import oquturbo.resources.generated.resources.number_trail_grid_size
 import oquturbo.resources.generated.resources.number_trail_instructions
+import oquturbo.resources.generated.resources.number_trail_left
 import oquturbo.resources.generated.resources.number_trail_loading_record
 import oquturbo.resources.generated.resources.number_trail_mode
 import oquturbo.resources.generated.resources.number_trail_new_record
@@ -397,13 +406,17 @@ import oquturbo.resources.generated.resources.number_trail_pause
 import oquturbo.resources.generated.resources.number_trail_paused_message
 import oquturbo.resources.generated.resources.number_trail_paused_title
 import oquturbo.resources.generated.resources.number_trail_placeholder
+import oquturbo.resources.generated.resources.number_trail_points
+import oquturbo.resources.generated.resources.number_trail_practice
 import oquturbo.resources.generated.resources.number_trail_ready_title
 import oquturbo.resources.generated.resources.number_trail_record
 import oquturbo.resources.generated.resources.number_trail_record_unavailable
 import oquturbo.resources.generated.resources.number_trail_record_value
+import oquturbo.resources.generated.resources.number_trail_result
 import oquturbo.resources.generated.resources.number_trail_resume
 import oquturbo.resources.generated.resources.number_trail_retry
 import oquturbo.resources.generated.resources.number_trail_retry_load
+import oquturbo.resources.generated.resources.number_trail_review
 import oquturbo.resources.generated.resources.number_trail_review_cell_completed
 import oquturbo.resources.generated.resources.number_trail_review_cell_expected
 import oquturbo.resources.generated.resources.number_trail_review_cell_wrong
@@ -414,7 +427,9 @@ import oquturbo.resources.generated.resources.number_trail_review_title
 import oquturbo.resources.generated.resources.number_trail_save_failed
 import oquturbo.resources.generated.resources.number_trail_saving_result
 import oquturbo.resources.generated.resources.number_trail_score
+import oquturbo.resources.generated.resources.number_trail_skill
 import oquturbo.resources.generated.resources.number_trail_start
+import oquturbo.resources.generated.resources.number_trail_streak
 import oquturbo.resources.generated.resources.number_trail_target
 import oquturbo.resources.generated.resources.number_trail_tile_completed
 import oquturbo.resources.generated.resources.number_trail_tile_description
@@ -424,6 +439,7 @@ import oquturbo.resources.generated.resources.number_trail_timeout_title
 import oquturbo.resources.generated.resources.number_trail_title
 import oquturbo.resources.generated.resources.number_trail_wrong_detail
 import oquturbo.resources.generated.resources.number_trail_wrong_title
+import oquturbo.resources.generated.resources.number_trail_xp
 import oquturbo.resources.generated.resources.oquturbo_navigation_games
 import oquturbo.resources.generated.resources.oquturbo_navigation_home
 import oquturbo.resources.generated.resources.oquturbo_navigation_profile
@@ -1212,6 +1228,22 @@ object AppResource {
         val symbol_count_retry_save = Res.string.symbol_count_retry_save
         val symbol_count_new_record = Res.string.symbol_count_new_record
         val symbol_count_placeholder = Res.string.symbol_count_placeholder
+        val number_trail_back_games = Res.string.number_trail_back_games
+        val number_trail_skill = Res.string.number_trail_skill
+        val number_trail_practice = Res.string.number_trail_practice
+        val number_trail_example = Res.string.number_trail_example
+        val number_trail_free = Res.string.number_trail_free
+        val number_trail_first = Res.string.number_trail_first
+        val number_trail_left = Res.string.number_trail_left
+        val number_trail_clock = Res.string.number_trail_clock
+        val number_trail_found = Res.string.number_trail_found
+        val number_trail_review = Res.string.number_trail_review
+        val number_trail_result = Res.string.number_trail_result
+        val number_trail_finished = Res.string.number_trail_finished
+        val number_trail_points = Res.string.number_trail_points
+        val number_trail_correct = Res.string.number_trail_correct
+        val number_trail_xp = Res.string.number_trail_xp
+        val number_trail_streak = Res.string.number_trail_streak
         val number_trail_title = Res.string.number_trail_title
         val number_trail_description = Res.string.number_trail_description
         val number_trail_mode = Res.string.number_trail_mode

@@ -1,0 +1,18 @@
+<resources>
+    <string name="number_trail_back_games">К играм</string>
+    <string name="number_trail_skill">Зрительный поиск</string>
+    <string name="number_trail_practice">Тренируйтесь и получайте опыт. План на день не изменится.</string>
+    <string name="number_trail_example">Порядок нажатий    1 → 2 → 3</string>
+    <string name="number_trail_free">Числовой маршрут    /    Свободная игра</string>
+    <string name="number_trail_first">Начните с 1</string>
+    <string name="number_trail_left">Осталось</string>
+    <string name="number_trail_clock">00:%1$s</string>
+    <string name="number_trail_found">Найдено %1$d из %2$d</string>
+    <string name="number_trail_review">Посмотреть маршрут</string>
+    <string name="number_trail_result">К результату</string>
+    <string name="number_trail_finished">Раунд завершён</string>
+    <string name="number_trail_points">Счёт: %1$d</string>
+    <string name="number_trail_correct">Верно: %1$d</string>
+    <string name="number_trail_xp">+%1$d XP</string>
+    <string name="number_trail_streak">Три подряд</string>
+</resources>
