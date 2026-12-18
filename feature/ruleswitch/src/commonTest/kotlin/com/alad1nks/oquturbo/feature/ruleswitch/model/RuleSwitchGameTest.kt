@@ -9,6 +9,29 @@ import kotlin.test.assertTrue
 
 class RuleSwitchGameTest {
     @Test
+    fun switchesOnlyAfterLockedFeedbackForEightThreeSeven() {
+        val digits = listOf(8, 3, 7).iterator()
+        val random =
+            object : Random() {
+                override fun nextBits(bitCount: Int): Int = error("Unexpected random draw")
+
+                override fun nextInt(until: Int): Int = RuleSwitchGame.digits.indexOf(digits.next())
+            }
+        val game = RuleSwitchGame(random)
+        game.start()
+        for ((index, answer) in listOf(SwitchAnswer.Even, SwitchAnswer.Below, SwitchAnswer.Odd).withIndex()) {
+            val board = requireNotNull(game.state.board)
+            assertEquals(answer, board.correctAnswer)
+            game.answer(board.id, answer)
+            game.elapse(599)
+            assertEquals(board, game.state.board)
+            assertEquals(index + 1, game.state.score)
+            assertEquals(RuleSwitchPhase.Correct, game.state.phase)
+            if (index < 2) game.elapse(1)
+        }
+    }
+
+    @Test
     fun everyAllowedDigitHasExactlyTheExpectedClassificationForBothRules() {
         for (digit in RuleSwitchGame.digits) {
             val parity = RuleSwitchBoard(1, digit, SwitchRule.Parity, 6000)

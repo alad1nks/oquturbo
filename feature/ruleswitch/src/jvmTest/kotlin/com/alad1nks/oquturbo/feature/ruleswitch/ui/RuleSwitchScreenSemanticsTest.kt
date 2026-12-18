@@ -59,6 +59,31 @@ class RuleSwitchScreenSemanticsTest {
         }
 
     @Test
+    fun countdownRoundsUpAndTerminalReviewLocksAnswersUntilSummary() =
+        runComposeUiTest {
+            val initial = ruleSwitchPreviewState(RuleSwitchPhase.Active)
+            val board = requireNotNull(initial.game.board)
+            val state =
+                mutableStateOf(initial.copy(game = initial.game.copy(board = board.copy(remainingTimeMillis = 1))))
+            setContent { OquTurboTheme { RuleSwitchScreen(state.value, {}, { _, _ -> }, null) } }
+            onNodeWithText("0.1 s").assertExists()
+            state.value =
+                ruleSwitchPreviewState(
+                    RuleSwitchPhase.Result,
+                    failure = RuleSwitchFailure.Wrong,
+                    save = RuleSwitchSaveStatus.Saved,
+                )
+            onNodeWithTag("answer-Even").assertIsNotEnabled()
+            onNodeWithTag("answer-Odd").assertIsNotEnabled()
+            onNodeWithText("Your answer: Odd").assertExists()
+            onNodeWithText("Correct answer: Even").assertExists()
+            onNodeWithText("Play again").assertDoesNotExist()
+            onNodeWithText("See result").performScrollTo().performClick()
+            onNodeWithText("Play again").assertIsEnabled()
+            onNodeWithTag("digit").assertDoesNotExist()
+        }
+
+    @Test
     fun failedRecordLoadOffersRetryAndStandaloneReadyHasNoBack() =
         runComposeUiTest {
             var reloads = 0
@@ -216,6 +241,7 @@ class RuleSwitchScreenSemanticsTest {
                     failure = RuleSwitchFailure.Timeout,
                     save = RuleSwitchSaveStatus.Pending,
                 )
+            onNodeWithTag("see-result").performClick()
             onNodeWithText("Play again").assertIsNotEnabled()
             state.value = state.value.copy(saveStatus = RuleSwitchSaveStatus.Failed)
             onNodeWithText("Retry saving").performClick()
@@ -234,12 +260,15 @@ class RuleSwitchScreenSemanticsTest {
             }
             onNodeWithTag("result-announcement").assertDoesNotExist()
             for (failure in listOf(RuleSwitchFailure.Wrong, RuleSwitchFailure.Timeout)) {
+                state.value = ruleSwitchPreviewState(RuleSwitchPhase.Active)
+                onNodeWithTag("see-result").assertDoesNotExist()
                 state.value =
                     ruleSwitchPreviewState(
                         RuleSwitchPhase.Result,
                         failure = failure,
                         save = RuleSwitchSaveStatus.Pending,
                     )
+                onNodeWithTag("see-result").performClick()
                 val announcement = onNodeWithTag("result-announcement")
                 announcement.assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
                 val title = if (failure == RuleSwitchFailure.Timeout) "Time’s up" else "Wrong answer"
@@ -361,7 +390,7 @@ class RuleSwitchScreenSemanticsTest {
                 }
                 for (answer in listOf(SwitchAnswer.Even, SwitchAnswer.Odd)) {
                     onNodeWithTag("answer-$answer")
-                        .performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
+                        .assertIsDisplayed().assertIsEnabled().performClick()
                     assertEquals(answer, answered)
                 }
             }
@@ -396,6 +425,7 @@ class RuleSwitchScreenSemanticsTest {
                         }
                     }
                 }
+                onNodeWithTag("see-result").performScrollTo().performClick()
                 onNodeWithText("Қайта ойнау").performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
                 assertEquals(1, replayCount)
                 onNodeWithText("Ойындарға оралу").performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()

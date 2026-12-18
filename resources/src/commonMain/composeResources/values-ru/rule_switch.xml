@@ -1,0 +1,14 @@
+<resources>
+    <string name="rule_switch_practice">Свободная игра</string>
+    <string name="rule_switch_guide">После каждого верного ответа правило меняется. На ответ сначала 6 секунд, потом 5 и 4. Цифра 5 не выпадает.</string>
+    <string name="rule_switch_example">Пример</string>
+    <string name="rule_switch_next">Далее: %1$s</string>
+    <string name="rule_switch_end">Ошибка или истечение времени завершает игру.</string>
+    <string name="rule_switch_left">Осталось</string>
+    <string name="rule_switch_seconds">%1$d,%2$d с</string>
+    <string name="rule_switch_hint">Ответьте по текущему правилу.</string>
+    <string name="rule_switch_see">К результату</string>
+    <string name="rule_switch_count">Верных ответов: %1$d</string>
+    <string name="rule_switch_xp">+%1$d XP</string>
+    <string name="rule_switch_duration">Время игры: %1$s</string>
+</resources>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="rule_switch_practice">Free practice</string>
+    <string name="rule_switch_guide">The rule switches after each correct answer. You have 6 seconds, then 5, then 4. The digit 5 never appears.</string>
+    <string name="rule_switch_example">Example</string>
+    <string name="rule_switch_next">Next rule: %1$s</string>
+    <string name="rule_switch_end">One mistake or timeout ends the game.</string>
+    <string name="rule_switch_left">Time left</string>
+    <string name="rule_switch_seconds">%1$d.%2$d s</string>
+    <string name="rule_switch_hint">Choose the answer for the rule shown.</string>
+    <string name="rule_switch_see">See result</string>
+    <string name="rule_switch_count">Correct answers: %1$d</string>
+    <string name="rule_switch_xp">+%1$d XP</string>
+    <string name="rule_switch_duration">Active time: %1$s</string>
+</resources>
