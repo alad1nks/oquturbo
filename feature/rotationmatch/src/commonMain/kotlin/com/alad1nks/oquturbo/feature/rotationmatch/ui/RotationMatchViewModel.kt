@@ -26,6 +26,7 @@ internal data class RotationMatchUiState(
     val record: Int = 0,
     val previousRecord: Int = 0,
     val isRecordLoading: Boolean = true,
+    val isSaved: Boolean = false,
     val isNewRecord: Boolean = false,
     val completedDurationMillis: Long? = null,
 )
@@ -74,7 +75,7 @@ internal class RotationMatchViewModel(
         game.start()
         attemptStartedAt = timeSource.markNow()
         roundTimerMark = timeSource.markNow()
-        publish(isNewRecord = false, completedDurationMillis = null)
+        publish(isSaved = false, isNewRecord = false, completedDurationMillis = null)
         scheduleTimer(attemptToken, requireNotNull(game.state.round).id)
     }
 
@@ -232,12 +233,13 @@ internal class RotationMatchViewModel(
                 }
             if (token != attemptToken) return@launch
             record = maxOf(record, session.score)
-            publish(isNewRecord = session.isNewRecord, completedDurationMillis = duration)
+            publish(isSaved = true, isNewRecord = session.isNewRecord, completedDurationMillis = duration)
         }
     }
 
     private fun publish(
         isRecordLoading: Boolean = _uiState.value.isRecordLoading,
+        isSaved: Boolean = _uiState.value.isSaved,
         isNewRecord: Boolean = _uiState.value.isNewRecord,
         completedDurationMillis: Long? = _uiState.value.completedDurationMillis,
     ) {
@@ -247,6 +249,7 @@ internal class RotationMatchViewModel(
                 record = record,
                 previousRecord = previousRecord,
                 isRecordLoading = isRecordLoading,
+                isSaved = isSaved,
                 isNewRecord = isNewRecord,
                 completedDurationMillis = completedDurationMillis,
             )
