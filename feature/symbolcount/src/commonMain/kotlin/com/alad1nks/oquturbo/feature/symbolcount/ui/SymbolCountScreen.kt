@@ -128,7 +128,8 @@ internal fun SymbolCountScreen(
     BoxWithConstraints(modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding()) {
         val game = state.game
         val playing = game.phase == SymbolCountPhase.Active || game.phase == SymbolCountPhase.Correct
-        val compact = maxHeight < 720.dp || LocalDensity.current.fontScale > 1.2f
+        val availableHeight = maxHeight
+        val compact = availableHeight < 720.dp || LocalDensity.current.fontScale > 1.2f
         val scroll = key(game.phase) { rememberScrollState() }
         Column(
             Modifier.align(Alignment.TopCenter).widthIn(max = OquTurboLayout.playMaxWidth).fillMaxWidth()
@@ -139,7 +140,7 @@ internal fun SymbolCountScreen(
             verticalArrangement = Arrangement.spacedBy(if (playing && compact) 8.dp else 16.dp),
         ) {
             if (playing) {
-                PlayingContent(state, onAnswerClick, onPauseClick, onBackClick, maxHeight, compact)
+                PlayingContent(state, onAnswerClick, onPauseClick, onBackClick, availableHeight, compact)
             } else {
                 when (game.phase) {
                     SymbolCountPhase.Ready -> ReadyContent(state, onStartClick, onReloadClick)
