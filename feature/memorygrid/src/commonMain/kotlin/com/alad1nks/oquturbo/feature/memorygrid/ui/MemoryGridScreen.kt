@@ -2,11 +2,14 @@
 
 package com.alad1nks.oquturbo.feature.memorygrid.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -37,17 +40,34 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -124,6 +144,9 @@ internal fun MemoryGridScreen(
             },
         )
     val ready = state.phase == MemoryGridPhase.Ready
+    val recalling = state.phase == MemoryGridPhase.AwaitingInput && !state.interrupted
+    var cursor by remember(recalling, state.gridSize) { mutableIntStateOf(0) }
+    val bloom = rememberRecordBloom(state.isNewRecord)
     BoxWithConstraints(
         modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding(),
         contentAlignment = Alignment.TopCenter,
@@ -153,6 +176,8 @@ internal fun MemoryGridScreen(
                     mode,
                     onCellClick,
                     boardHeight,
+                    cursor,
+                    { cursor = it },
                 )
             }
         }
@@ -162,6 +187,7 @@ internal fun MemoryGridScreen(
                 mode,
                 title,
                 boardFirst,
+                bloom,
                 !split && maxHeight < 420.dp,
                 onStartClick,
                 onBackClick,
@@ -240,6 +266,7 @@ private fun GridDetails(
     mode: MemoryGridGameMode,
     title: String,
     includeHeader: Boolean,
+    bloom: () -> Float,
     scrollBack: Boolean,
     onStartClick: () -> Unit,
     onBackClick: () -> Unit,
@@ -286,7 +313,7 @@ private fun GridDetails(
                         MemoryGridPhase.RoundSuccess -> GameFeedback(GameOutcome.Correct)
                         MemoryGridPhase.GameOver -> {
                             MistakeLegend(mode)
-                            ResultPanel(state, mode, title, onStartClick, onHistoryClick)
+                            ResultPanel(state, mode, title, onStartClick, onHistoryClick, bloom)
                         }
                     }
                 }
@@ -394,6 +421,8 @@ private fun MemoryGridBoard(
     mode: MemoryGridGameMode,
     onCellClick: (Int) -> Unit,
     availableHeight: Dp,
+    cursor: Int,
+    move: (Int) -> Unit,
 ) {
     val gap = if (state.gridSize == 5) 8.dp else 12.dp
     val highlightedCells = state.highlightedCells(mode)
@@ -461,6 +490,12 @@ private fun MemoryGridBoard(
                                         contentDescription = description
                                         if (!enabled) disabled()
                                     }
+                                    .gridKeyboard(
+                                        enabled && index == cursor,
+                                        interactions,
+                                        { move(adjacentCell(index, state.gridSize, it)) },
+                                        { onCellClick(index) },
+                                    )
                                     .clickable(
                                         enabled = enabled,
                                         role = Role.Button,
@@ -543,6 +578,52 @@ private fun MemoryGridBoard(
     }
 }
 
+// Keep a single keyboard stop while preserving each cell's touch and accessibility actions.
+@Composable
+private fun Modifier.gridKeyboard(
+    current: Boolean,
+    source: MutableInteractionSource,
+    move: (Key) -> Unit,
+    select: () -> Unit,
+): Modifier {
+    val focus = remember { FocusRequester() }
+    var pressed by remember(current) { mutableStateOf<Key?>(null) }
+    LaunchedEffect(current) {
+        if (current) focus.requestFocus()
+    }
+    return onPreviewKeyEvent { event ->
+        when (event.key) {
+            Key.Enter, Key.NumPadEnter, Key.Spacebar -> {
+                if (event.type == KeyEventType.KeyDown && pressed == null) {
+                    pressed = event.key
+                } else if (event.type == KeyEventType.KeyUp && pressed == event.key) {
+                    pressed = null
+                    select()
+                }
+            }
+            Key.DirectionLeft, Key.DirectionRight, Key.DirectionUp, Key.DirectionDown -> {
+                if (event.type == KeyEventType.KeyDown) {
+                    pressed = null
+                    move(event.key)
+                }
+            }
+            else -> return@onPreviewKeyEvent false
+        }
+        true
+    }.onFocusChanged { if (!it.isFocused) pressed = null }
+        .focusRequester(focus).focusable(current, source)
+        .focusProperties { canFocus = false }
+}
+
+private fun adjacentCell(index: Int, size: Int, key: Key): Int =
+    when {
+        key == Key.DirectionLeft && index % size > 0 -> index - 1
+        key == Key.DirectionRight && index % size < size - 1 -> index + 1
+        key == Key.DirectionUp && index >= size -> index - size
+        key == Key.DirectionDown && index + size < size * size -> index + size
+        else -> index
+    }
+
 @Composable
 private fun MistakeLegend(mode: MemoryGridGameMode) {
     FlowRow(
@@ -620,9 +701,17 @@ private fun ResultPanel(
     title: String,
     onStartClick: () -> Unit,
     onHistoryClick: () -> Unit,
+    bloom: () -> Float,
 ) {
     GameFeedback(GameOutcome.Wrong)
-    if (state.isNewRecord) RecordSun(Modifier.size(94.dp))
+    if (state.isNewRecord) {
+        RecordSun(
+            Modifier.size(94.dp).graphicsLayer {
+                scaleX = bloom()
+                scaleY = scaleX
+            },
+        )
+    }
     GameResultCard(
         GameResultSummary(
             outcome = if (state.isNewRecord) stringResource(AppResource.String.memory_grid_new_record) else title,
@@ -678,6 +767,21 @@ private fun ResultPanel(
     } else {
         GameResultActions(primary = retry)
     }
+}
+
+// Keep animation state above both responsive layouts and consume it once per confirmed attempt.
+@Composable
+private fun rememberRecordBloom(confirmed: Boolean): () -> Float {
+    val reduced = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor == 0f
+    var played by rememberSaveable(confirmed) { mutableStateOf(false) }
+    val scale = remember(confirmed) { Animatable(if (confirmed && !played && !reduced) 0.6f else 1f) }
+    LaunchedEffect(confirmed) {
+        if (confirmed && !played) {
+            played = true
+            if (!reduced) scale.animateTo(1f, tween(240))
+        }
+    }
+    return { scale.value }
 }
 
 @Composable
