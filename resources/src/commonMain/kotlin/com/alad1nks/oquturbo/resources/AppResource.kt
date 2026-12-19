@@ -670,8 +670,10 @@ import oquturbo.resources.generated.resources.rotation_match_back_to_games
 import oquturbo.resources.generated.resources.rotation_match_board_accessibility
 import oquturbo.resources.generated.resources.rotation_match_candidate
 import oquturbo.resources.generated.resources.rotation_match_cell_accessibility
+import oquturbo.resources.generated.resources.rotation_match_complete
 import oquturbo.resources.generated.resources.rotation_match_correct
 import oquturbo.resources.generated.resources.rotation_match_correct_answer
+import oquturbo.resources.generated.resources.rotation_match_count
 import oquturbo.resources.generated.resources.rotation_match_different
 import oquturbo.resources.generated.resources.rotation_match_difficulty_easy
 import oquturbo.resources.generated.resources.rotation_match_difficulty_hard
@@ -681,17 +683,25 @@ import oquturbo.resources.generated.resources.rotation_match_duration_minutes
 import oquturbo.resources.generated.resources.rotation_match_duration_minutes_seconds
 import oquturbo.resources.generated.resources.rotation_match_duration_seconds
 import oquturbo.resources.generated.resources.rotation_match_empty
+import oquturbo.resources.generated.resources.rotation_match_example
 import oquturbo.resources.generated.resources.rotation_match_filled
+import oquturbo.resources.generated.resources.rotation_match_half
+import oquturbo.resources.generated.resources.rotation_match_hurry
 import oquturbo.resources.generated.resources.rotation_match_instructions
+import oquturbo.resources.generated.resources.rotation_match_left
 import oquturbo.resources.generated.resources.rotation_match_loading_record
 import oquturbo.resources.generated.resources.rotation_match_match
+import oquturbo.resources.generated.resources.rotation_match_mirror_rule
 import oquturbo.resources.generated.resources.rotation_match_mode
 import oquturbo.resources.generated.resources.rotation_match_new_record
 import oquturbo.resources.generated.resources.rotation_match_pause
 import oquturbo.resources.generated.resources.rotation_match_paused_message
 import oquturbo.resources.generated.resources.rotation_match_paused_title
 import oquturbo.resources.generated.resources.rotation_match_placeholder
+import oquturbo.resources.generated.resources.rotation_match_plan
 import oquturbo.resources.generated.resources.rotation_match_play_again
+import oquturbo.resources.generated.resources.rotation_match_practice
+import oquturbo.resources.generated.resources.rotation_match_question
 import oquturbo.resources.generated.resources.rotation_match_ready_title
 import oquturbo.resources.generated.resources.rotation_match_record
 import oquturbo.resources.generated.resources.rotation_match_record_value
@@ -700,15 +710,18 @@ import oquturbo.resources.generated.resources.rotation_match_result_details
 import oquturbo.resources.generated.resources.rotation_match_result_different_explanation
 import oquturbo.resources.generated.resources.rotation_match_result_match_explanation
 import oquturbo.resources.generated.resources.rotation_match_resume
+import oquturbo.resources.generated.resources.rotation_match_right
 import oquturbo.resources.generated.resources.rotation_match_score
 import oquturbo.resources.generated.resources.rotation_match_score_value
 import oquturbo.resources.generated.resources.rotation_match_seconds
 import oquturbo.resources.generated.resources.rotation_match_start
 import oquturbo.resources.generated.resources.rotation_match_time
+import oquturbo.resources.generated.resources.rotation_match_time_left
 import oquturbo.resources.generated.resources.rotation_match_timeout_title
 import oquturbo.resources.generated.resources.rotation_match_timer_accessibility
 import oquturbo.resources.generated.resources.rotation_match_title
 import oquturbo.resources.generated.resources.rotation_match_wrong_title
+import oquturbo.resources.generated.resources.rotation_match_xp
 import oquturbo.resources.generated.resources.rotation_match_your_answer
 import oquturbo.resources.generated.resources.rule_switch_above
 import oquturbo.resources.generated.resources.rule_switch_back
@@ -1296,6 +1309,19 @@ object AppResource {
         val dual_focus_result_details = Res.string.dual_focus_result_details
         val dual_focus_match_mode = Res.string.dual_focus_match_mode
         val rotation_match_answer_accessibility = Res.string.rotation_match_answer_accessibility
+        val rotation_match_complete = Res.string.rotation_match_complete
+        val rotation_match_count = Res.string.rotation_match_count
+        val rotation_match_example = Res.string.rotation_match_example
+        val rotation_match_half = Res.string.rotation_match_half
+        val rotation_match_hurry = Res.string.rotation_match_hurry
+        val rotation_match_left = Res.string.rotation_match_left
+        val rotation_match_mirror_rule = Res.string.rotation_match_mirror_rule
+        val rotation_match_plan = Res.string.rotation_match_plan
+        val rotation_match_practice = Res.string.rotation_match_practice
+        val rotation_match_question = Res.string.rotation_match_question
+        val rotation_match_right = Res.string.rotation_match_right
+        val rotation_match_time_left = Res.string.rotation_match_time_left
+        val rotation_match_xp = Res.string.rotation_match_xp
         val rotation_match_back = Res.string.rotation_match_back
         val rotation_match_back_to_games = Res.string.rotation_match_back_to_games
         val rotation_match_board_accessibility = Res.string.rotation_match_board_accessibility
