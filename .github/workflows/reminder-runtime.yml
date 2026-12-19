@@ -1,0 +1,48 @@
+name: Reminder runtime
+
+on:
+  pull_request:
+    branches: [ main, master ]
+  schedule:
+    # The selector enables both platforms every other Sunday, starting 2026-12-20 UTC.
+    - cron: '17 2 * * 0'
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reminder-runtime-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  select:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ios: ${{ steps.select.outputs.ios }}
+      android: ${{ steps.select.outputs.android }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test reminder selection
+        if: github.event_name == 'pull_request'
+        run: python3 -m unittest discover -s .github/scripts -p 'test_reminder_runtime.py' -v
+      - name: Select reminder platforms
+        id: select
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/scripts/reminder_runtime.py >> "$GITHUB_OUTPUT"
+
+  ios:
+    needs: select
+    if: needs.select.outputs.ios == 'true'
+    uses: ./.github/workflows/pr-reminders-ios-runtime.yml
+
+  android:
+    needs: select
+    if: needs.select.outputs.android == 'true'
+    uses: ./.github/workflows/pr-reminders-android-runtime.yml

@@ -13,7 +13,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  reminders:
+    uses: ./.github/workflows/reminder-runtime.yml
+
   release:
+    needs: reminders
     uses: ./.github/workflows/release-app.yml
     with:
       app: oquturbo
