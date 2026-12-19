@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -45,6 +47,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -144,19 +161,52 @@ internal fun RuleSwitchScreen(
     val terminal = phase == RuleSwitchPhase.Result
     var summary by rememberSaveable(terminal, state.game.board?.id) { mutableStateOf(initiallyShowSummary) }
     val playing = phase == RuleSwitchPhase.Active || phase == RuleSwitchPhase.Correct
-    BoxWithConstraints(modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding()) {
+    val reviewing = terminal && !summary
+    val board = state.game.board
+    // Track a press across feedback and board changes until the matching release.
+    val held = remember { mutableSetOf<Key>() }
+    val keyboard = remember { FocusRequester() }
+    val accepting = phase == RuleSwitchPhase.Active && state.isForeground
+    LaunchedEffect(accepting, board?.id) {
+        if (accepting) keyboard.requestFocus()
+    }
+    BoxWithConstraints(
+        modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding()
+            .onPreviewKeyEvent { event ->
+                val index =
+                    when (event.key) {
+                        Key.DirectionLeft -> 0
+                        Key.DirectionRight -> 1
+                        else -> return@onPreviewKeyEvent false
+                    }
+                when (event.type) {
+                    KeyEventType.KeyUp -> held.remove(event.key)
+                    KeyEventType.KeyDown -> {
+                        if (playing && held.add(event.key) && accepting && board != null) {
+                            onAnswerClick(board.id, board.options[index])
+                        }
+                        playing
+                    }
+                    else -> false
+                }
+            }
+            .then(if (playing) Modifier.focusRequester(keyboard).focusTarget() else Modifier),
+    ) {
+        val short = maxHeight < 480.dp && maxWidth >= 480.dp && (playing || reviewing)
         val compact = maxHeight < 760.dp || LocalDensity.current.fontScale > 1.2f
         val horizontal = if (maxWidth < 360.dp) OquTurboLayout.compactGameGutter else OquTurboLayout.pageGutter
-        val scroll = key(playing, terminal, summary, phase == RuleSwitchPhase.Paused) { rememberScrollState() }
+        val scroll = key(playing || reviewing, summary, phase == RuleSwitchPhase.Paused) { rememberScrollState() }
         Column(
-            Modifier.align(Alignment.TopCenter).widthIn(max = 390.dp).fillMaxWidth()
+            Modifier.align(Alignment.TopCenter).widthIn(max = if (short) 520.dp else 390.dp).fillMaxWidth()
                 .padding(horizontal = horizontal)
                 .verticalScroll(scroll).padding(vertical = if (compact) 4.dp else 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 16.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (onBackClick != null && !terminal) {
+                if (reviewing && onBackClick != null) {
+                    Spacer(Modifier.size(OquTurboLayout.backActionSize))
+                } else if (onBackClick != null && !terminal) {
                     AppBackButton(onBackClick, contentDescription = stringResource(AppResource.String.rule_switch_back))
                 }
                 Text(
@@ -165,10 +215,13 @@ internal fun RuleSwitchScreen(
                     style = OquTurboType.metadata,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                if (playing) {
+                if (reviewing) {
+                    Spacer(Modifier.size(OquTurboLayout.headerActionSize))
+                } else if (playing) {
                     GameHeaderActionButton(
                         Icons.Filled.Pause,
                         onPauseClick,
+                        modifier = Modifier.testTag("pause"),
                         contentDescription = stringResource(AppResource.String.rule_switch_pause),
                     )
                 }
@@ -179,7 +232,7 @@ internal fun RuleSwitchScreen(
                 terminal && summary ->
                     ResultContent(state, onStartClick, onBackClick, onReloadClick, onRetrySaveClick)
                 else -> {
-                    PlayingContent(state, onAnswerClick, compact)
+                    PlayingContent(state, onAnswerClick, compact, short)
                     if (terminal) {
                         AppButton(
                             stringResource(AppResource.String.rule_switch_see),
@@ -311,6 +364,7 @@ private fun PlayingContent(
     state: RuleSwitchUiState,
     onAnswerClick: (Long, SwitchAnswer) -> Unit,
     compact: Boolean,
+    short: Boolean,
 ) {
     val game = state.game
     val board = game.board ?: return
@@ -321,26 +375,47 @@ private fun PlayingContent(
     val tenths = (board.remainingTimeMillis + 99) / 100
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         val badge = Modifier.weight(1f).fillMaxHeight().heightIn(min = 80.dp)
-        GameScoreBadge(stringResource(strings.rule_switch_score), game.score.toString(), badge)
+        GameScoreBadge(stringResource(strings.rule_switch_score), game.score.toString(), badge.testTag("score"))
         GameScoreBadge(
             stringResource(strings.rule_switch_left),
             seconds(tenths),
-            badge,
+            badge.testTag("time"),
             urgent = !correct && board.remainingTimeMillis < 2000,
         )
     }
     Surface(
-        Modifier.fillMaxWidth().heightIn(min = if (compact) 132.dp else 264.dp),
+        Modifier.fillMaxWidth().heightIn(
+            min =
+                if (short) {
+                    72.dp
+                } else if (compact) {
+                    132.dp
+                } else {
+                    264.dp
+                },
+        ),
         shape = MaterialTheme.shapes.large,
         color = colors.surface,
     ) {
-        Column(
-            Modifier.padding(8.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 20.dp, Alignment.CenterVertically),
-        ) {
-            RulePrompt(board.rule)
-            Digit(board.digit, compact)
+        val content = Modifier.padding(8.dp).semantics { liveRegion = LiveRegionMode.Polite }
+        if (short) {
+            Row(
+                content,
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
+            ) {
+                RulePrompt(board.rule, Modifier.weight(1f, fill = false))
+                Digit(board.digit, compact)
+            }
+        } else {
+            Column(
+                content,
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 20.dp, Alignment.CenterVertically),
+            ) {
+                RulePrompt(board.rule)
+                Digit(board.digit, compact)
+            }
         }
     }
     key(board.id) {
@@ -366,7 +441,7 @@ private fun PlayingContent(
                     enabled = active,
                     interactionSource = source,
                     shape = MaterialTheme.shapes.small,
-                    border = BorderStroke(if (focused) 3.dp else 1.dp, if (selected) fill else colors.primary),
+                    border = BorderStroke(1.dp, if (selected) fill else colors.primary),
                     colors =
                         ButtonDefaults.outlinedButtonColors(
                             containerColor = fill,
@@ -375,7 +450,10 @@ private fun PlayingContent(
                             disabledContentColor = ink,
                         ),
                     contentPadding = PaddingValues(8.dp),
-                    modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 60.dp).testTag("answer-$value"),
+                    modifier =
+                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 60.dp)
+                            .answerFocus(focused, MaterialTheme.shapes.small, colors.onSurface)
+                            .testTag("answer-$value"),
                 ) {
                     Text(answerName(value), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
                 }
@@ -414,6 +492,17 @@ private fun PlayingContent(
                     Text(stringResource(strings.rule_switch_correct_answer, answerName(board.correctAnswer)))
                 }
             }
+        }
+    }
+}
+
+private fun Modifier.answerFocus(focused: Boolean, shape: Shape, color: Color): Modifier {
+    if (!focused) return this
+    return drawBehind {
+        val stroke = OquTurboLayout.focusStroke.toPx()
+        val outline = shape.createOutline(Size(size.width + stroke, size.height + stroke), layoutDirection, this)
+        translate(-stroke / 2, -stroke / 2) {
+            drawOutline(outline, color, style = Stroke(stroke))
         }
     }
 }
@@ -461,7 +550,7 @@ private fun answerName(answer: SwitchAnswer): String =
     )
 
 @Composable
-private fun RulePrompt(rule: SwitchRule) {
+private fun RulePrompt(rule: SwitchRule, modifier: Modifier = Modifier) {
     Text(
         stringResource(
             if (rule == SwitchRule.Parity) {
@@ -470,7 +559,7 @@ private fun RulePrompt(rule: SwitchRule) {
                 AppResource.String.rule_switch_magnitude
             },
         ),
-        Modifier.testTag("rule"),
+        modifier.testTag("rule"),
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,
@@ -879,4 +968,25 @@ private fun RuleSwitchMagnitudekkPreview() {
 @Composable
 private fun RuleSwitchWidePreview() {
     OquTurboTheme { RuleSwitchScreen(ruleSwitchPreviewState(RuleSwitchPhase.Active, 4), {}, { _, _ -> }, {}) }
+}
+
+@Preview(name = "Rule Switch short Russian", widthDp = 800, heightDp = 320, locale = "ru")
+@ScreenshotPreview
+@Composable
+private fun RuleSwitchShortPreview() {
+    OquTurboTheme { RuleSwitchScreen(ruleSwitchPreviewState(RuleSwitchPhase.Active, 4), {}, { _, _ -> }, {}) }
+}
+
+@Preview(name = "Rule Switch terminal", widthDp = 390, heightDp = 844, locale = "en")
+@ScreenshotPreview
+@Composable
+private fun RuleSwitchTerminalPreview() {
+    OquTurboTheme {
+        RuleSwitchScreen(
+            ruleSwitchPreviewState(RuleSwitchPhase.Result, 3, RuleSwitchFailure.Wrong, RuleSwitchSaveStatus.Saved),
+            {},
+            { _, _ -> },
+            {},
+        )
+    }
 }

@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -12,12 +14,17 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -32,6 +39,160 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class RuleSwitchScreenSemanticsTest {
+    @Test
+    fun shortWindowFitsBothRulesAfterLiveResize() {
+        val original = Locale.getDefault()
+        try {
+            for (language in listOf("en", "ru", "kk")) {
+                Locale.setDefault(Locale.forLanguageTag(language))
+                runComposeUiTest {
+                    val short = mutableStateOf(false)
+                    val stage = mutableStateOf(3)
+                    setContent {
+                        CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                            OquTurboTheme {
+                                RuleSwitchScreen(
+                                    ruleSwitchPreviewState(RuleSwitchPhase.Active, stage.value),
+                                    {},
+                                    { _, _ -> },
+                                    {},
+                                    if (short.value) {
+                                        Modifier.requiredSize(
+                                            800.dp,
+                                            320.dp,
+                                        )
+                                    } else {
+                                        Modifier.requiredSize(390.dp, 768.dp)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                    onNodeWithTag("answer-Odd").assertIsDisplayed()
+                    short.value = true
+                    for (size in listOf(3, 4)) {
+                        stage.value = size
+                        val board = requireNotNull(ruleSwitchPreviewState(RuleSwitchPhase.Active, size).game.board)
+                        val header = listOf("pause", "score", "time")
+                        for (tag in header + listOf("rule", "digit") + board.options.map { "answer-$it" }) {
+                            val node = onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode()
+                            assertEquals(node.size.height.toFloat(), node.boundsInRoot.height, "$language $tag")
+                            if (tag.startsWith("answer")) assertTrue(node.size.height >= 48)
+                        }
+                    }
+                }
+            }
+        } finally {
+            Locale.setDefault(original)
+        }
+    }
+
+    @Test
+    fun terminalAndCorrectKeepBoardBounds() = checkBoardBounds(1f)
+
+    @Test
+    fun reducedMotionKeepsBoardBounds() = checkBoardBounds(0f)
+
+    private fun checkBoardBounds(scale: Float) {
+        val motion =
+            object : MotionDurationScale {
+                override val scaleFactor = scale
+            }
+        runComposeUiTest(effectContext = motion) {
+            val active = ruleSwitchPreviewState(RuleSwitchPhase.Active)
+            val state = mutableStateOf(active)
+            val height = mutableStateOf(844)
+            val dark = mutableStateOf(false)
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                    OquTurboTheme(darkTheme = dark.value) {
+                        RuleSwitchScreen(
+                            state.value,
+                            {},
+                            { _, _ -> },
+                            {},
+                            Modifier.requiredSize(if (height.value == 320) 800.dp else 390.dp, height.value.dp),
+                        )
+                    }
+                }
+            }
+
+            fun bounds() =
+                listOf("digit", "rule", "answer-Even", "answer-Odd").map {
+                    onNodeWithTag(it).fetchSemanticsNode().boundsInRoot
+                }
+            for (h in listOf(844, 768, 320)) {
+                height.value = h
+                for (night in listOf(false, true)) {
+                    dark.value = night
+                    state.value = active
+                    val expected = bounds()
+                    state.value = ruleSwitchPreviewState(RuleSwitchPhase.Correct)
+                    assertEquals(expected, bounds())
+                    for (failure in RuleSwitchFailure.entries) {
+                        for (save in listOf(RuleSwitchSaveStatus.Pending, RuleSwitchSaveStatus.Saved)) {
+                            state.value = ruleSwitchPreviewState(RuleSwitchPhase.Result, failure = failure, save = save)
+                            assertEquals(expected, bounds())
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun arrowKeysAnswerCurrentBoardOnlyAndRespectPauseAndResume() {
+        for (hub in listOf(true, false)) {
+            runComposeUiTest {
+                val first = ruleSwitchPreviewState(RuleSwitchPhase.Active)
+                val next = ruleSwitchPreviewState(RuleSwitchPhase.Active, 4)
+                val second = next.copy(game = next.game.copy(board = next.game.board!!.copy(id = 2)))
+                val state = mutableStateOf(first)
+                val answers = mutableListOf<Pair<Long, SwitchAnswer>>()
+                setContent {
+                    OquTurboTheme {
+                        RuleSwitchScreen(
+                            state.value,
+                            {},
+                            { id, value -> answers.add(id to value) },
+                            if (hub) ({}) else null,
+                        )
+                    }
+                }
+                onRoot().performKeyInput { keyDown(Key.DirectionLeft) }
+                assertEquals(listOf(1L to SwitchAnswer.Even), answers)
+                state.value = ruleSwitchPreviewState(RuleSwitchPhase.Correct)
+                onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+                state.value = second
+                onRoot().performKeyInput {
+                    advanceEventTime(1000)
+                    keyUp(Key.DirectionLeft)
+                    pressKey(Key.DirectionRight)
+                }
+                assertEquals(listOf(1L to SwitchAnswer.Even, 2L to SwitchAnswer.Above), answers)
+                state.value = ruleSwitchPreviewState(RuleSwitchPhase.Paused)
+                onRoot().performKeyInput { pressKey(Key.DirectionLeft) }
+                state.value = second.copy(isForeground = false)
+                onRoot().performKeyInput { pressKey(Key.DirectionLeft) }
+                assertEquals(2, answers.size)
+                state.value = second
+                onRoot().performKeyInput { pressKey(Key.DirectionLeft) }
+                assertEquals(2L to SwitchAnswer.Below, answers.last())
+                val below = onNodeWithTag("answer-Below")
+                val previous = below.fetchSemanticsNode().boundsInRoot
+                below.requestFocus().assertIsFocused()
+                assertEquals(previous, below.fetchSemanticsNode().boundsInRoot)
+                below.performKeyInput { pressKey(Key.Tab) }
+                onNodeWithTag("answer-Above").assertIsFocused().performKeyInput { pressKey(Key.Enter) }
+                assertEquals(2L to SwitchAnswer.Above, answers.last())
+                below.requestFocus()
+                below.performKeyInput { pressKey(Key.Spacebar) }
+                below.performClick()
+                assertEquals(6, answers.size)
+            }
+        }
+    }
+
     @Test
     fun bothRulesExposeOrderedLabelsAndTimeoutHasNoChosenAnswer() =
         runComposeUiTest {
