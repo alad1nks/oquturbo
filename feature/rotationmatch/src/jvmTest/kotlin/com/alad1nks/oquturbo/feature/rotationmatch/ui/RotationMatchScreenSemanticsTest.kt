@@ -6,7 +6,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -15,13 +20,18 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
@@ -34,6 +44,7 @@ import com.alad1nks.oquturbo.feature.rotationmatch.model.RotationMatchRound
 import com.alad1nks.oquturbo.feature.rotationmatch.model.RotationMatchState
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class RotationMatchScreenSemanticsTest {
@@ -295,6 +306,131 @@ class RotationMatchScreenSemanticsTest {
             onNodeWithContentDescription("Reference, 3 by 3 grid").assertIsDisplayed()
             onNodeWithText("Match").performScrollTo().assertIsDisplayed()
             onNodeWithText("Different").performScrollTo().assertIsDisplayed()
+        }
+
+    @Test
+    fun shortWindowKeepsTheBoardsAndBothActionsInView() {
+        for (scale in listOf(1f, 1.5f, 2f)) {
+            runSkikoComposeUiTest(size = Size(800f, 320f), density = Density(1f, scale)) {
+                val state = mutableStateOf(activeState())
+                setContent { rotationMatchScreen(state.value, {}) }
+                for (label in listOf("Match", "Different")) {
+                    val node = onNodeWithText(label).fetchSemanticsNode()
+                    assertTrue(node.boundsInRoot.height >= 48f, "$label clipped: ${node.boundsInRoot}")
+                    assertEquals(node.size.height.toFloat(), node.boundsInRoot.height, 1f)
+                }
+                val left = onNodeWithContentDescription("Reference, 3 by 3 grid")
+                val right = onNodeWithContentDescription("Candidate, 3 by 3 grid")
+                val bounds = left.fetchSemanticsNode().boundsInRoot
+                assertEquals(bounds.width, bounds.height)
+                assertEquals(bounds.size, right.fetchSemanticsNode().boundsInRoot.size)
+                runOnIdle {
+                    state.value =
+                        state.value.copy(
+                            game =
+                                state.value.game.copy(
+                                    phase = RotationMatchPhase.CorrectFeedback,
+                                    selectedAnswer = RotationMatchAnswer.Match,
+                                ),
+                        )
+                }
+                assertEquals(bounds, left.fetchSemanticsNode().boundsInRoot)
+            }
+        }
+    }
+
+    @Test
+    fun keyboardAnswersOncePerFreshUnmodifiedPress() =
+        runSkikoComposeUiTest(size = Size(800f, 320f)) {
+            val active = activeState()
+            val state = mutableStateOf(active)
+            val answers = mutableListOf<RotationMatchAnswer>()
+            setContent {
+                OquTurboTheme { RotationMatchScreen(state.value, {}, { _, answer -> answers.add(answer) }, null) }
+            }
+            onRoot().performKeyInput {
+                pressKey(Key.M)
+                keyDown(Key.ShiftLeft)
+                keyDown(Key.D)
+                keyUp(Key.ShiftLeft)
+                advanceEventTime(800)
+                keyUp(Key.D)
+                keyDown(Key.D)
+            }
+            waitForIdle()
+            assertEquals(listOf(RotationMatchAnswer.Match, RotationMatchAnswer.Different), answers)
+            runOnIdle { state.value = active.copy(game = active.game.copy(phase = RotationMatchPhase.Paused)) }
+            onRoot().performKeyInput {
+                keyUp(Key.D)
+                keyDown(Key.M)
+            }
+            runOnIdle { state.value = active }
+            onRoot().performKeyInput {
+                advanceEventTime(800)
+                keyUp(Key.M)
+                pressKey(Key.Tab)
+            }
+            onNodeWithText("Different").assertIsFocused()
+            onRoot().performKeyInput {
+                pressKey(Key.Enter)
+                pressKey(Key.Spacebar)
+            }
+            waitForIdle()
+            assertEquals(4, answers.size)
+            assertEquals(RotationMatchAnswer.Different, answers.last())
+        }
+
+    @Test
+    fun shortcutStateSurvivesResizeFeedbackAndReplayAndResetsOnBlur() =
+        runSkikoComposeUiTest(size = Size(900f, 900f)) {
+            val active = activeState()
+            val next = active.copy(game = active.game.copy(round = testRound().copy(id = 8)))
+            val state = mutableStateOf(active)
+            val wide = mutableStateOf(true)
+            val focused = mutableStateOf(true)
+            val window =
+                object : WindowInfo {
+                    override val isWindowFocused get() = focused.value
+                }
+            val ids = mutableListOf<Long>()
+            setContent {
+                Box(Modifier.onPreviewKeyEvent { !focused.value }) {
+                    CompositionLocalProvider(LocalWindowInfo provides window) {
+                        OquTurboTheme {
+                            RotationMatchScreen(
+                                state.value,
+                                {},
+                                { id, _ -> ids.add(id) },
+                                null,
+                                if (wide.value) Modifier.size(800.dp, 264.dp) else Modifier.size(390.dp, 844.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            onRoot().performKeyInput { pressKey(Key.Tab) }
+            onNodeWithText("Different").assertIsFocused()
+            runOnIdle { wide.value = false }
+            onNodeWithText("Different").assertIsFocused()
+            onRoot().performKeyInput { keyDown(Key.M) }
+            runOnIdle { state.value = active.copy(game = active.game.copy(phase = RotationMatchPhase.CorrectFeedback)) }
+            waitForIdle()
+            runOnIdle { state.value = next }
+            onRoot().performKeyInput {
+                advanceEventTime(800)
+                keyUp(Key.M)
+                keyDown(Key.D)
+            }
+            runOnIdle { state.value = resultState(RotationMatchFailure.Timeout, null) }
+            onRoot().performKeyInput { keyUp(Key.D) }
+            runOnIdle { state.value = active }
+            onRoot().performKeyInput { keyDown(Key.D) }
+            runOnIdle { focused.value = false }
+            onRoot().performKeyInput { keyUp(Key.D) }
+            runOnIdle { focused.value = true }
+            onRoot().performKeyInput { pressKey(Key.D) }
+            waitForIdle()
+            assertEquals(listOf(7L, 8L, 7L, 7L), ids)
         }
 
     private fun activeState() =
