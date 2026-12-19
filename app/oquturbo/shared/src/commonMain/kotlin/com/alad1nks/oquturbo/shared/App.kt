@@ -1,6 +1,7 @@
 package com.alad1nks.oquturbo.shared
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import com.alad1nks.oquturbo.core.data.model.DailyTrainingEntry
@@ -79,6 +80,7 @@ import com.alad1nks.oquturbo.feature.wordflow.navigation.wordFlowScreen
 import com.alad1nks.oquturbo.shared.navigation.OquTurboTopLevelDestination
 import com.alad1nks.oquturbo.shared.navigation.toProgressStatsGame
 import com.alad1nks.oquturbo.shared.navigation.toProgressStatsMode
+import com.alad1nks.oquturbo.shared.ui.NavigationFocus
 import com.alad1nks.oquturbo.shared.ui.OquTurboAppState
 import com.alad1nks.oquturbo.shared.ui.OquTurboNavigationBar
 import com.alad1nks.oquturbo.shared.ui.rememberOquTurboAppState
@@ -96,20 +98,25 @@ internal fun App(
     platformModules: List<Module>,
     suppliedApplication: org.koin.core.KoinApplication? = null,
 ) {
+    val focus = remember { NavigationFocus() }
+    val navigation: @Composable (Boolean) -> Unit = { header ->
+        appState.currentTab?.let { tab ->
+            OquTurboNavigationBar(
+                currentTab = tab,
+                header = header,
+                focus = focus,
+                onNavigateToDestination = appState::navigateToTopLevelDestination,
+            )
+        }
+    }
     MainScreen(
         commonModules = commonModules,
         suppliedApplication = suppliedApplication,
         platformModules = platformModules,
         startDestination = HomeRoute,
         navController = appState.navController,
-        bottomBar = {
-            appState.currentTab?.let { tab ->
-                OquTurboNavigationBar(
-                    currentTab = tab,
-                    onNavigateToDestination = appState::navigateToTopLevelDestination,
-                )
-            }
-        },
+        topBar = { navigation(true) },
+        bottomBar = { navigation(false) },
     ) {
         homeScreen(
             onGamesClick = {

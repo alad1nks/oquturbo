@@ -122,7 +122,7 @@ class WeeklyReviewNavigationTest {
                         },
                     )
                 }
-                onNodeWithText("30 days").assertIsSelected()
+                onNodeWithText("30 days · Selected").assertIsSelected()
                 onAllNodes(hasClickAction()).onFirst().performClick() // Production top-bar Back.
                 runOnIdle { assertEquals(reviewId, appState.navController.currentBackStackEntry!!.id) }
                 waitUntil(
