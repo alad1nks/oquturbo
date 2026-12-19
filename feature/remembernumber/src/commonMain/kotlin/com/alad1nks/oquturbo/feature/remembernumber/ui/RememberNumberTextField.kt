@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -91,20 +92,30 @@ internal fun RememberNumberTextField(
     modifier: Modifier = Modifier,
 ) {
     val hint = stringResource(AppResource.String.remember_number_recall)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        BasicTextField(
-            value = TextFieldValue(value, TextRange(value.length)),
-            onValueChange = { next -> onEdit { next.text.filter { it in '0'..'9' }.take(maxLength) } },
-            modifier = modifier.semantics { contentDescription = hint },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, showKeyboardOnFocus = false),
-            decorationBox = { innerTextField ->
-                Box {
-                    Box(Modifier.size(1.dp).alpha(0f)) { innerTextField() }
-                    NumberDisplay(value, maxLength, reading = false)
-                }
-            },
-        )
+    BasicTextField(
+        value = TextFieldValue(value, TextRange(value.length)),
+        onValueChange = { next -> onEdit { next.text.filter { it in '0'..'9' }.take(maxLength) } },
+        modifier = modifier.semantics { contentDescription = hint },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, showKeyboardOnFocus = false),
+        decorationBox = { innerTextField ->
+            Box {
+                Box(Modifier.size(1.dp).alpha(0f)) { innerTextField() }
+                NumberDisplay(value, maxLength, reading = false)
+            }
+        },
+    )
+}
+
+@Composable
+internal fun RememberNumberKeypad(
+    onEdit: ((String) -> String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.widthIn(max = 400.dp).fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         for (row in 0..3) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 repeat(3) { column ->

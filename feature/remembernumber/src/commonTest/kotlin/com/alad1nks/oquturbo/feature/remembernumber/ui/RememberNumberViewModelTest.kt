@@ -34,6 +34,45 @@ import kotlin.time.TimeSource
 @OptIn(ExperimentalCoroutinesApi::class)
 class RememberNumberViewModelTest {
     @Test
+    fun onlyTheLastDigitSubmitsAndEachAttemptFinishesOnce() =
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            try {
+                val storage = TestStorage()
+                val sessions = GameActivityRepository(storage).observeSessions()
+                val model = createViewModel(storage, maxLength = 4)
+                model.start()
+                runCurrent()
+                advanceTimeBy(1700)
+                runCurrent()
+
+                repeat(3) { model.writeText { it + "0" } }
+                runCurrent()
+                assertEquals(RememberNumberUiState.Writing("000", 0), model.uiState.value)
+                model.writeText { it + "0" }
+                model.writeText { it.dropLast(1) }
+                runCurrent()
+                assertEquals(RememberNumberUiState.Reading("0000", 1), model.uiState.value)
+                assertTrue(sessions.first().isEmpty())
+
+                advanceTimeBy(1000)
+                runCurrent()
+                repeat(3) { model.writeText { it + "1" } }
+                runCurrent()
+                assertEquals(RememberNumberUiState.Writing("111", 1), model.uiState.value)
+                assertTrue(sessions.first().isEmpty())
+                model.writeText { it + "1" }
+                model.writeText { "" }
+                runCurrent()
+                assertIs<RememberNumberUiState.Mistake>(model.uiState.value)
+                assertEquals(1, sessions.first().single().score)
+                model.viewModelScope.cancel()
+            } finally {
+                Dispatchers.resetMain()
+            }
+        }
+
+    @Test
     fun rapidKeypadEditsUseLatestInputWithoutWaitingForRecomposition() =
         runTest {
             Dispatchers.setMain(StandardTestDispatcher(testScheduler))

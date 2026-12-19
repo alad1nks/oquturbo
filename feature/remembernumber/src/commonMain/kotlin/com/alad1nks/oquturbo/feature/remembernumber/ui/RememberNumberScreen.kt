@@ -126,7 +126,7 @@ internal fun RememberNumberScreen(
                     .navigationBarsPadding()
                     .padding(horizontal = OquTurboLayout.pageGutter, vertical = 8.dp),
             ) {
-                val short = maxHeight < 480.dp * LocalDensity.current.fontScale
+                val short = maxHeight < 520.dp * LocalDensity.current.fontScale
                 val reading = uiState is RememberNumberUiState.Reading
                 val prompt =
                     when {
@@ -137,70 +137,94 @@ internal fun RememberNumberScreen(
                 val back: @Composable () -> Unit = {
                     AppBackButton(onClick = onBackClick, contentDescription = backContentDescription)
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (short) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            back()
-                            Text(scoreText, style = MaterialTheme.typography.titleMedium)
-                        }
-                    } else {
-                        GameHeader(
-                            scoreLabel = scoreLabel,
-                            score = scoreValue,
-                            recordLabel = recordLabel,
-                            record = recordValue,
-                            leadingContent = back,
-                        )
-                    }
-                    val body = Modifier.weight(1f).widthIn(max = OquTurboLayout.playMaxWidth).fillMaxWidth()
-                    if (reading && short) {
-                        Column(
-                            modifier = body,
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            NumberDisplay(
-                                uiState.text,
-                                maxLength,
-                                reading = true,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                            Text(
-                                stringResource(prompt),
-                                style = MaterialTheme.typography.bodyMedium,
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                            )
-                        }
-                    } else {
-                        Column(
-                            modifier = if (reading) body else body.verticalScroll(rememberScrollState()),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-                        ) {
-                            if (trainingRequiredScore != null) {
-                                Text(stringResource(AppResource.String.remember_number_target, trainingRequiredScore))
+                val split = !reading && short && maxWidth >= 520.dp
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (short) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                back()
+                                Text(scoreText, style = MaterialTheme.typography.titleMedium)
                             }
-                            Text(
-                                stringResource(prompt),
-                                style = MaterialTheme.typography.headlineSmall,
-                                textAlign = TextAlign.Center,
+                        } else {
+                            GameHeader(
+                                scoreLabel = scoreLabel,
+                                score = scoreValue,
+                                recordLabel = recordLabel,
+                                record = recordValue,
+                                leadingContent = back,
                             )
-                            if (reading) {
-                                NumberDisplay(uiState.text, maxLength, reading = true)
-                            } else {
-                                RememberNumberTextField(
-                                    value = uiState.text,
-                                    onEdit = writeText,
-                                    maxLength = maxLength,
-                                    modifier = Modifier.focusRequester(focusRequester),
+                        }
+                        val body = Modifier.weight(1f).widthIn(max = OquTurboLayout.playMaxWidth).fillMaxWidth()
+                        if (reading && short) {
+                            Column(
+                                modifier = body,
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                NumberDisplay(
+                                    uiState.text,
+                                    maxLength,
+                                    reading = true,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                Text(
+                                    stringResource(prompt),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
                                 )
                             }
+                        } else {
+                            Column(
+                                modifier = if (reading) body else body.verticalScroll(rememberScrollState()),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                            ) {
+                                if (trainingRequiredScore != null) {
+                                    Text(
+                                        stringResource(
+                                            AppResource.String.remember_number_target,
+                                            trainingRequiredScore,
+                                        ),
+                                    )
+                                }
+                                Text(
+                                    stringResource(prompt),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    textAlign = TextAlign.Center,
+                                )
+                                if (reading) {
+                                    NumberDisplay(uiState.text, maxLength, reading = true)
+                                } else {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        RememberNumberTextField(
+                                            value = uiState.text,
+                                            onEdit = writeText,
+                                            maxLength = maxLength,
+                                            modifier = Modifier.focusRequester(focusRequester),
+                                        )
+                                        if (!split) RememberNumberKeypad(writeText)
+                                    }
+                                }
+                            }
                         }
+                    }
+                    if (split) {
+                        RememberNumberKeypad(
+                            onEdit = writeText,
+                            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                        )
                     }
                 }
             }
@@ -708,6 +732,23 @@ private fun LongStimulusPreview() {
             uiState = RememberNumberUiState.Reading("0123456789", 0),
             focusEvent = null,
             maxLength = 10,
+            writeText = {},
+            onStartClick = {},
+            onBackClick = {},
+        )
+    }
+}
+
+@Preview(name = "Landscape recall", widthDp = 800, heightDp = 320, locale = "en")
+@ScreenshotPreview
+@Composable
+private fun LandscapeRecallPreview() {
+    OquTurboTheme {
+        RememberNumberScreen(
+            uiState = RememberNumberUiState.Writing("03", 1),
+            focusEvent = null,
+            maxLength = 4,
+            trainingRequiredScore = 12,
             writeText = {},
             onStartClick = {},
             onBackClick = {},
