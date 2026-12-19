@@ -27,8 +27,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -131,33 +140,82 @@ internal fun KenKozGameScreen(
                         CenteredText(instruction(uiState.mode), Modifier.padding(top = 12.dp))
                     }
                 }
-                KenKozGameUiState.Phase.Answering -> {
-                    Column(
-                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        RoundHeader(uiState)
-                        Surface(shape = MaterialTheme.shapes.medium) {
-                            Box(
-                                Modifier.fillMaxWidth().heightIn(min = if (compact) 100.dp else 240.dp).padding(16.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Prompt(uiState)
-                            }
-                        }
-                        uiState.answers.forEach { answer ->
-                            AppButton(
-                                label = answerLabel(uiState.mode, answer),
-                                onClick = { onAnswerClick(answer) },
-                                selected = false,
-                                modifier = Modifier.widthIn(max = 280.dp).fillMaxWidth(),
-                            )
+                KenKozGameUiState.Phase.Answering -> Recall(uiState, onAnswerClick)
+                KenKozGameUiState.Phase.Initial -> Ready(uiState, onStartClick)
+                KenKozGameUiState.Phase.Mistake -> Result(uiState, onStartClick, onTrainingContinueClick)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Recall(state: KenKozGameUiState, onAnswerClick: (String) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val split = maxWidth >= 560.dp && maxHeight < 480.dp
+        val spacious = maxHeight >= 680.dp * LocalDensity.current.fontScale
+        val gap = if (spacious) 12.dp else 8.dp
+        val focus = remember(state.answers) { List(state.answers.size) { FocusRequester() } }
+        // Move the same two groups during resize so the focused choice stays composed.
+        Layout(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            content = {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(gap),
+                ) {
+                    RoundHeader(state)
+                    Surface(shape = MaterialTheme.shapes.medium) {
+                        Box(
+                            Modifier.fillMaxWidth().heightIn(min = if (spacious) 240.dp else 0.dp)
+                                .padding(if (split) 8.dp else 16.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Prompt(state)
                         }
                     }
                 }
-                KenKozGameUiState.Phase.Initial -> Ready(uiState, onStartClick)
-                KenKozGameUiState.Phase.Mistake -> Result(uiState, onStartClick, onTrainingContinueClick)
+                Column(
+                    modifier = Modifier.widthIn(max = 280.dp),
+                    verticalArrangement = Arrangement.spacedBy(gap),
+                ) {
+                    state.answers.forEachIndexed { index, answer ->
+                        AppButton(
+                            label = answerLabel(state.mode, answer),
+                            onClick = { onAnswerClick(answer) },
+                            selected = false,
+                            modifier =
+                                Modifier.fillMaxWidth().focusRequester(focus[index]).onPreviewKeyEvent { event ->
+                                    val target =
+                                        when (event.key) {
+                                            Key.DirectionUp -> index - 1
+                                            Key.DirectionDown -> index + 1
+                                            Key.DirectionLeft, Key.DirectionRight -> return@onPreviewKeyEvent true
+                                            else -> return@onPreviewKeyEvent false
+                                        }
+                                    if (event.type == KeyEventType.KeyDown) {
+                                        focus.getOrNull(target)?.requestFocus()
+                                    }
+                                    true
+                                },
+                        )
+                    }
+                }
+            },
+        ) { children, constraints ->
+            val width = constraints.maxWidth
+            val space = gap.roundToPx()
+            val loose = constraints.copy(minWidth = 0, minHeight = 0)
+            val answers = children[1].measure(loose.copy(maxWidth = if (split) width / 2 else width))
+            val promptWidth = if (split) width - answers.width - space else width
+            val prompt = children[0].measure(loose.copy(maxWidth = promptWidth))
+            val height = if (split) maxOf(prompt.height, answers.height) else prompt.height + space + answers.height
+            layout(width, height.coerceAtLeast(constraints.minHeight)) {
+                prompt.placeRelative(0, 0)
+                if (split) {
+                    answers.placeRelative(width - answers.width, 0)
+                } else {
+                    answers.placeRelative((width - answers.width) / 2, prompt.height + space)
+                }
             }
         }
     }
