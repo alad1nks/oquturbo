@@ -143,22 +143,24 @@ internal fun SymbolCountScreen(
     val game = state.game
     val active = game.phase == SymbolCountPhase.Active
     val requester = remember { FocusRequester() }
-    val held = remember(game.phase, game.board?.id) { mutableSetOf<Key>() }
+    // A physical press survives transitions, but permission to answer belongs to one active board.
+    val held = remember { mutableSetOf<Key>() }
+    val armed = remember(game.phase, game.board?.id) { mutableSetOf<Key>() }
     val shortcuts =
         Modifier.onPreviewKeyEvent { event ->
-            val board = game.board ?: return@onPreviewKeyEvent false
+            val board = game.board
             val number = event.key.answerNumber() ?: return@onPreviewKeyEvent false
-            if (!active || number !in board.options) return@onPreviewKeyEvent false
             val modified = event.isCtrlPressed || event.isAltPressed || event.isShiftPressed || event.isMetaPressed
+            val eligible = active && board != null && number in board.options && !modified
             when (event.type) {
                 KeyEventType.KeyDown -> {
-                    if (!modified) held.add(event.key)
-                    !modified
+                    if (held.add(event.key) && eligible) armed.add(event.key)
+                    eligible
                 }
                 KeyEventType.KeyUp -> {
-                    // Submit on release to avoid repeats and presses spanning a pause or board change.
-                    val accepted = held.remove(event.key) && !modified
-                    if (accepted) onAnswerClick(board.id, number)
+                    held.remove(event.key)
+                    val accepted = armed.remove(event.key) && eligible
+                    if (accepted && board != null) onAnswerClick(board.id, number)
                     accepted
                 }
                 else -> false
@@ -166,14 +168,14 @@ internal fun SymbolCountScreen(
         }
     BoxWithConstraints(
         modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding()
-            .then(if (active) shortcuts.focusRequester(requester).focusTarget() else Modifier),
+            .then(shortcuts).focusRequester(requester).focusTarget(),
     ) {
         val playing = active || game.phase == SymbolCountPhase.Correct
         val availableHeight = maxHeight
         val compact = availableHeight < 720.dp || LocalDensity.current.fontScale > 1.2f
         val split = maxWidth >= 640.dp && availableHeight < 560.dp
-        if (active) {
-            LaunchedEffect(game.board?.id) { requester.requestFocus() }
+        LaunchedEffect(game.phase, game.board?.id) {
+            if (active || held.isNotEmpty()) requester.requestFocus()
         }
         if (playing) {
             PlayingContent(
