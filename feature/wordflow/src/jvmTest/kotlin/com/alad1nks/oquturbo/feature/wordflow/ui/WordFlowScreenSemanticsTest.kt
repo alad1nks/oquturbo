@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
@@ -15,13 +16,17 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
@@ -68,7 +73,7 @@ class WordFlowScreenSemanticsTest {
                     )
                 }
             }
-            onNodeWithText("Pause").assertIsEnabled().performClick()
+            onNodeWithContentDescription("Pause").assertIsEnabled().performClick()
             assertEquals(1, pauses)
             onNodeWithText("Paused").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
             onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
@@ -92,7 +97,7 @@ class WordFlowScreenSemanticsTest {
             assertEquals(1, resumes)
             onNodeWithText("spoon").performScrollTo().assertIsDisplayed().performClick()
             assertEquals(1, choices)
-            onNodeWithText("Pause").performScrollTo().assertIsDisplayed()
+            onNodeWithContentDescription("Pause").performScrollTo().assertIsDisplayed()
             onNodeWithText("Resume").assertDoesNotExist()
         }
 
@@ -108,7 +113,7 @@ class WordFlowScreenSemanticsTest {
                 WordFlowPhase.Paused,
             )) {
                 runOnIdle { state.value = state.value.copy(game = state.value.game.copy(phase = phase)) }
-                onNodeWithText("Pause").assertDoesNotExist()
+                onNodeWithContentDescription("Pause").assertDoesNotExist()
                 onNodeWithContentDescription("Back").assertDoesNotExist()
             }
             onNodeWithText("Resume").assertIsEnabled()
@@ -248,7 +253,7 @@ class WordFlowScreenSemanticsTest {
                 }
             }
             val action = SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected)
-            onNodeWithText("Pause").assert(action)
+            onNodeWithContentDescription("Pause").assert(action)
             onNodeWithText("spoon").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
             onNodeWithText("spoon").performScrollTo().assertIsDisplayed().performClick()
             assertEquals("spoon", selected)
@@ -287,9 +292,131 @@ class WordFlowScreenSemanticsTest {
                 onNodeWithText("The reader closed the book.").performScrollTo().assertIsDisplayed()
                 onNodeWithText("Back").assert(action)
                 onNodeWithText("Replay").performScrollTo().assertIsDisplayed().performClick()
-                onNodeWithText("Pause").assertIsDisplayed()
+                onNodeWithContentDescription("Pause").assertIsDisplayed()
             }
         }
+
+    @Test
+    fun activeKeyboardMapsEachPressOnceAndKeepsFocusOnResize() {
+        for (hub in listOf(false, true)) {
+            runSkikoComposeUiTest(size = Size(800f, 680f)) {
+                val answers = mutableListOf<String>()
+                val active = activeState()
+                val state = mutableStateOf(active)
+                val wide = mutableStateOf(false)
+                setContent {
+                    OquTurboTheme {
+                        WordFlowScreen(
+                            state.value,
+                            {},
+                            { answers.add(it) },
+                            if (hub) ({}) else null,
+                            modifier =
+                                if (wide.value) {
+                                    Modifier.requiredSize(
+                                        800.dp,
+                                        320.dp,
+                                    )
+                                } else {
+                                    Modifier.requiredSize(320.dp, 680.dp)
+                                },
+                        )
+                    }
+                }
+                onNodeWithText("window").assertIsFocused()
+                onRoot().performKeyInput {
+                    keyDown(Key.One)
+                    advanceEventTime(800)
+                    keyUp(Key.One)
+                    pressKey(Key.Two)
+                    pressKey(Key.Three)
+                    pressKey(Key.NumPad1)
+                    pressKey(Key.NumPad2)
+                    pressKey(Key.NumPad3)
+                    keyDown(Key.ShiftLeft)
+                    pressKey(Key.One)
+                    keyUp(Key.ShiftLeft)
+                    pressKey(Key.Tab)
+                }
+                onNodeWithText("book").assertIsFocused()
+                runOnIdle { wide.value = true }
+                onNodeWithText("book").assertIsFocused()
+                onRoot().performKeyInput {
+                    pressKey(Key.Enter)
+                    pressKey(Key.Spacebar)
+                    keyDown(Key.Two)
+                }
+                runOnIdle {
+                    state.value =
+                        active.copy(
+                            game = active.game.copy(phase = WordFlowPhase.CorrectFeedback, selectedAnswer = "book"),
+                        )
+                }
+                // The active choice lost focus before the physical key was released.
+                onRoot().performKeyInput {
+                    keyUp(Key.Two)
+                    pressKey(Key.One)
+                }
+                runOnIdle { state.value = active }
+                onRoot().performKeyInput { pressKey(Key.Two) }
+                waitForIdle()
+                val choices = requireNotNull(active.game.round).choices
+                assertEquals(choices + choices + List(4) { "book" }, answers)
+            }
+        }
+    }
+
+    @Test
+    fun longLocalizedRoundsKeepPromptAndAnswersInViewThroughFeedback() {
+        val previousLocale = Locale.getDefault()
+        try {
+            for (locale in listOf("en", "ru", "kk")) {
+                Locale.setDefault(Locale.forLanguageTag(locale))
+                for (size in listOf(Size(320f, 680f), Size(800f, 320f))) {
+                    runSkikoComposeUiTest(size = size, density = Density(1f, 1.5f)) {
+                        val active = longWordFlowPreview(locale)
+                        val round = requireNotNull(active.game.round)
+                        val state = mutableStateOf(active)
+                        setContent {
+                            OquTurboTheme(darkTheme = false, languageCode = locale) {
+                                WordFlowScreen(state.value, {}, {}, {})
+                            }
+                        }
+
+                        fun bounds() =
+                            (listOf(round.prompt.sentenceWithBlank("_____")) + round.choices).mapIndexed {
+                                index,
+                                text,
+                                ->
+                                val node = onNodeWithText(text).assertIsDisplayed().fetchSemanticsNode()
+                                val rect = node.boundsInRoot
+                                assertEquals(node.size.height.toFloat(), rect.height, 1f, text)
+                                assertEquals(node.size.width.toFloat(), rect.width, 1f, text)
+                                assertTrue(rect.top >= 0f && rect.bottom <= size.height, text)
+                                if (index > 0) assertTrue(rect.height >= 48f, text)
+                                rect
+                            }
+                        val before = bounds()
+                        assertTrue(before.drop(1).zipWithNext().all { (a, b) -> b.top >= a.bottom + 12 })
+                        runOnIdle {
+                            state.value =
+                                active.copy(
+                                    game =
+                                        active.game.copy(
+                                            phase = WordFlowPhase.CorrectFeedback,
+                                            selectedAnswer = round.prompt.correctAnswer,
+                                            score = 7,
+                                        ),
+                                )
+                        }
+                        assertEquals(before, bounds())
+                    }
+                }
+            }
+        } finally {
+            Locale.setDefault(previousLocale)
+        }
+    }
 
     private fun activeState(): WordFlowUiState {
         val prompt =
