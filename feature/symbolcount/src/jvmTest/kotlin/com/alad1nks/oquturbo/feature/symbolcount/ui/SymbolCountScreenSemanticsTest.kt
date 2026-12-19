@@ -211,6 +211,59 @@ class SymbolCountScreenSemanticsTest {
     }
 
     @Test
+    fun legendStaysOutsideFourMatchBoardAndRevealNumbersOnlyMatches() =
+        runComposeUiTest {
+            val state = mutableStateOf(symbolCountPreviewState(SymbolCountPhase.Active, 4))
+            val board = requireNotNull(state.value.game.board)
+            assertEquals(4, board.actualCount)
+            assertEquals(1, board.options.count { it == board.actualCount })
+            setContent {
+                OquTurboTheme { SymbolCountScreen(state.value, {}, { _, _ -> }, null) }
+            }
+            onNodeWithTag("target").assertExists()
+            onNodeWithTag("review-match-0-1").assertDoesNotExist()
+            state.value = symbolCountPreviewState(SymbolCountPhase.Correct, 4)
+            listOf("0-1", "1-0", "2-2", "2-3").forEachIndexed { index, position ->
+                onNodeWithTag("review-match-$position").assertExists()
+                onNodeWithTag("answer-${index + 2}").assertIsNotEnabled()
+            }
+            onNodeWithTag("review-match-0-0").assertDoesNotExist()
+        }
+
+    @Test
+    fun compactLargeTextShowsEveryChoiceWithoutScrolling() {
+        val original = Locale.getDefault()
+        try {
+            for (locale in listOf("en", "ru", "kk")) {
+                Locale.setDefault(Locale.forLanguageTag(locale))
+                runComposeUiTest {
+                    setContent {
+                        CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
+                            OquTurboTheme(darkTheme = false, languageCode = locale) {
+                                SymbolCountScreen(
+                                    symbolCountPreviewState(SymbolCountPhase.Active, 5),
+                                    {},
+                                    { _, _ -> },
+                                    {},
+                                    Modifier.requiredSize(320.dp, 640.dp),
+                                )
+                            }
+                        }
+                    }
+                    onNodeWithTag("field").assertIsDisplayed()
+                    for (n in 4..7) {
+                        val button = onNodeWithTag("answer-$n").assertIsDisplayed().fetchSemanticsNode()
+                        assertTrue(button.boundsInRoot.height >= 48, "$locale: ${button.boundsInRoot}")
+                        assertTrue(button.boundsInRoot.width >= 48)
+                    }
+                }
+            }
+        } finally {
+            Locale.setDefault(original)
+        }
+    }
+
+    @Test
     fun compactStageFiveKeepsWholeFieldAndAllAnswersVisibleWithStandardTargets() =
         runComposeUiTest {
             setContent {
@@ -227,7 +280,7 @@ class SymbolCountScreenSemanticsTest {
                 }
             }
             onNodeWithTag("field").assertIsDisplayed()
-            for (n in listOf(2, 5, 6, 1)) {
+            for (n in 4..7) {
                 val node = onNodeWithTag("answer-$n").assertIsDisplayed().assertIsEnabled().fetchSemanticsNode()
                 assertTrue(node.boundsInRoot.height >= 48)
                 assertTrue(node.boundsInRoot.bottom <= 640)
@@ -362,7 +415,7 @@ class SymbolCountScreenSemanticsTest {
                     }
                 }
             }
-            onNodeWithTag("answer-1").performScrollTo().assertIsDisplayed().assertIsEnabled()
+            onNodeWithTag("answer-7").performScrollTo().assertIsDisplayed().assertIsEnabled()
             onNodeWithContentDescription("Pause").performScrollTo().assertIsDisplayed()
         }
 
