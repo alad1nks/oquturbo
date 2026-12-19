@@ -1,20 +1,32 @@
 package com.alad1nks.oquturbo.shared
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runDesktopComposeUiTest
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -53,6 +65,99 @@ class TabNavigationTest {
 
     @Test
     fun completedPlanOpensGamesAndReturnsToTodayWithoutChangingProgress() = exerciseTabs(completed = true)
+
+    @Test
+    fun resizeKeepsTheSameGraphAndMovesKeyboardNavigation() {
+        val original = Locale.getDefault()
+        val owner =
+            object : ViewModelStoreOwner {
+                override val viewModelStore = ViewModelStore()
+            }
+        try {
+            stopKoin()
+            Locale.setDefault(Locale.ENGLISH)
+            runDesktopComposeUiTest(width = 1440, height = 900) {
+                val preferences = Preferences()
+                val platform = listOf(module { single<AppPreferences> { preferences } })
+                val common = getCommonModules()
+                val reminders = ReminderHomeActions()
+                val size = mutableStateOf(DpSize(320.dp, 640.dp))
+                lateinit var state: OquTurboAppState
+                setContent {
+                    CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                        Box {
+                            Box(Modifier.size(size.value)) {
+                                state = rememberOquTurboAppState()
+                                ReminderHomeNavigation(reminders, state)
+                                App(state, common, platform)
+                            }
+                        }
+                    }
+                }
+                val controller = runOnIdle { state.navController }
+                val home = runOnIdle { controller.currentBackStackEntry!! }
+                val tab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+
+                fun item(label: String) = onNode(tab and hasText(label))
+
+                fun resize(width: Int, height: Int, left: Int) {
+                    runOnIdle { size.value = DpSize(width.dp, height.dp) }
+                    onAllNodes(tab).assertCountEquals(4)
+                    onAllNodes(tab and isSelected()).assertCountEquals(1)
+                    val bounds = item("Today").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                    assertEquals(left.toFloat(), bounds.left, 1f)
+                    assertEquals(if (width < 800) 584f else 40f, bounds.top, 1f)
+                    runOnIdle { assertSame(controller, state.navController) }
+                }
+
+                resize(320, 640, 6)
+                resize(799, 640, 46)
+                resize(800, 800, 378)
+                item("Today").assertIsSelected()
+                onRoot().performKeyInput { pressKey(Key.Tab) }
+                item("Today").assertIsFocused()
+                onRoot().performKeyInput { pressKey(Key.Tab) }
+                item("Games").assertIsFocused()
+                onRoot().performKeyInput { pressKey(Key.Enter) }
+                item("Games").assertIsSelected()
+                val games = runOnIdle { controller.currentBackStackEntry!! }
+                resize(1440, 900, 806)
+                runOnIdle { assertSame(games, controller.currentBackStackEntry) }
+                item("Games").assertIsFocused()
+                onRoot().performKeyInput { pressKey(Key.Tab) }
+                item("Progress").assertIsFocused()
+                onRoot().performKeyInput { pressKey(Key.Spacebar) }
+                item("Progress").assertIsSelected()
+                resize(800, 320, 378)
+                onRoot().performKeyInput { pressKey(Key.Tab) }
+                item("Profile").assertIsFocused()
+                onRoot().performKeyInput { pressKey(Key.Enter) }
+                item("Profile").assertIsSelected()
+                onRoot().performKeyInput { pressKey(Key.Tab) }
+                onAllNodes(tab and isFocused()).assertCountEquals(0)
+                onNode(isFocused()).assertIsDisplayed()
+                onRoot().performKeyInput {
+                    keyDown(Key.ShiftLeft)
+                    pressKey(Key.Tab)
+                    keyUp(Key.ShiftLeft)
+                }
+                item("Profile").assertIsFocused()
+                runOnIdle { controller.navigate(ProfileSettingsRoute) }
+                onAllNodes(tab).assertCountEquals(0)
+                runOnIdle { assertTrue(controller.popBackStack()) }
+                item("Profile").assertIsSelected().assertIsFocused()
+                resize(320, 640, 6)
+                item("Profile").assertIsSelected().assertIsFocused()
+                runOnIdle { reminders.offer() }
+                runOnIdle { assertSame(home, controller.currentBackStackEntry) }
+                item("Today").assertIsSelected()
+            }
+        } finally {
+            owner.viewModelStore.clear()
+            stopKoin()
+            Locale.setDefault(original)
+        }
+    }
 
     private fun exerciseTabs(completed: Boolean) {
         val original = Locale.getDefault()
@@ -131,6 +236,9 @@ class TabNavigationTest {
                     assertEquals(before, preferences.snapshot())
                     return@runDesktopComposeUiTest
                 }
+                onRoot().performKeyInput { pressKey(Key.Tab) }
+                onAllNodes(tab and isFocused()).assertCountEquals(0)
+                onNode(isFocused()).assertIsDisplayed()
                 val roots =
                     listOf(
                         "Today" to HomeRoute::class,

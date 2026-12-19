@@ -11,10 +11,15 @@ import com.alad1nks.oquturbo.core.ui.preview.ScreenshotPreview
 import com.alad1nks.oquturbo.shared.navigation.OquTurboTopLevelDestination
 
 @Composable
-private fun TabBarPreview(tab: OquTurboTopLevelDestination, language: String, dark: Boolean) {
+private fun TabBarPreview(
+    tab: OquTurboTopLevelDestination,
+    language: String,
+    dark: Boolean,
+    header: Boolean = false,
+) {
     OquTurboTheme(darkTheme = dark, languageCode = language) {
         Box(Modifier.fillMaxSize().appBackground()) {
-            OquTurboNavigationBar(tab) {}
+            OquTurboNavigationBar(tab, header) {}
         }
     }
 }
@@ -24,10 +29,10 @@ private fun TabBarPreview(tab: OquTurboTopLevelDestination, language: String, da
 @Composable
 private fun NavigationBarTodayPreview() = TabBarPreview(OquTurboTopLevelDestination.HOME, "en", false)
 
-@Preview(widthDp = 800, heightDp = 64, locale = "en")
+@Preview(widthDp = 800, heightDp = 96, locale = "en")
 @ScreenshotPreview
 @Composable
-private fun NavigationBarGamesPreview() = TabBarPreview(OquTurboTopLevelDestination.GAMES, "en", true)
+private fun NavigationBarGamesPreview() = TabBarPreview(OquTurboTopLevelDestination.GAMES, "en", true, header = true)
 
 @Preview(widthDp = 320, heightDp = 116, locale = "ru", fontScale = 1.5f)
 @ScreenshotPreview
@@ -38,3 +43,14 @@ private fun NavigationBarProgressPreview() = TabBarPreview(OquTurboTopLevelDesti
 @ScreenshotPreview
 @Composable
 private fun NavigationBarProfilePreview() = TabBarPreview(OquTurboTopLevelDestination.PROFILE, "kk", true)
+
+@Preview(widthDp = 1440, heightDp = 96, locale = "en")
+@ScreenshotPreview
+@Composable
+private fun NavigationBarDesktopPreview() = TabBarPreview(OquTurboTopLevelDestination.HOME, "en", false, header = true)
+
+@Preview(widthDp = 800, heightDp = 148, locale = "kk", fontScale = 2f)
+@ScreenshotPreview
+@Composable
+private fun NavigationBarLargeTextPreview() =
+    TabBarPreview(OquTurboTopLevelDestination.STATS, "kk", false, header = true)

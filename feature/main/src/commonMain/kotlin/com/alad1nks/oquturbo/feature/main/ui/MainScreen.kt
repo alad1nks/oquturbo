@@ -2,10 +2,12 @@ package com.alad1nks.oquturbo.feature.main.ui
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.recalculateWindowInsets
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -34,6 +36,7 @@ fun MainScreen(
     navController: NavHostController,
     bottomBar: @Composable () -> Unit = {},
     suppliedApplication: org.koin.core.KoinApplication? = null,
+    topBar: (@Composable () -> Unit)? = null,
     navGraphBuilder: NavGraphBuilder.() -> Unit,
 ) {
     val content: @Composable () -> Unit = {
@@ -53,16 +56,25 @@ fun MainScreen(
                         containerColor = Color.Transparent,
                         bottomBar = bottomBar,
                     ) { padding ->
-                        NavHost(
-                            navController = navController,
-                            startDestination = startDestination,
-                            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
-                            enterTransition = { EnterTransition.None },
-                            exitTransition = { ExitTransition.None },
-                            popEnterTransition = { EnterTransition.None },
-                            popExitTransition = { ExitTransition.None },
-                            builder = navGraphBuilder,
-                        )
+                        // Scaffold places its top bar after content in keyboard traversal.
+                        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+                            topBar?.invoke()
+                            NavHost(
+                                navController = navController,
+                                startDestination = startDestination,
+                                modifier =
+                                    if (topBar == null) {
+                                        Modifier.fillMaxSize()
+                                    } else {
+                                        Modifier.fillMaxSize().recalculateWindowInsets()
+                                    },
+                                enterTransition = { EnterTransition.None },
+                                exitTransition = { ExitTransition.None },
+                                popEnterTransition = { EnterTransition.None },
+                                popExitTransition = { ExitTransition.None },
+                                builder = navGraphBuilder,
+                            )
+                        }
                     }
                 }
             }
