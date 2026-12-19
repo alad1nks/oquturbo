@@ -144,6 +144,47 @@ class SymbolCountScreenSemanticsTest {
         }
 
     @Test
+    fun repeatCannotRearmDigitAcrossPauseOrBoardChange() =
+        runComposeUiTest {
+            val answers = mutableListOf<Pair<Long, Int>>()
+            val active = symbolCountPreviewState(SymbolCountPhase.Active, 5)
+            val state = mutableStateOf(active)
+            setContent {
+                OquTurboTheme {
+                    SymbolCountScreen(state.value, {}, { id, value -> answers.add(id to value) }, {})
+                }
+            }
+
+            onRoot().performKeyInput { keyDown(Key.Four) }
+            state.value = symbolCountPreviewState(SymbolCountPhase.Paused, 5)
+            waitForIdle()
+            state.value = active
+            onRoot().performKeyInput {
+                advanceEventTime(1000)
+                keyUp(Key.Four)
+                pressKey(Key.Four)
+            }
+            assertEquals(listOf(1L to 4), answers)
+
+            onRoot().performKeyInput { keyDown(Key.NumPad6) }
+            val next = requireNotNull(active.game.board).copy(id = 2L)
+            state.value = active.copy(game = active.game.copy(board = next))
+            onRoot().performKeyInput {
+                advanceEventTime(1000)
+                keyUp(Key.NumPad6)
+                pressKey(Key.NumPad6)
+            }
+            assertEquals(listOf(1L to 4, 2L to 6), answers)
+
+            onRoot().performKeyInput { keyDown(Key.Five) }
+            state.value = symbolCountPreviewState(SymbolCountPhase.Paused, 5)
+            onRoot().performKeyInput { keyUp(Key.Five) }
+            state.value = active
+            onRoot().performKeyInput { pressKey(Key.Five) }
+            assertEquals(listOf(1L to 4, 2L to 6, 1L to 5), answers)
+        }
+
+    @Test
     fun reviewPreservesEveryPositionAndMarksOnlyTargetsAcrossShapesAndSizes() =
         runComposeUiTest {
             val state = mutableStateOf(symbolCountReviewPreviewState(3, SymbolCountFailure.Wrong))
