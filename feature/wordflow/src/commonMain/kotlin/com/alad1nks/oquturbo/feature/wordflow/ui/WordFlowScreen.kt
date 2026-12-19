@@ -233,10 +233,12 @@ private fun TimedRound(
                 held.remove(event.key)
                 return@onPreviewKeyEvent false
             }
+            // Repeats from an ignored press must not become answers when the guard changes.
+            val firstPress = held.add(event.key)
             if (game.phase != WordFlowPhase.Active || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed || event.isShiftPressed) {
                 return@onPreviewKeyEvent false
             }
-            if (held.add(event.key)) round.choices.getOrNull(index)?.let(onChoiceClick)
+            if (firstPress) round.choices.getOrNull(index)?.let(onChoiceClick)
             true
         }
     val focus = remember { FocusRequester() }
