@@ -63,6 +63,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -167,8 +168,14 @@ internal fun RuleSwitchScreen(
     val held = remember { mutableSetOf<Key>() }
     val keyboard = remember { FocusRequester() }
     val accepting = phase == RuleSwitchPhase.Active && state.isForeground
-    LaunchedEffect(accepting, board?.id) {
-        if (accepting) keyboard.requestFocus()
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(windowFocused, state.isForeground) {
+        // A release outside this window may never reach Compose.
+        if (!windowFocused || !state.isForeground) held.clear()
+    }
+    LaunchedEffect(phase, summary, board?.id, windowFocused, state.isForeground) {
+        // Keep receiving releases when the focused action disappears, including on pause and review.
+        if (state.isForeground) keyboard.requestFocus()
     }
     BoxWithConstraints(
         modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding()
@@ -182,7 +189,7 @@ internal fun RuleSwitchScreen(
                 when (event.type) {
                     KeyEventType.KeyUp -> held.remove(event.key)
                     KeyEventType.KeyDown -> {
-                        if (playing && held.add(event.key) && accepting && board != null) {
+                        if (held.add(event.key) && accepting && board != null) {
                             onAnswerClick(board.id, board.options[index])
                         }
                         playing
@@ -190,7 +197,7 @@ internal fun RuleSwitchScreen(
                     else -> false
                 }
             }
-            .then(if (playing) Modifier.focusRequester(keyboard).focusTarget() else Modifier),
+            .focusRequester(keyboard).focusTarget(),
     ) {
         val short = maxHeight < 480.dp && maxWidth >= 480.dp && (playing || reviewing)
         val compact = maxHeight < 760.dp || LocalDensity.current.fontScale > 1.2f
