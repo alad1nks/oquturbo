@@ -42,10 +42,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -121,8 +135,48 @@ internal fun DualFocusScreen(
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val strings = AppResource.String
+    // A press belongs to the phase where it started, even when the release comes after replay.
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    val held = remember(windowFocused) { mutableMapOf<Key, Boolean>() }
+    val keyboard = remember { FocusRequester() }
+    var focusedLane by remember { mutableStateOf<DualFocusLane?>(null) }
+    LaunchedEffect(game.phase, summary, windowFocused) {
+        if (!ready && windowFocused) keyboard.requestFocus()
+    }
+    // Only reclaim focus when the previously focused lane disappeared.
+    val lostLane = focusedLane?.let { it !in game.cards } == true
+    LaunchedEffect(game.cards.keys) {
+        if (active && lostLane && windowFocused) keyboard.requestFocus()
+    }
+    val shortcuts =
+        Modifier.onPreviewKeyEvent { event ->
+            val key = event.key
+            val lane =
+                when (key) {
+                    Key.DirectionLeft -> DualFocusLane.One
+                    Key.DirectionRight -> DualFocusLane.Two
+                    Key.Spacebar -> null
+                    else -> return@onPreviewKeyEvent false
+                }
+            if (event.type == KeyEventType.KeyUp) return@onPreviewKeyEvent held.remove(key) == true
+            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            val plain = !event.isAltPressed && !event.isCtrlPressed && !event.isMetaPressed && !event.isShiftPressed
+            val consume = active && plain && windowFocused
+            held[key]?.let { return@onPreviewKeyEvent it || consume }
+            held[key] = consume
+            if (consume) {
+                if (lane == null) {
+                    onPauseClick()
+                } else if (lane != state.correctFeedbackLane) {
+                    game.cards[lane]?.let { card -> onCardClick(lane, card.id) }
+                }
+            }
+            consume
+        }
     BoxWithConstraints(
-        modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding(),
+        modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding().then(
+            shortcuts,
+        ).focusRequester(keyboard).focusTarget(),
         contentAlignment = Alignment.TopCenter,
     ) {
         val compact = maxHeight < 740.dp || LocalDensity.current.fontScale > 1.15f || maxWidth < 360.dp
@@ -190,7 +244,20 @@ internal fun DualFocusScreen(
                 horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp),
             ) {
                 DualFocusLane.entries.forEach { lane ->
-                    LanePanel(state, lane, compact, short, onCardClick, Modifier.weight(1f).fillMaxHeight())
+                    LanePanel(
+                        state,
+                        lane,
+                        compact,
+                        short,
+                        onCardClick,
+                        Modifier.weight(1f).fillMaxHeight().onFocusChanged {
+                            if (it.hasFocus) {
+                                focusedLane = lane
+                            } else if (focusedLane == lane) {
+                                focusedLane = null
+                            }
+                        },
+                    )
                 }
             }
             val correct = state.correctFeedbackLane.takeIf { active }
