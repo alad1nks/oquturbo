@@ -49,6 +49,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -136,29 +137,8 @@ internal fun WordFlowScreen(
     onResumeClick: () -> Unit = {},
 ) {
     val game = state.game
-    val held = remember { mutableSetOf<Key>() }
-    val shortcuts =
-        Modifier.onPreviewKeyEvent { event ->
-            val index =
-                when (event.key) {
-                    Key.One, Key.NumPad1 -> 0
-                    Key.Two, Key.NumPad2 -> 1
-                    Key.Three, Key.NumPad3 -> 2
-                    else -> return@onPreviewKeyEvent false
-                }
-            if (event.type == KeyEventType.KeyUp) {
-                held.remove(event.key)
-                return@onPreviewKeyEvent false
-            }
-            val first = held.add(event.key)
-            if (game.phase != WordFlowPhase.Active || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed || event.isShiftPressed) {
-                return@onPreviewKeyEvent false
-            }
-            if (first) game.round?.choices?.getOrNull(index)?.let(onChoiceClick)
-            true
-        }
     BoxWithConstraints(
-        modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding().then(shortcuts),
+        modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding(),
     ) {
         if (game.phase == WordFlowPhase.Active || game.phase == WordFlowPhase.CorrectFeedback) {
             TimedRound(
@@ -237,13 +217,35 @@ private fun TimedRound(
     val round = game.round ?: return
     val sentence = round.prompt.sentenceWithBlank(stringResource(AppResource.String.word_flow_blank))
     val scroll = key(round.prompt.id) { rememberScrollState() }
+    // A release can be lost when leaving timed play or switching windows.
+    // Keep presses across correct feedback, but never carry them into a replay.
+    val held = remember(LocalWindowInfo.current.isWindowFocused) { mutableSetOf<Key>() }
+    val shortcuts =
+        Modifier.onPreviewKeyEvent { event ->
+            val index =
+                when (event.key) {
+                    Key.One, Key.NumPad1 -> 0
+                    Key.Two, Key.NumPad2 -> 1
+                    Key.Three, Key.NumPad3 -> 2
+                    else -> return@onPreviewKeyEvent false
+                }
+            if (event.type == KeyEventType.KeyUp) {
+                held.remove(event.key)
+                return@onPreviewKeyEvent false
+            }
+            if (game.phase != WordFlowPhase.Active || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed || event.isShiftPressed) {
+                return@onPreviewKeyEvent false
+            }
+            if (held.add(event.key)) round.choices.getOrNull(index)?.let(onChoiceClick)
+            true
+        }
     val focus = remember { FocusRequester() }
     LaunchedEffect(game.phase, round.prompt.id) { focus.requestFocus() }
     // Keep a single composition for the answers when a window rotates or resizes.
     // Measure controls first so wrapped prompts can use all remaining space.
     Layout(
         modifier =
-            modifier.widthIn(max = if (wide) 1120.dp else OquTurboLayout.playMaxWidth)
+            modifier.then(shortcuts).widthIn(max = if (wide) 1120.dp else OquTurboLayout.playMaxWidth)
                 .fillMaxWidth().verticalScroll(scroll).padding(horizontal = OquTurboLayout.pageGutter),
         content = {
             TimedHeader(game, round, wide, onBackClick, onPauseClick, focus)
