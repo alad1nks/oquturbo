@@ -137,7 +137,9 @@ internal fun DualFocusScreen(
     val strings = AppResource.String
     // A press belongs to the phase where it started, even when the release comes after replay.
     val windowFocused = LocalWindowInfo.current.isWindowFocused
-    val held = remember(windowFocused) { mutableMapOf<Key, Boolean>() }
+    // Common KeyEvent has no repeat flag. If a release was lost, skip the next press until key-up
+    // rather than letting an auto-repeat answer a new card or pause a resumed attempt.
+    val held = remember { mutableMapOf<Key, Boolean>() }
     val keyboard = remember { FocusRequester() }
     var focusedLane by remember { mutableStateOf<DualFocusLane?>(null) }
     LaunchedEffect(game.phase, summary, windowFocused) {
@@ -176,7 +178,7 @@ internal fun DualFocusScreen(
     BoxWithConstraints(
         modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding().then(
             shortcuts,
-        ).focusRequester(keyboard).focusTarget(),
+        ).then(if (ready) Modifier else Modifier.focusRequester(keyboard).focusTarget()),
         contentAlignment = Alignment.TopCenter,
     ) {
         val compact = maxHeight < 740.dp || LocalDensity.current.fontScale > 1.15f || maxWidth < 360.dp

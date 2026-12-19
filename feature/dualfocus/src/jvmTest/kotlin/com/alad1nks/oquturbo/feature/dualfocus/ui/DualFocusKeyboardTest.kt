@@ -129,7 +129,7 @@ class DualFocusKeyboardTest {
         }
 
     @Test
-    fun childFocusSurvivesCardChangesAndMissedReleaseRecoversAfterWindowFocus() =
+    fun childFocusSurvivesCardChangesAndMissedReleaseRearmsOnNextKeyUp() =
         runSkikoComposeUiTest(size = Size(320f, 680f)) {
             val focused = mutableStateOf(true)
             val window =
@@ -169,6 +169,86 @@ class DualFocusKeyboardTest {
             onRoot().performKeyInput { keyUp(Key.DirectionRight) }
             focused.value = true
             onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+            assertEquals(listOf(2L, 1L, 2L), taps)
+            onRoot().performKeyInput { pressKey(Key.DirectionRight) }
             assertEquals(listOf(2L, 1L, 2L, 2L), taps)
+        }
+
+    @Test
+    fun heldArrowAndSpaceCannotActAgainWhenWindowReturns() =
+        runSkikoComposeUiTest(size = Size(800f, 320f)) {
+            val focused = mutableStateOf(true)
+            val window =
+                object : WindowInfo {
+                    override val isWindowFocused get() = focused.value
+                }
+            val game = DualFocusGame()
+            game.start()
+            game.advanceTo(700)
+            val state = mutableStateOf(DualFocusUiState(game = game.state, isRecordLoading = false))
+            val taps = mutableListOf<Long>()
+            var pauses = 0
+            setContent {
+                CompositionLocalProvider(LocalWindowInfo provides window) {
+                    OquTurboTheme {
+                        DualFocusScreen(state.value, {}, { _, id -> taps.add(id) }, null, onPauseClick = { pauses++ })
+                    }
+                }
+            }
+            for (key in listOf(Key.DirectionRight, Key.Spacebar)) {
+                onRoot().performKeyInput { keyDown(key) }
+                focused.value = false
+                waitForIdle()
+                game.start()
+                game.advanceTo(700)
+                state.value = state.value.copy(game = game.state)
+                focused.value = true
+                waitForIdle()
+                onRoot().performKeyInput {
+                    advanceEventTime(1000)
+                    keyUp(key)
+                }
+            }
+            assertEquals(listOf(2L), taps)
+            assertEquals(1, pauses)
+            onRoot().performKeyInput {
+                keyDown(Key.DirectionRight)
+                keyDown(Key.Spacebar)
+            }
+            focused.value = false
+            waitForIdle()
+            onRoot().performKeyInput {
+                keyUp(Key.DirectionRight)
+                keyUp(Key.Spacebar)
+            }
+            focused.value = true
+            onRoot().performKeyInput {
+                pressKey(Key.DirectionRight)
+                pressKey(Key.Spacebar)
+            }
+            assertEquals(listOf(2L, 6L, 6L), taps)
+            assertEquals(3, pauses)
+        }
+
+    @Test
+    fun readyTabSkipsRootAndEnterActivatesStart() =
+        runSkikoComposeUiTest(size = Size(320f, 680f)) {
+            val game = DualFocusGame().apply { prepare() }
+            var starts = 0
+            setContent {
+                OquTurboTheme {
+                    DualFocusScreen(
+                        DualFocusUiState(game = game.state, isRecordLoading = false),
+                        { starts++ },
+                        { _, _ -> },
+                        {},
+                    )
+                }
+            }
+            onRoot().performKeyInput { pressKey(Key.Tab) }
+            onNodeWithText("Start").assertIsFocused().performKeyInput { pressKey(Key.Enter) }
+            assertEquals(1, starts)
+            onRoot().performKeyInput { pressKey(Key.Tab) }
+            onNodeWithText("Back to Games").assertIsFocused()
         }
 }
