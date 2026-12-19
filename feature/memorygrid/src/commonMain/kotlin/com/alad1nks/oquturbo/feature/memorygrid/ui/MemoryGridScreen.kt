@@ -428,7 +428,7 @@ private fun MemoryGridBoard(
     val highlightedCells = state.highlightedCells(mode)
     val minimum = 48.dp * state.gridSize + gap * (state.gridSize - 1)
     BoxWithConstraints(
-        Modifier.widthIn(max = maxOf(availableHeight, minimum)).fillMaxWidth(),
+        Modifier.widthIn(max = availableHeight.coerceIn(minimum, 520.dp)).fillMaxWidth(),
         contentAlignment = Alignment.Center,
     ) {
         // Share whole pixels evenly between rows and columns, leaving any remainder in the gutters.

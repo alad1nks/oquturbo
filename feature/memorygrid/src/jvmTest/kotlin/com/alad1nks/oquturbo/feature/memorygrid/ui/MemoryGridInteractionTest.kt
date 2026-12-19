@@ -38,7 +38,8 @@ class MemoryGridInteractionTest {
     }
 
     private fun checkKeyboard(mode: MemoryGridGameMode, size: Int) =
-        runDesktopComposeUiTest(800, 844) {
+        runDesktopComposeUiTest(1440, 844) {
+            var width by mutableStateOf(800)
             var height by mutableStateOf(844)
             var state by mutableStateOf(
                 MemoryGridState(
@@ -60,7 +61,7 @@ class MemoryGridInteractionTest {
                             state = state.copy(input = taps.toList())
                         },
                         {},
-                        Modifier.size(800.dp, height.dp),
+                        Modifier.size(width.dp, height.dp),
                     )
                 }
             }
@@ -94,7 +95,18 @@ class MemoryGridInteractionTest {
                 keyUp(Key.Spacebar)
             }
             focused(2, 2)
-            runOnIdle { height = 320 }
+            runOnIdle {
+                width = 1440
+                height = 580
+            }
+            focused(2, 2)
+            val board = onNodeWithTag("MemoryGridBoard").fetchSemanticsNode().boundsInRoot
+            assertEquals(board.width, board.height)
+            assertTrue(board.width in 516f..520f, "Wide split board bounds: $board")
+            runOnIdle {
+                width = 800
+                height = 320
+            }
             focused(2, 2)
             repeat(size) {
                 press(Key.DirectionRight)
