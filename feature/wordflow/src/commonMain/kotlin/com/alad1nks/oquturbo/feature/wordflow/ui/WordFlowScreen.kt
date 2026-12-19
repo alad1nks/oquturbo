@@ -3,7 +3,9 @@
 package com.alad1nks.oquturbo.feature.wordflow.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -19,17 +22,32 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -42,6 +60,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
@@ -51,9 +71,9 @@ import com.alad1nks.oquturbo.core.ui.component.AppButton
 import com.alad1nks.oquturbo.core.ui.component.AppButtonState
 import com.alad1nks.oquturbo.core.ui.component.GameFeedback
 import com.alad1nks.oquturbo.core.ui.component.GameHeader
+import com.alad1nks.oquturbo.core.ui.component.GameHeaderActionButton
 import com.alad1nks.oquturbo.core.ui.component.GameOutcome
 import com.alad1nks.oquturbo.core.ui.component.GameResultCard
-import com.alad1nks.oquturbo.core.ui.component.GameScoreBadge
 import com.alad1nks.oquturbo.core.ui.component.GameStage
 import com.alad1nks.oquturbo.core.ui.component.GameStagePanel
 import com.alad1nks.oquturbo.core.ui.component.appBackground
@@ -116,65 +136,73 @@ internal fun WordFlowScreen(
     onResumeClick: () -> Unit = {},
 ) {
     val game = state.game
-    val timed = game.phase == WordFlowPhase.Active || game.phase == WordFlowPhase.CorrectFeedback
-    val seconds = ceil((game.round?.remainingTimeMillis ?: 0L) / 1000.0).toInt()
-    // Keep the chosen word in view through feedback, then return to the next prompt or review.
-    val page = if (timed) WordFlowPhase.Active else game.phase
-    val scroll = key(page, game.round?.prompt?.id) { rememberScrollState() }
-    BoxWithConstraints(modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding()) {
-        val fontScale = LocalDensity.current.fontScale
-        val compactReading = timed && fontScale > 1f && maxWidth < 360.dp * fontScale
-        val short = compactReading || maxHeight < 480.dp * fontScale
-        val readingHeight = if (!short && maxHeight >= 800.dp && LocalDensity.current.fontScale <= 1f) 288.dp else 0.dp
+    val held = remember { mutableSetOf<Key>() }
+    val shortcuts =
+        Modifier.onPreviewKeyEvent { event ->
+            val index =
+                when (event.key) {
+                    Key.One, Key.NumPad1 -> 0
+                    Key.Two, Key.NumPad2 -> 1
+                    Key.Three, Key.NumPad3 -> 2
+                    else -> return@onPreviewKeyEvent false
+                }
+            if (event.type == KeyEventType.KeyUp) {
+                held.remove(event.key)
+                return@onPreviewKeyEvent false
+            }
+            val first = held.add(event.key)
+            if (game.phase != WordFlowPhase.Active || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed || event.isShiftPressed) {
+                return@onPreviewKeyEvent false
+            }
+            if (first) game.round?.choices?.getOrNull(index)?.let(onChoiceClick)
+            true
+        }
+    BoxWithConstraints(
+        modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding().then(shortcuts),
+    ) {
+        if (game.phase == WordFlowPhase.Active || game.phase == WordFlowPhase.CorrectFeedback) {
+            TimedRound(
+                state,
+                onChoiceClick,
+                onBackClick,
+                onPauseClick,
+                wide = maxWidth >= 720.dp && maxWidth > maxHeight,
+                compact = maxWidth < 360.dp || maxHeight < 480.dp,
+                availableHeight = maxHeight,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+            return@BoxWithConstraints
+        }
+        val scroll = key(game.phase) { rememberScrollState() }
+        val short = maxHeight < 480.dp * LocalDensity.current.fontScale
         Column(
             Modifier.align(Alignment.TopCenter).widthIn(max = OquTurboLayout.playMaxWidth).fillMaxWidth()
                 .then(if (short) Modifier.verticalScroll(scroll) else Modifier)
                 .padding(horizontal = OquTurboLayout.pageGutter),
         ) {
-            if (compactReading) {
-                // Give the prompt room by keeping short score/time values side by side.
-                Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GameScoreBadge(
-                        stringResource(AppResource.String.word_flow_score),
-                        game.score.toString(),
-                        Modifier.weight(1f),
-                    )
-                    GameScoreBadge(
-                        stringResource(AppResource.String.word_flow_time),
-                        stringResource(AppResource.String.word_flow_seconds, seconds),
-                        Modifier.weight(1f),
-                    )
-                }
-            } else {
-                GameHeader(
-                    scoreLabel = stringResource(AppResource.String.word_flow_score),
-                    score = game.score.toString(),
-                    recordLabel =
+            GameHeader(
+                scoreLabel = stringResource(AppResource.String.word_flow_score),
+                score = game.score.toString(),
+                recordLabel = stringResource(AppResource.String.word_flow_record),
+                record =
+                    if (state.isRecordLoading) {
                         stringResource(
-                            if (timed) AppResource.String.word_flow_time else AppResource.String.word_flow_record,
-                        ),
-                    record =
-                        if (timed) {
-                            stringResource(AppResource.String.word_flow_seconds, seconds)
-                        } else if (state.isRecordLoading) {
-                            stringResource(
-                                AppResource.String.word_flow_loading_record,
+                            AppResource.String.word_flow_loading_record,
+                        )
+                    } else {
+                        state.record.toString()
+                    },
+                leadingContent =
+                    onBackClick?.let { callback ->
+                        {
+                            AppBackButton(
+                                onClick = callback,
+                                contentDescription = stringResource(AppResource.String.word_flow_back),
                             )
-                        } else {
-                            state.record.toString()
-                        },
-                    leadingContent =
-                        onBackClick?.let { callback ->
-                            {
-                                AppBackButton(
-                                    onClick = callback,
-                                    contentDescription = stringResource(AppResource.String.word_flow_back),
-                                )
-                            }
-                        },
-                    modifier = Modifier.padding(vertical = 12.dp),
-                )
-            }
+                        }
+                    },
+                modifier = Modifier.padding(vertical = 12.dp),
+            )
             Column(
                 modifier =
                     Modifier.fillMaxWidth()
@@ -182,58 +210,140 @@ internal fun WordFlowScreen(
                         .padding(bottom = 32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) content@{
+            ) {
                 when (game.phase) {
                     WordFlowPhase.Ready -> ReadyContent(state, onStartClick)
                     WordFlowPhase.Paused -> PausedContent(onResumeClick)
-                    WordFlowPhase.Active, WordFlowPhase.CorrectFeedback -> {
-                        val round = game.round ?: return@content
-                        val description = stringResource(AppResource.String.word_flow_timer_accessibility, seconds)
-                        LinearProgressIndicator(
-                            progress = { round.remainingTimeMillis.toFloat() / round.totalTimeMillis },
-                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = description },
-                        )
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (compactReading && onBackClick != null) {
-                                AppBackButton(
-                                    onClick = onBackClick,
-                                    contentDescription = stringResource(AppResource.String.word_flow_back),
-                                )
-                            }
-                            if (game.phase == WordFlowPhase.Active) {
-                                AppButton(
-                                    label = stringResource(AppResource.String.word_flow_pause),
-                                    onClick = onPauseClick,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            } else {
-                                GameFeedback(GameOutcome.Correct)
-                            }
-                        }
-                        val sentence =
-                            round.prompt.sentenceWithBlank(
-                                stringResource(AppResource.String.word_flow_blank),
-                            )
-                        SentenceCard(
-                            sentence = sentence,
-                            accessibilityDescription =
-                                stringResource(
-                                    AppResource.String.word_flow_sentence_accessibility,
-                                    sentence,
-                                ),
-                            modifier = Modifier.heightIn(min = readingHeight),
-                            compact = this@BoxWithConstraints.maxWidth < 360.dp,
-                        )
-                        ChoiceList(state, onChoiceClick)
-                        Text(stringResource(AppResource.String.word_flow_record_value, state.record))
-                    }
+                    WordFlowPhase.Active, WordFlowPhase.CorrectFeedback -> Unit
                     WordFlowPhase.Result -> ResultContent(state, onStartClick, onChoiceClick, onBackClick)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TimedRound(
+    state: WordFlowUiState,
+    onChoiceClick: (String) -> Unit,
+    onBackClick: (() -> Unit)?,
+    onPauseClick: () -> Unit,
+    wide: Boolean,
+    compact: Boolean,
+    availableHeight: Dp,
+    modifier: Modifier,
+) {
+    val game = state.game
+    val round = game.round ?: return
+    val sentence = round.prompt.sentenceWithBlank(stringResource(AppResource.String.word_flow_blank))
+    val scroll = key(round.prompt.id) { rememberScrollState() }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(game.phase, round.prompt.id) { focus.requestFocus() }
+    // Keep a single composition for the answers when a window rotates or resizes.
+    // Measure controls first so wrapped prompts can use all remaining space.
+    Layout(
+        modifier =
+            modifier.widthIn(max = if (wide) 1120.dp else OquTurboLayout.playMaxWidth)
+                .fillMaxWidth().verticalScroll(scroll).padding(horizontal = OquTurboLayout.pageGutter),
+        content = {
+            TimedHeader(game, round, wide, onBackClick, onPauseClick, focus)
+            SentenceCard(
+                sentence = sentence,
+                accessibilityDescription =
+                    stringResource(
+                        AppResource.String.word_flow_sentence_accessibility,
+                        sentence,
+                    ),
+                compact = compact,
+            )
+            ChoiceList(state, onChoiceClick, focus)
+        },
+    ) { children, constraints ->
+        val width = constraints.maxWidth
+        val gap = 12.dp.roundToPx()
+        val inset = if (wide) 8.dp.roundToPx() else 20.dp.roundToPx()
+        val header = children[0].measure(Constraints.fixedWidth(width))
+        val answersWidth = if (wide) (width * 0.4f).toInt() else width
+        val answers = children[2].measure(Constraints.fixedWidth(answersWidth))
+        val top = inset + header.height + gap
+        val reserved = availableHeight.roundToPx() - top - inset
+        val promptWidth = if (wide) width - answersWidth - gap else width
+        val promptHeight = if (wide) maxOf(reserved, answers.height) else reserved - answers.height - gap
+        val prompt =
+            children[1].measure(
+                Constraints.fixedWidth(promptWidth).copy(minHeight = promptHeight.coerceAtLeast(0)),
+            )
+        val y = if (wide) top + (prompt.height - answers.height) / 2 else top + prompt.height + gap
+        layout(width, maxOf(top + prompt.height, y + answers.height) + inset) {
+            header.placeRelative(0, inset)
+            prompt.placeRelative(0, top)
+            answers.placeRelative(width - answersWidth, y)
+        }
+    }
+}
+
+@Composable
+private fun TimedHeader(
+    game: WordFlowState,
+    round: WordFlowRound,
+    wide: Boolean,
+    onBackClick: (() -> Unit)?,
+    onPauseClick: () -> Unit,
+    focus: FocusRequester,
+) {
+    val seconds = ceil(round.remainingTimeMillis / 1000.0).toInt()
+    val description = stringResource(AppResource.String.word_flow_timer_accessibility, seconds)
+    val metrics: @Composable () -> Unit = {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(AppResource.String.word_flow_score), style = MaterialTheme.typography.bodyLarge)
+            Text(game.score.toString(), style = MaterialTheme.typography.labelLarge)
+            Text(
+                stringResource(AppResource.String.word_flow_seconds, seconds),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+    Column {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (onBackClick != null) {
+                AppBackButton(
+                    onClick = onBackClick,
+                    contentDescription = stringResource(AppResource.String.word_flow_back),
+                )
+            }
+            Text(
+                stringResource(AppResource.String.word_flow_title),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (wide) metrics()
+            if (game.phase == WordFlowPhase.Active) {
+                GameHeaderActionButton(Icons.Default.Pause, onPauseClick)
+            } else {
+                Box(
+                    Modifier.size(OquTurboLayout.headerActionSize).focusRequester(focus).focusable().semantics {
+                        liveRegion = LiveRegionMode.Polite
+                    },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Default.Check,
+                        stringResource(AppResource.String.word_flow_correct),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+        if (!wide) metrics()
+        LinearProgressIndicator(
+            progress = { round.remainingTimeMillis.toFloat() / round.totalTimeMillis },
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = description },
+        )
     }
 }
 
@@ -339,9 +449,9 @@ private fun SentenceCard(
                 style =
                     if (compact) {
                         MaterialTheme.typography.headlineSmall.copy(
-                            fontSize = 18.sp,
-                            lineHeight = 26.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            lineHeight = 21.sp,
+                            fontWeight = FontWeight.Normal,
                         )
                     } else {
                         MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
@@ -353,14 +463,16 @@ private fun SentenceCard(
 }
 
 @Composable
-private fun ChoiceList(state: WordFlowUiState, onChoiceClick: (String) -> Unit) {
+private fun ChoiceList(state: WordFlowUiState, onChoiceClick: (String) -> Unit, focus: FocusRequester? = null) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        state.game.round?.choices.orEmpty().forEach { choice -> Choice(state, choice, onChoiceClick) }
+        state.game.round?.choices.orEmpty().forEachIndexed { index, choice ->
+            Choice(state, choice, onChoiceClick, if (index == 0) focus else null)
+        }
     }
 }
 
 @Composable
-private fun Choice(state: WordFlowUiState, choice: String, onChoiceClick: (String) -> Unit) {
+private fun Choice(state: WordFlowUiState, choice: String, onChoiceClick: (String) -> Unit, focus: FocusRequester?) {
     val game = state.game
     val round = game.round ?: return
     if (game.phase == WordFlowPhase.Active) {
@@ -368,7 +480,9 @@ private fun Choice(state: WordFlowUiState, choice: String, onChoiceClick: (Strin
             label = choice,
             onClick = { onChoiceClick(choice) },
             modifier =
-                Modifier.fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight).semantics {
+                Modifier.then(
+                    if (focus != null) Modifier.focusRequester(focus) else Modifier,
+                ).fillMaxWidth().heightIn(min = OquTurboLayout.actionMinHeight).semantics {
                     contentDescription = choice
                 },
             selected = false,
@@ -426,7 +540,7 @@ private fun Choice(state: WordFlowUiState, choice: String, onChoiceClick: (Strin
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (showCorrect) Icon(Icons.Default.Check, null)
+            if (showCorrect && game.phase == WordFlowPhase.Result) Icon(Icons.Default.Check, null)
             if (isSelectedWrong) Icon(Icons.Default.Close, null)
             Column(Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(choice, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
@@ -813,4 +927,50 @@ private fun WordFlowWidePreview() {
         WordFlowScreen(state.copy(game = state.game.copy(selectedAnswer = state.game.round?.prompt?.correctAnswer)), {
         }, {}, null)
     }
+}
+
+internal fun longWordFlowPreview(locale: String): WordFlowUiState {
+    val sentence =
+        when (locale) {
+            "kk" -> "Соқпақ екіге бөлініп, тұман айналаны бүркегенде, Мира солтүстікті табу үшін %1\$s қолданды."
+            "ru" -> "Когда тропа раздвоилась и туман скрыл ориентиры, Мира взяла %1\$s, чтобы найти север."
+            else -> "When the trail split in two and fog hid every landmark, Mira checked which way was north using her %1\$s."
+        }
+    val answers =
+        if (locale == "en") {
+            listOf(
+                "thermometer",
+                "compass",
+                "stopwatch",
+            )
+        } else {
+            listOf("термометр", "компас", "секундомер")
+        }
+    val prompt = WordFlowPrompt("trail", WordFlowTier.Medium, sentence, answers[1], listOf(answers[0], answers[2]))
+    return WordFlowUiState(
+        game =
+            WordFlowState(
+                phase = WordFlowPhase.Active,
+                score = 6,
+                correctAnswers = 6,
+                round = WordFlowRound(prompt, answers, 8000, 5000),
+            ),
+        record = 25,
+        locale = locale,
+        isRecordLoading = false,
+    )
+}
+
+@Preview(name = "Narrow trail", widthDp = 320, heightDp = 680, locale = "en", fontScale = 1.5f)
+@ScreenshotPreview
+@Composable
+private fun WordFlowTrailPreview() {
+    OquTurboTheme { WordFlowScreen(longWordFlowPreview("en"), {}, {}, {}) }
+}
+
+@Preview(name = "Wide trail", widthDp = 800, heightDp = 320, locale = "kk", fontScale = 1.5f)
+@ScreenshotPreview
+@Composable
+private fun WordFlowWideTrailPreview() {
+    OquTurboTheme(darkTheme = true) { WordFlowScreen(longWordFlowPreview("kk"), {}, {}, {}) }
 }
