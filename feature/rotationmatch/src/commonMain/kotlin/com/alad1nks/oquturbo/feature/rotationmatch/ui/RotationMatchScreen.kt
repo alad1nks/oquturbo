@@ -26,13 +26,30 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -119,13 +136,78 @@ internal fun RotationMatchScreen(
 ) {
     val game = state.game
     val strings = AppResource.String
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    val held = remember(windowFocused) { mutableSetOf<Key>() }
+    val keyboard = remember { FocusRequester() }
+    val choices = remember { RotationMatchAnswer.entries.associateWith { FocusRequester() } }
+    val lastChoice = remember(game.phase, game.round?.id) { mutableStateOf(RotationMatchAnswer.Match) }
+    val shortcuts =
+        Modifier.onPreviewKeyEvent { event ->
+            val answer =
+                when (event.key) {
+                    Key.M -> RotationMatchAnswer.Match
+                    Key.D -> RotationMatchAnswer.Different
+                    else -> return@onPreviewKeyEvent false
+                }
+            if (event.type == KeyEventType.KeyUp) {
+                held.remove(event.key)
+                return@onPreviewKeyEvent false
+            }
+            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            // A press begun during feedback or with a modifier cannot answer a later round.
+            val fresh = held.add(event.key)
+            if (!windowFocused || game.phase != RotationMatchPhase.Active ||
+                event.isAltPressed || event.isCtrlPressed || event.isShiftPressed || event.isMetaPressed
+            ) {
+                return@onPreviewKeyEvent false
+            }
+            if (fresh) onAnswerClick(requireNotNull(game.round).id, answer)
+            true
+        }
     BoxWithConstraints(
-        modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding(),
+        modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding()
+            .then(shortcuts).focusRequester(keyboard).focusTarget(),
         contentAlignment = Alignment.TopCenter,
     ) {
         val compact = maxHeight < 700.dp || LocalDensity.current.fontScale > 1.2f
         val inset = if (maxWidth < 360.dp) OquTurboLayout.compactGameGutter else OquTurboLayout.pageGutter
         val playing = game.phase == RotationMatchPhase.Active || game.phase == RotationMatchPhase.CorrectFeedback
+        val landscape = maxWidth >= 560.dp && maxWidth > maxHeight && playing
+        LaunchedEffect(game.phase, game.round?.id, landscape, windowFocused) {
+            if (game.phase == RotationMatchPhase.Active) {
+                choices.getValue(lastChoice.value).requestFocus()
+            } else {
+                // Keep receiving key releases when an answer disappears.
+                keyboard.requestFocus()
+            }
+        }
+        val actions: @Composable () -> Unit = {
+            Column(
+                Modifier.fillMaxWidth().heightIn(min = 108.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (game.phase == RotationMatchPhase.Active) {
+                    val round = requireNotNull(game.round)
+                    key(round.id) {
+                        RotationMatchAnswer.entries.forEach { answer ->
+                            AppButton(
+                                stringResource(answer.resource()),
+                                { onAnswerClick(round.id, answer) },
+                                Modifier.fillMaxWidth().focusRequester(choices.getValue(answer))
+                                    .onFocusChanged { if (it.isFocused) lastChoice.value = answer },
+                                selected = false,
+                            )
+                        }
+                    }
+                } else {
+                    Feedback(game)
+                }
+            }
+        }
+        if (landscape) {
+            LandscapePlay(game, onBackClick, onPauseClick, maxHeight < 320.dp || maxWidth < 720.dp, actions)
+            return@BoxWithConstraints
+        }
         val viewport = maxHeight
         key(if (playing) RotationMatchPhase.Active else game.phase) {
             Column(
@@ -221,25 +303,7 @@ internal fun RotationMatchScreen(
                             )
                         }
                         Spacer(gap)
-                        Column(
-                            Modifier.fillMaxWidth().heightIn(min = 108.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            if (game.phase == RotationMatchPhase.Active) {
-                                key(round.id) {
-                                    RotationMatchAnswer.entries.forEach { answer ->
-                                        AppButton(
-                                            stringResource(answer.resource()),
-                                            { onAnswerClick(round.id, answer) },
-                                            Modifier.fillMaxWidth(),
-                                            selected = false,
-                                        )
-                                    }
-                                }
-                            } else {
-                                Feedback(game)
-                            }
-                        }
+                        actions()
                     }
                     RotationMatchPhase.Paused -> {
                         Spacer(gap)
@@ -249,6 +313,58 @@ internal fun RotationMatchScreen(
                     RotationMatchPhase.Result -> ResultContent(state, onStartClick, onBackClick)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun LandscapePlay(
+    game: RotationMatchState,
+    onBackClick: (() -> Unit)?,
+    onPauseClick: () -> Unit,
+    inlineMetrics: Boolean,
+    actions: @Composable () -> Unit,
+) {
+    val round = requireNotNull(game.round)
+    val strings = AppResource.String
+    Column(
+        Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (onBackClick != null) {
+                AppBackButton(onBackClick, contentDescription = stringResource(strings.rotation_match_back))
+            }
+            Text(
+                stringResource(round.difficulty.resource()),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+            )
+            Box(Modifier.weight(3f)) { Metrics(game.score, round, inlineMetrics) }
+            if (game.phase == RotationMatchPhase.Active) {
+                GameHeaderActionButton(
+                    Icons.Default.Pause,
+                    onPauseClick,
+                    contentDescription = stringResource(strings.rotation_match_pause),
+                )
+            } else {
+                Spacer(Modifier.size(OquTurboLayout.headerActionSize))
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BoxWithConstraints(Modifier.weight(1.5f), contentAlignment = Alignment.Center) {
+                PatternPair(round, minOf(612.dp, maxHeight * 2 + 12.dp))
+            }
+            Box(Modifier.weight(1f).verticalScroll(rememberScrollState())) { actions() }
         }
     }
 }
@@ -265,7 +381,7 @@ private fun Title(label: String) {
 }
 
 @Composable
-private fun Metrics(score: Int, round: RotationMatchRound) {
+private fun Metrics(score: Int, round: RotationMatchRound, inlineMetrics: Boolean = false) {
     val seconds = ceil(round.remainingTimeMillis / 1000.0).toInt()
     val urgent = seconds <= 2
     val timerDescription = stringResource(AppResource.String.rotation_match_timer_accessibility, seconds)
@@ -276,6 +392,23 @@ private fun Metrics(score: Int, round: RotationMatchRound) {
         )
     val clock = "00:" + seconds.toString().padStart(2, '0')
     val timer = Modifier.semantics { contentDescription = timerDescription }
+    if (inlineMetrics) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(AppResource.String.rotation_match_score_value, score),
+                Modifier.weight(1f),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.labelLarge,
+            )
+            Text(
+                clock,
+                timer,
+                color = if (urgent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        return
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // Reserve all five timer glyphs and both badge insets, even before urgency starts.
         val badgeWidth = (maxWidth - 12.dp) / 2
@@ -978,6 +1111,20 @@ private fun RotationMatchLargePreview() {
 @ScreenshotPreview
 @Composable
 private fun RotationMatchEnlargedTimerPreview() {
+    OquTurboTheme {
+        RotationMatchScreen(
+            previewState(RotationMatchPhase.Active, RotationMatchDifficulty.Medium, score = 6),
+            {},
+            { _, _ -> },
+            {},
+        )
+    }
+}
+
+@Preview(name = "Rotation Match short Russian", widthDp = 800, heightDp = 320, locale = "ru", fontScale = 2f)
+@ScreenshotPreview
+@Composable
+private fun RotationMatchShortPreview() {
     OquTurboTheme {
         RotationMatchScreen(
             previewState(RotationMatchPhase.Active, RotationMatchDifficulty.Medium, score = 6),
