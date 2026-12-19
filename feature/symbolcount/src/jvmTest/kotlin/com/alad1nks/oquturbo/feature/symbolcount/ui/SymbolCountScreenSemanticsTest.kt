@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
@@ -13,12 +14,17 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -35,6 +41,108 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class SymbolCountScreenSemanticsTest {
+    @Test
+    fun resizeKeepsFieldAndAllChoicesVisibleInShortLandscape() =
+        runComposeUiTest {
+            val viewport = mutableStateOf(320 to 680)
+            val state = mutableStateOf(symbolCountPreviewState(SymbolCountPhase.Active, 5))
+            val hub = mutableStateOf(true)
+            val answers = mutableListOf<Pair<Long, Int>>()
+            setContent {
+                val (width, height) = viewport.value
+                OquTurboTheme {
+                    SymbolCountScreen(
+                        state.value,
+                        {},
+                        { id, value -> answers.add(id to value) },
+                        if (hub.value) ({}) else null,
+                        Modifier.requiredSize(width.dp, height.dp),
+                    )
+                }
+            }
+            for (inHub in listOf(true, false)) {
+                hub.value = inHub
+                for (size in 5 downTo 3) {
+                    state.value = symbolCountPreviewState(SymbolCountPhase.Active, size)
+                    val board = requireNotNull(state.value.game.board)
+                    onNodeWithTag("answer-4").performSemanticsAction(SemanticsActions.RequestFocus)
+                    for (dimensions in listOf(
+                        320 to 680,
+                        800 to 800,
+                        1440 to 860,
+                        800 to 320,
+                        320 to 480,
+                        320 to 680,
+                    )) {
+                        viewport.value = dimensions
+                        val field = onNodeWithTag("field").assertIsDisplayed().fetchSemanticsNode()
+                        assertTrue(field.boundsInRoot.width <= 520)
+                        onNodeWithTag("answer-4").assertIsFocused()
+                        if (dimensions == 800 to 320) {
+                            answers.clear()
+                            onRoot().performKeyInput { pressKey(Key.Four) }
+                            assertEquals(listOf(board.id to 4), answers)
+                        }
+                        assertEquals(field.size.height.toFloat(), field.boundsInRoot.height)
+                        assertEquals(field.size.width.toFloat(), field.boundsInRoot.width)
+                        onNodeWithContentDescription("Pause").assertIsDisplayed()
+                        onNodeWithTag("target").assertIsDisplayed()
+                        for (number in board.options) {
+                            val answer = onNodeWithTag("answer-$number").assertIsDisplayed().fetchSemanticsNode()
+                            assertTrue(answer.boundsInRoot.top >= field.boundsInRoot.bottom)
+                            assertTrue(answer.boundsInRoot.height >= 48 && answer.boundsInRoot.width >= 48)
+                        }
+                    }
+                }
+                viewport.value = 800 to 320
+                state.value = symbolCountPreviewState(SymbolCountPhase.Correct, 5)
+                onNodeWithTag("review-match-0-2").assertIsDisplayed()
+                onNodeWithTag("answer-6").assertIsDisplayed().assertIsNotEnabled()
+            }
+        }
+
+    @Test
+    fun digitsSelectDisplayedValuesOnceAndOnlyOnCurrentActiveBoard() =
+        runComposeUiTest {
+            val answers = mutableListOf<Pair<Long, Int>>()
+            val active = symbolCountPreviewState(SymbolCountPhase.Active, 5)
+            val state = mutableStateOf(active)
+            setContent {
+                OquTurboTheme {
+                    SymbolCountScreen(state.value, {}, { id, value -> answers.add(id to value) }, null)
+                }
+            }
+            onRoot().performKeyInput {
+                keyDown(Key.CtrlLeft)
+                pressKey(Key.Four)
+                keyUp(Key.CtrlLeft)
+                pressKey(Key.One)
+                pressKey(Key.Four)
+                pressKey(Key.NumPad6)
+            }
+            assertEquals(listOf(1L to 4, 1L to 6), answers)
+            onRoot().performKeyInput { keyDown(Key.Five) }
+            val next = requireNotNull(active.game.board).copy(id = 2L)
+            state.value = active.copy(game = active.game.copy(board = next))
+            onRoot().performKeyInput {
+                keyUp(Key.Five)
+                keyDown(Key.Five)
+            }
+            state.value = symbolCountPreviewState(SymbolCountPhase.Paused, 5)
+            onRoot().performKeyInput {
+                keyUp(Key.Five)
+                pressKey(Key.Four)
+            }
+            state.value = symbolCountPreviewState(SymbolCountPhase.Correct, 5)
+            onRoot().performKeyInput { pressKey(Key.Seven) }
+            state.value = symbolCountPreviewState(SymbolCountPhase.Active, 3)
+            onRoot().performKeyInput {
+                pressKey(Key.Tab)
+                pressKey(Key.Two)
+            }
+            assertEquals(listOf(1L to 4, 1L to 6, 1L to 2), answers)
+        }
+
     @Test
     fun reviewPreservesEveryPositionAndMarksOnlyTargetsAcrossShapesAndSizes() =
         runComposeUiTest {

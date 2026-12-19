@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,14 +33,28 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -125,37 +140,76 @@ internal fun SymbolCountScreen(
     onReloadClick: () -> Unit = {},
     onRetrySaveClick: () -> Unit = {},
 ) {
-    BoxWithConstraints(modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding()) {
-        val game = state.game
-        val playing = game.phase == SymbolCountPhase.Active || game.phase == SymbolCountPhase.Correct
+    val game = state.game
+    val active = game.phase == SymbolCountPhase.Active
+    val requester = remember { FocusRequester() }
+    val held = remember(game.phase, game.board?.id) { mutableSetOf<Key>() }
+    val shortcuts =
+        Modifier.onPreviewKeyEvent { event ->
+            val board = game.board ?: return@onPreviewKeyEvent false
+            val number = event.key.answerNumber() ?: return@onPreviewKeyEvent false
+            if (!active || number !in board.options) return@onPreviewKeyEvent false
+            val modified = event.isCtrlPressed || event.isAltPressed || event.isShiftPressed || event.isMetaPressed
+            when (event.type) {
+                KeyEventType.KeyDown -> {
+                    if (!modified) held.add(event.key)
+                    !modified
+                }
+                KeyEventType.KeyUp -> {
+                    // Submit on release to avoid repeats and presses spanning a pause or board change.
+                    val accepted = held.remove(event.key) && !modified
+                    if (accepted) onAnswerClick(board.id, number)
+                    accepted
+                }
+                else -> false
+            }
+        }
+    BoxWithConstraints(
+        modifier.fillMaxSize().appBackground().statusBarsPadding().navigationBarsPadding()
+            .then(if (active) shortcuts.focusRequester(requester).focusTarget() else Modifier),
+    ) {
+        val playing = active || game.phase == SymbolCountPhase.Correct
         val availableHeight = maxHeight
         val compact = availableHeight < 720.dp || LocalDensity.current.fontScale > 1.2f
+        val split = maxWidth >= 640.dp && availableHeight < 560.dp
+        if (active) {
+            LaunchedEffect(game.board?.id) { requester.requestFocus() }
+        }
+        if (playing) {
+            PlayingContent(
+                state,
+                onAnswerClick,
+                onPauseClick,
+                onBackClick,
+                availableHeight,
+                compact,
+                split,
+                Modifier.align(Alignment.TopCenter),
+            )
+            return@BoxWithConstraints
+        }
         val scroll = key(game.phase) { rememberScrollState() }
         Column(
             Modifier.align(Alignment.TopCenter).widthIn(max = OquTurboLayout.playMaxWidth).fillMaxWidth()
                 .padding(horizontal = OquTurboLayout.pageGutter)
                 .verticalScroll(scroll)
-                .padding(vertical = if (playing && compact) 4.dp else 20.dp),
+                .padding(vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(if (playing && compact) 8.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (playing) {
-                PlayingContent(state, onAnswerClick, onPauseClick, onBackClick, availableHeight, compact)
-            } else {
-                when (game.phase) {
-                    SymbolCountPhase.Ready -> ReadyContent(state, onStartClick, onReloadClick)
-                    SymbolCountPhase.Paused -> PausedContent(onResumeClick)
-                    SymbolCountPhase.Result -> ResultContent(state, onStartClick, onReloadClick, onRetrySaveClick)
-                    else -> Unit
-                }
-                if (onBackClick != null) {
-                    AppButton(
-                        stringResource(AppResource.String.symbol_count_back),
-                        onBackClick,
-                        Modifier.fillMaxWidth(),
-                        selected = false,
-                    )
-                }
+            when (game.phase) {
+                SymbolCountPhase.Ready -> ReadyContent(state, onStartClick, onReloadClick)
+                SymbolCountPhase.Paused -> PausedContent(onResumeClick)
+                SymbolCountPhase.Result -> ResultContent(state, onStartClick, onReloadClick, onRetrySaveClick)
+                else -> Unit
+            }
+            if (onBackClick != null) {
+                AppButton(
+                    stringResource(AppResource.String.symbol_count_back),
+                    onBackClick,
+                    Modifier.fillMaxWidth(),
+                    selected = false,
+                )
             }
         }
     }
@@ -269,13 +323,79 @@ private fun PlayingContent(
     onBackClick: (() -> Unit)?,
     height: Dp,
     compact: Boolean,
+    split: Boolean,
+    modifier: Modifier,
 ) {
     val board = state.game.board ?: return
     val active = state.game.phase == SymbolCountPhase.Active
+    val scale = LocalDensity.current.fontScale
+    val reserved = if (compact) 208.dp + 156.dp * scale else 440.dp
+    val gap = if (compact) 8.dp else 16.dp
+    val scroll = key(state.game.phase, split) { rememberScrollState() }
+    // Keep both groups in composition across resizes so Tab focus stays on the same choice.
+    FlowRow(
+        modifier.widthIn(max = if (split) OquTurboLayout.pageMaxWidth else OquTurboLayout.playMaxWidth)
+            .fillMaxWidth()
+            .padding(horizontal = OquTurboLayout.pageGutter)
+            .then(if (split) Modifier else Modifier.verticalScroll(scroll))
+            .padding(vertical = if (compact) 4.dp else 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(OquTurboLayout.gap),
+        verticalArrangement = Arrangement.spacedBy(gap),
+        maxItemsInEachRow = if (split) 2 else 1,
+    ) {
+        Column(
+            Modifier.fillMaxWidth(if (split) 0.45f else 1f)
+                .align(Alignment.CenterVertically)
+                .then(if (split) Modifier.verticalScroll(scroll) else Modifier),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            GameControls(state, board, onPauseClick, onBackClick)
+            if (split) AnswerPrompt(board, active)
+        }
+        Column(
+            Modifier.weight(1f),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            val field =
+                if (split) {
+                    Modifier.weight(
+                        1f,
+                    )
+                } else {
+                    Modifier.height((height - reserved).coerceIn(120.dp, 300.dp))
+                }
+            SymbolField(board, field.fillMaxWidth(), review = !active)
+            Answers(board, if (active) onAnswerClick else null, state.game.selectedNumber)
+            if (!split) AnswerPrompt(board, active)
+        }
+    }
+}
+
+private fun Key.answerNumber(): Int? =
+    when (this) {
+        Key.One, Key.NumPad1 -> 1
+        Key.Two, Key.NumPad2 -> 2
+        Key.Three, Key.NumPad3 -> 3
+        Key.Four, Key.NumPad4 -> 4
+        Key.Five, Key.NumPad5 -> 5
+        Key.Six, Key.NumPad6 -> 6
+        Key.Seven, Key.NumPad7 -> 7
+        Key.Eight, Key.NumPad8 -> 8
+        else -> null
+    }
+
+@Composable
+private fun GameControls(
+    state: SymbolCountUiState,
+    board: SymbolCountBoard,
+    onPauseClick: () -> Unit,
+    onBackClick: (() -> Unit)?,
+) {
     val strings = AppResource.String
     val colors = MaterialTheme.colorScheme
     val urgent = board.remainingTimeMillis <= 3000
-    val scale = LocalDensity.current.fontScale
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (onBackClick != null) {
             AppBackButton(onBackClick, contentDescription = stringResource(strings.symbol_count_back))
@@ -303,11 +423,13 @@ private fun PlayingContent(
         style = MaterialTheme.typography.bodyMedium,
         textAlign = TextAlign.Center,
     )
-    val reserved = if (compact) 208.dp + 156.dp * scale else 440.dp
-    SymbolField(board, Modifier.fillMaxWidth().height((height - reserved).coerceIn(156.dp, 300.dp)), review = !active)
-    Answers(board, if (active) onAnswerClick else null, state.game.selectedNumber)
+}
+
+@Composable
+private fun AnswerPrompt(board: SymbolCountBoard, active: Boolean) {
+    val colors = MaterialTheme.colorScheme
     if (active) {
-        Text(stringResource(strings.symbol_count_choose), textAlign = TextAlign.Center)
+        Text(stringResource(AppResource.String.symbol_count_choose), textAlign = TextAlign.Center)
     } else {
         Row(
             Modifier.border(2.dp, colors.success, MaterialTheme.shapes.small).padding(8.dp)
@@ -316,7 +438,7 @@ private fun PlayingContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Default.Check, null, Modifier.size(20.dp), tint = colors.success)
-            Text(stringResource(strings.symbol_count_correct), color = colors.success)
+            Text(stringResource(AppResource.String.symbol_count_correct), color = colors.success)
             Text(board.actualCount.toString(), color = colors.success)
         }
     }
@@ -961,4 +1083,22 @@ private fun SymbolCountReviewDarkPreview() {
 @Composable
 private fun SymbolCountWidePreview() {
     OquTurboTheme { SymbolCountScreen(symbolCountPreviewState(SymbolCountPhase.Active, 4), {}, { _, _ -> }, null) }
+}
+
+@Preview(name = "Symbol Count landscape", widthDp = 800, heightDp = 320, locale = "en")
+@ScreenshotPreview
+@Composable
+private fun SymbolCountLandscapePreview() {
+    OquTurboTheme {
+        SymbolCountScreen(symbolCountPreviewState(SymbolCountPhase.Active, 5), {}, { _, _ -> }, {})
+    }
+}
+
+@Preview(name = "Symbol Count landscape correct", widthDp = 800, heightDp = 320, locale = "ru")
+@ScreenshotPreview
+@Composable
+private fun SymbolCountLandscapeCorrectPreview() {
+    OquTurboTheme(darkTheme = true, languageCode = "ru") {
+        SymbolCountScreen(symbolCountPreviewState(SymbolCountPhase.Correct, 4), {}, { _, _ -> }, null)
+    }
 }
