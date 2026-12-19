@@ -1,8 +1,7 @@
-name: PR Android reminder runtime
+name: Android reminder runtime
 
 on:
-  pull_request:
-    branches: [ main, master ]
+  workflow_call:
   workflow_dispatch:
 
 permissions:

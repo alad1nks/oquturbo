@@ -18,6 +18,18 @@ Apply only gates relevant to the diff, but every READY_TO_MERGE result must expl
 CI additionally runs release Android assembly (requires signing secrets), iOS framework linking, `jsJar`,
 `wasmJsJar`, and desktop `jar`. Do not use a release build locally as a mandatory gate when credentials are absent.
 
+## Reminder runtime checks
+
+On PRs, `.github/workflows/reminder-runtime.yml` selects Android and iOS independently from the full PR diff.
+Shared reminder, Home, settings and integration changes run both suites. Game-only changes can skip both,
+including unrelated entries in shared translation files. Update `.github/scripts/reminder_runtime.py` when
+moving integration points or changing the labels used by native tests. Run the selector tests with
+`python3 -m unittest discover -s .github/scripts -p 'test_reminder_runtime.py'`.
+
+The selector runs each Sunday at 02:17 UTC and runs both native suites every 14 days from 2026-12-20.
+The OquTurbo release workflow requires both suites on the release branch before building release artifacts.
+For a manual check, run **Android reminder runtime** or **iOS reminder runtime** in GitHub Actions.
+
 ## Mandatory gates
 
 1. **Build:** compile the narrowest affected module and every affected OquTurbo/standalone consumer. Compile more
