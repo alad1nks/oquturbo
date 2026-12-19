@@ -3,6 +3,7 @@ package com.alad1nks.oquturbo.feature.numbertrail.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -34,14 +35,26 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -55,6 +68,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -137,8 +152,24 @@ internal fun NumberTrailScreen(
         val horizontal = if (maxWidth < 360.dp) OquTurboLayout.compactGameGutter else OquTurboLayout.pageGutter
         val compact = maxHeight < 760.dp || LocalDensity.current.fontScale > 1.2f
         val gap = if (compact) 8.dp else 20.dp
+        val playing = game.phase == NumberTrailPhase.Active || game.phase == NumberTrailPhase.BoardComplete
+        val landscape = playing && maxHeight < 600.dp && maxWidth >= 560.dp
+        val maxSide =
+            when {
+                maxWidth >= 1200.dp -> 520.dp
+                maxWidth >= 800.dp -> 448.dp
+                else -> 400.dp
+            }
+        val contentWidth =
+            when {
+                landscape -> OquTurboLayout.pageMaxWidth
+                playing -> maxOf(OquTurboLayout.playMaxWidth, maxSide + 24.dp + horizontal * 2)
+                else -> OquTurboLayout.playMaxWidth
+            }
+        val viewport = maxHeight - gap * 2
+        val inset = if (maxWidth < 360.dp) 4.dp else 12.dp
         Column(
-            Modifier.align(Alignment.TopCenter).widthIn(max = OquTurboLayout.playMaxWidth).fillMaxWidth()
+            Modifier.align(Alignment.TopCenter).widthIn(max = contentWidth).fillMaxWidth()
                 .padding(horizontal = horizontal).verticalScroll(scroll).padding(vertical = gap),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(gap),
@@ -155,8 +186,23 @@ internal fun NumberTrailScreen(
                     PausedContent(onResumeClick)
                 }
                 summary -> ResultContent(state, onStartClick, onBackClick, onReloadClick)
+                playing -> {
+                    val board = game.board ?: return@Column
+                    val active = game.phase == NumberTrailPhase.Active
+                    TrailPlayLayout(
+                        viewport,
+                        landscape,
+                        maxSide,
+                        inset,
+                        gap,
+                        status = { BoardStatus(game, step, compact, onBackClick, onPauseClick) },
+                        board = { PlayingContent(board, active, inset, onAnswerClick) },
+                        feedback = { BoardFeedback(board, active) },
+                    )
+                }
                 else -> {
-                    BoardContent(game, step, compact, onBackClick, onPauseClick, onAnswerClick) { step = it }
+                    BoardStatus(game, step, compact, onBackClick, onPauseClick)
+                    BoardResult(game, step) { step = it }
                 }
             }
         }
@@ -166,21 +212,19 @@ internal fun NumberTrailScreen(
 internal enum class TrailStep { Feedback, Review, Summary }
 
 @Composable
-private fun BoardContent(
+private fun BoardStatus(
     game: NumberTrailState,
     step: TrailStep,
     compact: Boolean,
     onBackClick: (() -> Unit)?,
     onPauseClick: () -> Unit,
-    onAnswerClick: (Long, Int) -> Unit,
-    onStep: (TrailStep) -> Unit,
 ) {
     val board = game.board ?: return
     val active = game.phase == NumberTrailPhase.Active
     val finished = game.phase == NumberTrailPhase.Result
     val strings = AppResource.String
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().heightIn(min = if (finished) 0.dp else OquTurboLayout.headerActionSize),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -247,61 +291,68 @@ private fun BoardContent(
             seconds <= 3,
         )
     }
-    if (finished) {
-        val review = step == TrailStep.Review
-        val wrong = game.failure == NumberTrailFailure.Wrong
-        NumberTrailBoardReview(game, showLegend = review || !wrong)
+}
+
+@Composable
+private fun BoardResult(game: NumberTrailState, step: TrailStep, onStep: (TrailStep) -> Unit) {
+    val board = game.board ?: return
+    val strings = AppResource.String
+    val review = step == TrailStep.Review
+    val wrong = game.failure == NumberTrailFailure.Wrong
+    NumberTrailBoardReview(game, showLegend = review || !wrong)
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            if (wrong) {
+                stringResource(
+                    strings.number_trail_wrong_detail,
+                    requireNotNull(game.selectedNumber),
+                    board.target,
+                )
+            } else {
+                stringResource(strings.number_trail_timeout_detail, board.target)
+            },
+            Modifier.padding(12.dp),
+        )
+    }
+    val next = if (wrong && !review) TrailStep.Review else TrailStep.Summary
+    AppButton(
+        stringResource(
+            if (next == TrailStep.Review) strings.number_trail_review else strings.number_trail_result,
+        ),
+        {
+            onStep(next)
+        },
+        Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun BoardFeedback(board: NumberTrailBoard, active: Boolean) {
+    val strings = AppResource.String
+    if (!active || board.target == 4) {
         Surface(
             shape = MaterialTheme.shapes.small,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.success),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
-                if (wrong) {
-                    stringResource(
-                        strings.number_trail_wrong_detail,
-                        requireNotNull(game.selectedNumber),
-                        board.target,
-                    )
-                } else {
-                    stringResource(strings.number_trail_timeout_detail, board.target)
-                },
+                stringResource(
+                    if (active) strings.number_trail_streak else strings.number_trail_next_board,
+                ),
                 Modifier.padding(12.dp),
             )
         }
-        val next = if (wrong && !review) TrailStep.Review else TrailStep.Summary
-        AppButton(
-            stringResource(
-                if (next == TrailStep.Review) strings.number_trail_review else strings.number_trail_result,
-            ),
-            {
-                onStep(next)
-            },
-            Modifier.fillMaxWidth(),
-        )
-    } else {
-        PlayingContent(board, active, onAnswerClick)
-        if (!active || board.target == 4) {
-            Surface(
-                shape = MaterialTheme.shapes.small,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.success),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    stringResource(
-                        if (active) strings.number_trail_streak else strings.number_trail_next_board,
-                    ),
-                    Modifier.padding(12.dp),
-                )
-            }
-        } else if (board.target == 1) {
-            Text(stringResource(strings.number_trail_description), textAlign = TextAlign.Center)
-        }
-        Text(
-            stringResource(strings.number_trail_found, board.target - 1, board.numbers.size),
-            style = OquTurboType.metadata,
-        )
+    } else if (board.target == 1) {
+        Text(stringResource(strings.number_trail_description), textAlign = TextAlign.Center)
     }
+    Text(
+        stringResource(strings.number_trail_found, board.target - 1, board.numbers.size),
+        style = OquTurboType.metadata,
+    )
 }
 
 @Composable
@@ -433,14 +484,128 @@ private fun PausedContent(onResumeClick: () -> Unit) {
     }
 }
 
+// One tab stop for the whole grid. Accepted cells can be crossed, but never selected.
 @Composable
-private fun PlayingContent(board: NumberTrailBoard, active: Boolean, onAnswerClick: (Long, Int) -> Unit) {
+private fun Modifier.trailKeyboard(
+    current: Boolean,
+    boardId: Long,
+    source: MutableInteractionSource,
+    move: (Key) -> Unit,
+    select: () -> Unit,
+): Modifier {
+    val focus = remember { FocusRequester() }
+    var pressed by remember(boardId, current) { mutableStateOf<Key?>(null) }
+    LaunchedEffect(current, boardId) {
+        if (current) focus.requestFocus()
+    }
+    return onPreviewKeyEvent { event ->
+        when (event.key) {
+            Key.Enter, Key.NumPadEnter, Key.Spacebar -> {
+                if (event.type == KeyEventType.KeyDown) {
+                    pressed = event.key
+                } else if (event.type == KeyEventType.KeyUp && pressed == event.key) {
+                    pressed = null
+                    select()
+                }
+            }
+            Key.DirectionLeft, Key.DirectionRight, Key.DirectionUp, Key.DirectionDown -> {
+                if (event.type == KeyEventType.KeyDown) {
+                    pressed = null
+                    move(event.key)
+                }
+            }
+            else -> return@onPreviewKeyEvent false
+        }
+        true
+    }.onFocusChanged { if (!it.isFocused) pressed = null }
+        .focusRequester(focus).focusable(current, source)
+        .focusProperties { canFocus = false }
+}
+
+private fun moveCursor(index: Int, size: Int, key: Key): Int =
+    when {
+        key == Key.DirectionLeft && index % size > 0 -> index - 1
+        key == Key.DirectionRight && index % size < size - 1 -> index + 1
+        key == Key.DirectionUp && index >= size -> index - size
+        key == Key.DirectionDown && index + size < size * size -> index + size
+        else -> index
+    }
+
+// Measure the status first. A vertically scrollable parent otherwise offers the grid unlimited height.
+// Keep the same children composed across breakpoints so a resize never detaches keyboard focus.
+@Composable
+private fun TrailPlayLayout(
+    availableHeight: Dp,
+    sideBySide: Boolean,
+    maxSide: Dp,
+    inset: Dp,
+    gap: Dp,
+    status: @Composable () -> Unit,
+    board: @Composable () -> Unit,
+    feedback: @Composable () -> Unit,
+) {
+    Layout(
+        content = {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(gap),
+            ) {
+                status()
+            }
+            board()
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(gap),
+            ) {
+                feedback()
+            }
+        },
+    ) { children, constraints ->
+        val width = constraints.maxWidth
+        val height = availableHeight.roundToPx()
+        val space = gap.roundToPx()
+        val padding = 2 * inset.roundToPx()
+        val minimum = 216.dp.roundToPx() + padding
+        val statusWidth = if (sideBySide) minOf(width / 2, 316.dp.roundToPx()) else width
+        val textConstraints = constraints.copy(minWidth = statusWidth, maxWidth = statusWidth)
+        val header = children[0].measure(textConstraints)
+        val footer = children[2].measure(textConstraints)
+        val room =
+            if (sideBySide) {
+                minOf(width - statusWidth - space, height)
+            } else {
+                height - header.height - space
+            }
+        val size = minOf(width, maxSide.roundToPx() + padding, room.coerceAtLeast(minimum))
+        val grid = children[1].measure(Constraints.fixedWidth(size))
+        if (sideBySide) {
+            val start = (width - statusWidth - space - size) / 2
+            layout(width, maxOf(header.height + space + footer.height, grid.height)) {
+                header.placeRelative(start, 0)
+                grid.placeRelative(start + statusWidth + space, 0)
+                footer.placeRelative(start, header.height + space)
+            }
+        } else {
+            layout(width, header.height + grid.height + footer.height + 2 * space) {
+                header.placeRelative(0, 0)
+                grid.placeRelative((width - size) / 2, header.height + space)
+                footer.placeRelative(0, header.height + grid.height + 2 * space)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayingContent(board: NumberTrailBoard, active: Boolean, inset: Dp, onAnswerClick: (Long, Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val largeText = LocalDensity.current.fontScale > 1.2f
-    Surface(shape = MaterialTheme.shapes.medium, modifier = Modifier.widthIn(max = 424.dp).fillMaxWidth()) {
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
-            val boardWidth = maxWidth.coerceIn(216.dp, 400.dp)
+    var cursor by remember(board.id) {
+        mutableIntStateOf(board.numbers.indexOfFirst { it >= board.target }.coerceAtLeast(0))
+    }
+    Surface(shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(inset), contentAlignment = Alignment.Center) {
+            val boardWidth = maxWidth.coerceAtLeast(216.dp)
             val horizontalScroll = rememberScrollState()
             Box(if (maxWidth < 216.dp) Modifier.horizontalScroll(horizontalScroll) else Modifier) {
                 Column(Modifier.width(boardWidth).aspectRatio(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -462,7 +627,13 @@ private fun PlayingContent(board: NumberTrailBoard, active: Boolean, onAnswerCli
                                         contentDescription = description
                                         if (completed) stateDescription = completedDescription
                                         if (!active || completed) disabled()
-                                    }.clickable(
+                                    }.trailKeyboard(
+                                        current = active && index == cursor,
+                                        boardId = board.id,
+                                        source = source,
+                                        move = { cursor = moveCursor(index, board.size, it) },
+                                        select = { if (active && !completed) onAnswerClick(board.id, index) },
+                                    ).clickable(
                                         interactionSource = source,
                                         indication = androidx.compose.foundation.LocalIndication.current,
                                         enabled = active && !completed,
@@ -474,7 +645,13 @@ private fun PlayingContent(board: NumberTrailBoard, active: Boolean, onAnswerCli
                                     border =
                                         BorderStroke(
                                             if (focused) OquTurboLayout.focusStroke else 1.dp,
-                                            if (focused) colors.onSurface else colors.outline,
+                                            if (focused && completed) {
+                                                colors.onPrimary
+                                            } else if (focused) {
+                                                colors.onSurface
+                                            } else {
+                                                colors.outline
+                                            },
                                         ),
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
@@ -977,3 +1154,24 @@ internal fun numberTrailDurationText(durationMillis: Long): String =
             )
         }
     }
+
+@Preview(name = "Number Trail Short", widthDp = 800, heightDp = 320, locale = "en")
+@ScreenshotPreview
+@Composable
+private fun NumberTrailShortPreview() {
+    OquTurboTheme { NumberTrailScreen(previewState(NumberTrailPhase.Active, 4, 10), {}, { _, _ -> }, {}) }
+}
+
+@Preview(name = "Number Trail Tablet", widthDp = 800, heightDp = 846, locale = "en")
+@ScreenshotPreview
+@Composable
+private fun NumberTrailTabletPreview() {
+    OquTurboTheme { NumberTrailScreen(previewState(NumberTrailPhase.Active, 3, 4), {}, { _, _ -> }, {}) }
+}
+
+@Preview(name = "Number Trail Desktop", widthDp = 1440, heightDp = 918, locale = "en")
+@ScreenshotPreview
+@Composable
+private fun NumberTrailDesktopPreview() {
+    OquTurboTheme { NumberTrailScreen(previewState(NumberTrailPhase.Active, 3, 4), {}, { _, _ -> }, {}) }
+}
