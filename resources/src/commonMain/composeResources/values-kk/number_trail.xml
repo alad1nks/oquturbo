@@ -1,0 +1,18 @@
+<resources>
+    <string name="number_trail_back_games">Ойындарға оралу</string>
+    <string name="number_trail_skill">Көзбен іздеу</string>
+    <string name="number_trail_practice">Жаттығып, тәжірибе ұпайын жинаңыз. Күндік жоспар өзгермейді.</string>
+    <string name="number_trail_example">Басу реті    1 → 2 → 3</string>
+    <string name="number_trail_free">Сандар жолы / Еркін ойын</string>
+    <string name="number_trail_first">1-ден бастаңыз</string>
+    <string name="number_trail_left">Қалды</string>
+    <string name="number_trail_clock">00:%1$s</string>
+    <string name="number_trail_found">Табылды: %1$d / %2$d</string>
+    <string name="number_trail_review">Жолды қарап шығу</string>
+    <string name="number_trail_result">Нәтижені көру</string>
+    <string name="number_trail_finished">Раунд аяқталды</string>
+    <string name="number_trail_points">Ұпай: %1$d</string>
+    <string name="number_trail_correct">Дұрыс: %1$d</string>
+    <string name="number_trail_xp">+%1$d XP</string>
+    <string name="number_trail_streak">Үшеуі қатарынан</string>
+</resources>

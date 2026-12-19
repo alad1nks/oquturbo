@@ -30,7 +30,7 @@ class NumberTrailSummarySemanticsTest {
             val state = mutableStateOf(result())
             setContent {
                 OquTurboTheme {
-                    NumberTrailScreen(state.value, {}, { _, _ -> }, null)
+                    NumberTrailScreen(state.value, {}, { _, _ -> }, null, initialStep = TrailStep.Summary)
                 }
             }
             for (failure in NumberTrailFailure.entries) {
@@ -60,7 +60,7 @@ class NumberTrailSummarySemanticsTest {
             state.value = result().copy(game = result().game.copy(completedBoards = 0, activeDurationMillis = 999))
             onNodeWithText("Completed boards: 0").assertExists()
             onNodeWithText("Active time: less than 1 second").assertExists()
-            onNodeWithText("Back").assertDoesNotExist()
+            onNodeWithText("Back to Games").assertDoesNotExist()
         }
 
     @Test
@@ -68,9 +68,21 @@ class NumberTrailSummarySemanticsTest {
         val original = Locale.getDefault()
         try {
             for ((locale, copy) in mapOf(
-                "en" to listOf("Completed boards: 2", "Active time: 125 minutes 5 seconds", "Try again", "Back"),
-                "ru" to listOf("Завершено полей: 2", "Активное время: 125 минут 5 секунд", "Ещё раз", "Назад"),
-                "kk" to listOf("Аяқталған тақталар: 2", "Белсенді уақыт: 125 минут 5 секунд", "Қайта ойнау", "Артқа"),
+                "en" to
+                    listOf(
+                        "Completed boards: 2",
+                        "Active time: 125 minutes 5 seconds",
+                        "Try again",
+                        "Back to Games",
+                    ),
+                "ru" to listOf("Завершено полей: 2", "Активное время: 125 минут 5 секунд", "Ещё раз", "К играм"),
+                "kk" to
+                    listOf(
+                        "Аяқталған тақталар: 2",
+                        "Белсенді уақыт: 125 минут 5 секунд",
+                        "Қайта ойнау",
+                        "Ойындарға оралу",
+                    ),
             )) {
                 Locale.setDefault(Locale.forLanguageTag(locale))
                 runComposeUiTest {
@@ -88,6 +100,7 @@ class NumberTrailSummarySemanticsTest {
                                     { _, _ -> },
                                     { backs++ },
                                     Modifier.requiredSize(320.dp, 600.dp),
+                                    initialStep = TrailStep.Summary,
                                 )
                             }
                         }
