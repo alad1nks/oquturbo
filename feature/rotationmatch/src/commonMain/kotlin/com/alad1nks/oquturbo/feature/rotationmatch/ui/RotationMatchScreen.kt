@@ -210,7 +210,9 @@ internal fun RotationMatchScreen(
                         val round = requireNotNull(game.round)
                         Metrics(game.score, round)
                         Spacer(gap)
-                        if (viewport >= 520.dp) Title(stringResource(strings.rotation_match_question))
+                        if (viewport >= 520.dp && LocalDensity.current.fontScale < 1.8f) {
+                            Title(stringResource(strings.rotation_match_question))
+                        }
                         PatternPair(round, if (compact) 280.dp else 348.dp)
                         if (!compact) {
                             Text(
@@ -267,16 +269,27 @@ private fun Metrics(score: Int, round: RotationMatchRound) {
     val seconds = ceil(round.remainingTimeMillis / 1000.0).toInt()
     val urgent = seconds <= 2
     val timerDescription = stringResource(AppResource.String.rotation_match_timer_accessibility, seconds)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        GameScoreBadge(stringResource(AppResource.String.rotation_match_score), score.toString(), Modifier.weight(1f))
-        GameScoreBadge(
-            stringResource(
-                if (urgent) AppResource.String.rotation_match_hurry else AppResource.String.rotation_match_time_left,
-            ),
-            "00:" + seconds.toString().padStart(2, '0'),
-            Modifier.weight(1f).semantics { contentDescription = timerDescription },
-            urgent = urgent,
+    val scoreLabel = stringResource(AppResource.String.rotation_match_score)
+    val timeLabel =
+        stringResource(
+            if (urgent) AppResource.String.rotation_match_hurry else AppResource.String.rotation_match_time_left,
         )
+    val clock = "00:" + seconds.toString().padStart(2, '0')
+    val timer = Modifier.semantics { contentDescription = timerDescription }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Reserve all five timer glyphs and both badge insets, even before urgency starts.
+        val badgeWidth = (maxWidth - 12.dp) / 2
+        if (badgeWidth < 24.dp + 76.dp * LocalDensity.current.fontScale) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                GameScoreBadge(scoreLabel, score.toString(), Modifier.fillMaxWidth())
+                GameScoreBadge(timeLabel, clock, timer.fillMaxWidth(), urgent = urgent)
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GameScoreBadge(scoreLabel, score.toString(), Modifier.weight(1f))
+                GameScoreBadge(timeLabel, clock, timer.weight(1f), urgent = urgent)
+            }
+        }
     }
 }
 
@@ -958,5 +971,19 @@ private fun RotationMatchLargePreview() {
     OquTurboTheme {
         RotationMatchScreen(previewState(RotationMatchPhase.Active, RotationMatchDifficulty.Hard, score = 12), {
         }, { _, _ -> }, {})
+    }
+}
+
+@Preview(name = "Rotation Match enlarged timer", widthDp = 320, heightDp = 720, locale = "en", fontScale = 2f)
+@ScreenshotPreview
+@Composable
+private fun RotationMatchEnlargedTimerPreview() {
+    OquTurboTheme {
+        RotationMatchScreen(
+            previewState(RotationMatchPhase.Active, RotationMatchDifficulty.Medium, score = 6),
+            {},
+            { _, _ -> },
+            {},
+        )
     }
 }
