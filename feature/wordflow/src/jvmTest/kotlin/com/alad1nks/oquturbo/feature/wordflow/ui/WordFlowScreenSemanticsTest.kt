@@ -367,6 +367,36 @@ class WordFlowScreenSemanticsTest {
     }
 
     @Test
+    fun heldDigitFromFeedbackOrModifiedShortcutRequiresFreshPress() =
+        runSkikoComposeUiTest(size = Size(320f, 680f)) {
+            val active = activeState()
+            val feedback = active.game.copy(phase = WordFlowPhase.CorrectFeedback, selectedAnswer = "book")
+            val state = mutableStateOf(active.copy(game = feedback))
+            val answers = mutableListOf<String>()
+            setContent {
+                OquTurboTheme {
+                    WordFlowScreen(state.value, {}, { answers.add(it) }, null)
+                }
+            }
+            onRoot().performKeyInput { keyDown(Key.One) }
+            runOnIdle { state.value = active }
+            onNodeWithText("window").assertIsFocused()
+            onRoot().performKeyInput {
+                advanceEventTime(800)
+                keyUp(Key.One)
+                pressKey(Key.One)
+                keyDown(Key.ShiftLeft)
+                keyDown(Key.NumPad2)
+                keyUp(Key.ShiftLeft)
+                advanceEventTime(800)
+                keyUp(Key.NumPad2)
+                pressKey(Key.NumPad2)
+            }
+            waitForIdle()
+            assertEquals(listOf("window", "book"), answers)
+        }
+
+    @Test
     fun releaseOnResultDoesNotBlockFirstPressOnReplay() =
         runSkikoComposeUiTest(size = Size(320f, 680f)) {
             val active = activeState()
