@@ -73,6 +73,21 @@ private fun WideLineNarrow() {
     )
 }
 
+@Preview(widthDp = 320, heightDp = 680, locale = "ru")
+@ScreenshotPreview
+@Composable
+private fun RecallNarrow() = RoundPreview(difference.copy(phase = KenKozGameUiState.Phase.Answering))
+
+@Preview(widthDp = 800, heightDp = 320, locale = "kk")
+@ScreenshotPreview
+@Composable
+private fun RecallLandscape() {
+    RoundPreview(
+        difference.copy(phase = KenKozGameUiState.Phase.Answering),
+        dark = true,
+    )
+}
+
 @Composable
 private fun RoundPreview(state: KenKozGameUiState, dark: Boolean = false) {
     OquTurboTheme(darkTheme = dark) {
