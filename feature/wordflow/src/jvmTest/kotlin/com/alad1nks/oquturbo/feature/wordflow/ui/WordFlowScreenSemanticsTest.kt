@@ -367,6 +367,43 @@ class WordFlowScreenSemanticsTest {
     }
 
     @Test
+    fun releaseOnResultDoesNotBlockFirstPressOnReplay() =
+        runSkikoComposeUiTest(size = Size(320f, 680f)) {
+            val active = activeState()
+            val state = mutableStateOf(active)
+            val answers = mutableListOf<String>()
+            setContent {
+                OquTurboTheme {
+                    WordFlowScreen(
+                        state.value,
+                        onStartClick = { state.value = active },
+                        onChoiceClick = { answer ->
+                            answers.add(answer)
+                            state.value =
+                                active.copy(
+                                    game =
+                                        active.game.copy(
+                                            phase = WordFlowPhase.Result,
+                                            failure = WordFlowFailure.Wrong,
+                                            selectedAnswer = answer,
+                                        ),
+                                )
+                        },
+                        onBackClick = null,
+                    )
+                }
+            }
+            onRoot().performKeyInput { keyDown(Key.One) }
+            onNodeWithText("Not quite").assertIsDisplayed()
+            onRoot().performKeyInput { keyUp(Key.One) }
+            onNodeWithText("Replay").performScrollTo().performClick()
+            onNodeWithText("window").assertIsFocused()
+            onRoot().performKeyInput { pressKey(Key.One) }
+            waitForIdle()
+            assertEquals(listOf("window", "window"), answers)
+        }
+
+    @Test
     fun longLocalizedRoundsKeepPromptAndAnswersInViewThroughFeedback() {
         val previousLocale = Locale.getDefault()
         try {
