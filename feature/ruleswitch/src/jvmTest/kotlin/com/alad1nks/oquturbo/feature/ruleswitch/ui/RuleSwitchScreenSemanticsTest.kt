@@ -1,12 +1,16 @@
 package com.alad1nks.oquturbo.feature.ruleswitch.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -139,6 +143,118 @@ class RuleSwitchScreenSemanticsTest {
             }
         }
     }
+
+    @Test
+    fun releasedArrowDuringReviewCanAnswerAgainAfterReplay() {
+        for (hub in listOf(true, false)) {
+            runComposeUiTest {
+                val active = ruleSwitchPreviewState(RuleSwitchPhase.Active)
+                val state = mutableStateOf(active)
+                val answers = mutableListOf<Long>()
+                setContent {
+                    OquTurboTheme {
+                        RuleSwitchScreen(
+                            state.value,
+                            {
+                                state.value =
+                                    active.copy(
+                                        game = active.game.copy(board = active.game.board!!.copy(id = 2)),
+                                    )
+                            },
+                            { id, _ ->
+                                answers.add(id)
+                                state.value =
+                                    ruleSwitchPreviewState(
+                                        RuleSwitchPhase.Result,
+                                        failure = RuleSwitchFailure.Wrong,
+                                        save = RuleSwitchSaveStatus.Saved,
+                                    )
+                            },
+                            if (hub) ({}) else null,
+                        )
+                    }
+                }
+                onRoot().performKeyInput { keyDown(Key.DirectionRight) }
+                onNodeWithTag("see-result").assertExists()
+                onRoot().performKeyInput { keyUp(Key.DirectionRight) }
+                onNodeWithTag("see-result").performClick()
+                onNodeWithText("Play again").performClick()
+                onNodeWithTag("answer-Odd").assertIsEnabled()
+                onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+                assertEquals(listOf(1L, 2L), answers)
+            }
+        }
+    }
+
+    @Test
+    fun arrowHeldFromPauseDoesNotAnswerOnResume() {
+        for (hub in listOf(true, false)) {
+            runComposeUiTest {
+                val active = ruleSwitchPreviewState(RuleSwitchPhase.Active)
+                val state = mutableStateOf(active)
+                var answers = 0
+                setContent {
+                    OquTurboTheme {
+                        RuleSwitchScreen(
+                            state.value,
+                            {},
+                            { _, _ -> answers++ },
+                            if (hub) ({}) else null,
+                            onPauseClick = { state.value = ruleSwitchPreviewState(RuleSwitchPhase.Paused) },
+                            onResumeClick = { state.value = active },
+                        )
+                    }
+                }
+                onNodeWithTag("pause").performClick()
+                onNodeWithText("Resume").assertExists()
+                onRoot().performKeyInput { keyDown(Key.DirectionLeft) }
+                onNodeWithText("Resume").performClick()
+                onNodeWithTag("answer-Even").assertIsEnabled()
+                onRoot().performKeyInput {
+                    advanceEventTime(1000)
+                    keyUp(Key.DirectionLeft)
+                }
+                assertEquals(0, answers)
+                onRoot().performKeyInput { pressKey(Key.DirectionLeft) }
+                assertEquals(1, answers)
+            }
+        }
+    }
+
+    @Test
+    fun missingWindowReleaseDoesNotBlockNextPress() =
+        runComposeUiTest {
+            val focused = mutableStateOf(true)
+            val window =
+                object : WindowInfo {
+                    override val isWindowFocused get() = focused.value
+                }
+            var answers = 0
+            setContent {
+                // While unfocused, simulate the host delivering the release to a different window.
+                Box(Modifier.onPreviewKeyEvent { !focused.value }) {
+                    CompositionLocalProvider(LocalWindowInfo provides window) {
+                        OquTurboTheme {
+                            RuleSwitchScreen(
+                                ruleSwitchPreviewState(RuleSwitchPhase.Active),
+                                {},
+                                { _, _ -> answers++ },
+                                null,
+                            )
+                        }
+                    }
+                }
+            }
+            onRoot().performKeyInput { keyDown(Key.DirectionRight) }
+            assertEquals(1, answers)
+            focused.value = false
+            waitForIdle()
+            onRoot().performKeyInput { keyUp(Key.DirectionRight) }
+            focused.value = true
+            waitForIdle()
+            onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+            assertEquals(2, answers)
+        }
 
     @Test
     fun arrowKeysAnswerCurrentBoardOnlyAndRespectPauseAndResume() {
