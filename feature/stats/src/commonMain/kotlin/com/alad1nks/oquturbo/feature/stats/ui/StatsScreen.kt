@@ -1,9 +1,10 @@
 package com.alad1nks.oquturbo.feature.stats.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -75,20 +76,24 @@ internal fun StatsScreen(
     onActivityClick: (StatsGame, StatsMode?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier.fillMaxSize().appBackground()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize().appBackground()) {
+        val wide = maxWidth >= 800.dp
+        val inset = Modifier.padding(horizontal = if (wide) 40.dp else OquTurboLayout.pageGutter)
         LazyColumn(
             modifier =
                 Modifier
                     .align(Alignment.TopCenter)
-                    .widthIn(max = OquTurboLayout.pageMaxWidth)
+                    .widthIn(max = if (wide) 1200.dp else OquTurboLayout.pageMaxWidth)
                     .fillMaxWidth()
                     .statusBarsPadding(),
             contentPadding = PaddingValues(top = 24.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            val inset = Modifier.padding(horizontal = StatsScreenHorizontalPadding)
             val data = uiState.snapshot
             val lifetime = uiState.period == StatsPeriod.AllTime
+            val paired =
+                wide && !data.loading && !data.unavailable && !data.isNewUser &&
+                    data.hasActivity && data.activityDays.isNotEmpty()
             item {
                 Column(inset, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
@@ -116,7 +121,7 @@ internal fun StatsScreen(
                                 MaterialTheme.typography.headlineLarge
                             },
                     )
-                    PeriodSelector(uiState.period, onPeriodSelected)
+                    if (!paired) PeriodSelector(uiState.period, onPeriodSelected)
                     Text(
                         stringResource(AppResource.String.stats_progress_scope),
                         style = MaterialTheme.typography.bodyMedium,
@@ -129,7 +134,22 @@ internal fun StatsScreen(
             }
             if (data.recordsError) item { RecordsError(onRetry, inset) }
             if (data.unavailable) return@LazyColumn
-            if (!data.isNewUser && lifetime) {
+            if (paired) {
+                item {
+                    Row(inset.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        SummarySection(data.summary, lifetime, Modifier.weight(1f)) {
+                            PeriodSelector(uiState.period, onPeriodSelected)
+                        }
+                        ActivitySection(
+                            days = data.activityDays,
+                            selectedDay = uiState.selectedDay,
+                            onDaySelected = onDaySelected,
+                            modifier = Modifier.weight(1f),
+                            showRecentLabel = lifetime,
+                        )
+                    }
+                }
+            } else if (!data.isNewUser && lifetime) {
                 item { SummarySection(data.summary, true, inset) }
                 item {
                     Text(
@@ -139,7 +159,7 @@ internal fun StatsScreen(
                     )
                 }
             }
-            if (!data.isNewUser && data.activityDays.isNotEmpty()) {
+            if (!paired && !data.isNewUser && data.activityDays.isNotEmpty()) {
                 item { ActivitySection(data.activityDays, uiState.selectedDay, onDaySelected, inset) }
             }
             when {
@@ -153,7 +173,7 @@ internal fun StatsScreen(
                         }
                     }
                 else -> {
-                    if (!lifetime) item { SummarySection(data.summary, false, inset) }
+                    if (!paired && !lifetime) item { SummarySection(data.summary, false, inset) }
                     item {
                         DynamicsSection(
                             trends = uiState.snapshot.trends,
@@ -161,14 +181,14 @@ internal fun StatsScreen(
                             selectedModeTrend = uiState.selectedModeTrend,
                             onGameSelected = onGameSelected,
                             onModeSelected = onModeSelected,
-                            modifier = Modifier.padding(horizontal = StatsScreenHorizontalPadding),
+                            modifier = inset,
                         )
                     }
                     if (uiState.snapshot.skills.isNotEmpty()) {
                         item {
                             SkillsSection(
                                 skills = uiState.snapshot.skills,
-                                modifier = Modifier.padding(horizontal = StatsScreenHorizontalPadding),
+                                modifier = inset,
                             )
                         }
                     }
@@ -177,7 +197,7 @@ internal fun StatsScreen(
                             GamesStatsSection(
                                 games = uiState.snapshot.games,
                                 onGameClick = onGameClick,
-                                modifier = Modifier.padding(horizontal = StatsScreenHorizontalPadding),
+                                modifier = inset,
                             )
                         }
                     }
@@ -186,7 +206,7 @@ internal fun StatsScreen(
                             RecentHistorySection(
                                 activities = uiState.snapshot.recentActivity,
                                 onActivityClick = onActivityClick,
-                                modifier = Modifier.padding(horizontal = StatsScreenHorizontalPadding),
+                                modifier = inset,
                             )
                         }
                     }
@@ -195,8 +215,6 @@ internal fun StatsScreen(
         }
     }
 }
-
-private val StatsScreenHorizontalPadding = OquTurboLayout.pageGutter
 
 @Composable
 private fun NewUserEmptyState(
