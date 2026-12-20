@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -13,10 +14,13 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -107,6 +111,68 @@ class BaspaCorrectDecisionsSemanticsTest {
             }
         } finally {
             Locale.setDefault(originalLocale)
+        }
+    }
+
+    @Test
+    fun spaceAnswersConsecutiveMatchesWithoutRetabbingOrCarryingHeldKeys() {
+        runDesktopComposeUiTest(width = 320, height = 680) {
+            val playing =
+                BaspaGameUiState(
+                    mode = BaspaGameMode.WordLength,
+                    wordLength = 4,
+                    phase = BaspaGameUiState.Phase.Playing,
+                    stimulus = "book",
+                    shouldTap = true,
+                )
+            val feedback = playing.copy(stimulus = "", previousStimulus = "book", decision = Decision.Tap)
+            val state = mutableStateOf(playing)
+            var taps = 0
+            var pauses = 0
+            setContent {
+                OquTurboTheme {
+                    BaspaGameScreen(state.value, {}, { pauses++ }, { taps++ }, {}, {})
+                }
+            }
+            onRoot().performKeyInput {
+                pressKey(Key.Tab)
+                pressKey(Key.Spacebar)
+            }
+            runOnIdle {
+                assertEquals(1, taps)
+                state.value = feedback
+            }
+            onRoot().performKeyInput {
+                pressKey(Key.Spacebar)
+                keyDown(Key.Spacebar)
+            }
+            runOnIdle { state.value = playing.copy(stimulus = "lake", stimulusRoundId = 1) }
+            onRoot().performKeyInput {
+                advanceEventTime(800)
+                keyUp(Key.Spacebar)
+            }
+            runOnIdle { assertEquals(1, taps) }
+            onRoot().performKeyInput { pressKey(Key.Spacebar) }
+            runOnIdle {
+                assertEquals(2, taps)
+                state.value = feedback.copy(previousStimulus = "lake", stimulusRoundId = 1)
+            }
+            runOnIdle { state.value = playing.copy(stimulus = "sun", shouldTap = false, stimulusRoundId = 2) }
+            onRoot().performKeyInput { keyDown(Key.Spacebar) }
+            runOnIdle {
+                state.value = feedback.copy(previousStimulus = "sun", decision = Decision.Skip, stimulusRoundId = 2)
+            }
+            runOnIdle { state.value = playing.copy(stimulusRoundId = 3) }
+            onRoot().performKeyInput {
+                advanceEventTime(800)
+                keyUp(Key.Spacebar)
+                pressKey(Key.Tab)
+            }
+            onRoot().performKeyInput { pressKey(Key.Spacebar) }
+            runOnIdle {
+                assertEquals(1, pauses)
+                assertEquals(2, taps)
+            }
         }
     }
 
