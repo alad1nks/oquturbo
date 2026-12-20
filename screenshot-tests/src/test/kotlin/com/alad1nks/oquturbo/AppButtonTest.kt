@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -47,6 +50,54 @@ import org.junit.Test
 
 @OptIn(ExperimentalTestApi::class)
 class AppButtonTest {
+    @Test
+    fun focusContrastLight() = checkFocusContrast(dark = false)
+
+    @Test
+    fun focusContrastDark() = checkFocusContrast(dark = true)
+
+    private fun checkFocusContrast(dark: Boolean) =
+        runComposeUiTest {
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
+                    OquTurboTheme(darkTheme = dark) {
+                        Column(Modifier.width(280.dp)) {
+                            AppButton("Change reminder time", {}, Modifier.testTag("action"))
+                            AppButton("Retry", {}, Modifier.testTag("error"), AppButtonState.Error)
+                            AppButton("Even", {}, Modifier.testTag("selected"), selected = true)
+                            AppButton("Odd", {}, Modifier.testTag("outlined"), selected = false)
+                        }
+                    }
+                }
+            }
+            for (tag in listOf("action", "error", "selected", "outlined")) {
+                val node = onNodeWithTag(tag)
+                val bounds = node.fetchSemanticsNode().boundsInRoot
+
+                fun assertRing(pressed: Boolean) {
+                    node.assertIsFocused()
+                    assertEquals(bounds, node.fetchSemanticsNode().boundsInRoot)
+                    val pixels = node.captureToImage().toPixelMap()
+                    val x = pixels.width / 2
+                    val inset = if (tag == "outlined" && !pressed) 0 else 2
+                    val fill = pixels[x, 7].luminance()
+                    if (inset > 0) assertEquals(pixels[x, 7], pixels[x, 0])
+                    for (y in inset until inset + 3) {
+                        val ring = pixels[x, y].luminance()
+                        val ratio = (maxOf(fill, ring) + 0.05f) / (minOf(fill, ring) + 0.05f)
+                        assertTrue("$tag dark=$dark pressed=$pressed y=$y contrast=$ratio", ratio >= 3f)
+                    }
+                }
+
+                node.requestFocus()
+                assertRing(pressed = false)
+                node.performKeyInput { keyDown(Key.Enter) }
+                assertRing(pressed = true)
+                node.performKeyInput { keyUp(Key.Enter) }
+                assertRing(pressed = false)
+            }
+        }
+
     @Test
     fun onlyCompletedEnabledActionsActivate() =
         runComposeUiTest {
