@@ -253,7 +253,6 @@
     <string name="profile_settings_system_default">Жүйе тілі</string>
     <string name="profile_privacy_description">Құпиялық саясаты туралы ақпарат осында қолжетімді болады</string>
     <string name="profile_about_description">Oqu Turbo — жадты, зейінді, реакцияны, визуалды қабылдауды және оқу дағдыларын дамытуға арналған қысқа ойындар</string>
-    <string name="baspa_game_record">Рекорд: %1$d</string>
     <string name="baspa_game_record_label">Рекорд</string>
     <string name="baspa_game_rule_categories">Тек %1$s басыңыз</string>
     <string name="baspa_game_rule_categories_accent">%1$s</string>
@@ -269,7 +268,6 @@
     <string name="baspa_game_rule_seen_accent">Бұрын кездескен</string>
     <string name="baspa_game_rule_true">Тек дұрыс тұжырымдарды басыңыз</string>
     <string name="baspa_game_rule_true_accent">дұрыс тұжырымдарды</string>
-    <string name="baspa_game_score">Ұпай: %1$d</string>
     <string name="baspa_game_score_label">Ұпай</string>
     <string name="baspa_game_speed">Жылдамдық: %1$s сек</string>
     <string name="baspa_game_tap_hint">Сәйкес келсе, экранды басыңыз</string>

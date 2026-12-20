@@ -13,6 +13,22 @@ val ColorScheme.success: Color
 val ColorScheme.decorativeAccent: Color
     get() = if (background.luminance() > 0.5f) Color(0xFFFF834A) else Color(0xFFFF996A)
 
+// Timed stimuli encode named hues independently of feedback and accent colors.
+val ColorScheme.stimulusRed: Color
+    get() = if (background.luminance() < 0.5f) Color(0xFFFF8A80) else Color(0xFFB71C1C)
+
+val ColorScheme.stimulusBlue: Color
+    get() = if (background.luminance() < 0.5f) Color(0xFF82B1FF) else Color(0xFF0D47A1)
+
+val ColorScheme.stimulusGreen: Color
+    get() = if (background.luminance() < 0.5f) Color(0xFF69F0AE) else Color(0xFF1B5E20)
+
+val ColorScheme.stimulusYellow: Color
+    get() = if (background.luminance() < 0.5f) Color(0xFFFFD740) else Color(0xFF745900)
+
+val ColorScheme.stimulusPurple: Color
+    get() = if (background.luminance() < 0.5f) Color(0xFFD1A7FF) else Color(0xFF6A1B9A)
+
 internal val SunprintLight =
     lightColorScheme(
         primary = Color(0xFF5734C7),
