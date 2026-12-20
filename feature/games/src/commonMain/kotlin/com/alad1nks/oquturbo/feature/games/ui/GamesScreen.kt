@@ -1,25 +1,32 @@
 package com.alad1nks.oquturbo.feature.games.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -34,6 +41,7 @@ import com.alad1nks.oquturbo.core.ui.preview.ScreenshotPreview
 import com.alad1nks.oquturbo.feature.games.model.TrainingGame
 import com.alad1nks.oquturbo.feature.games.ui.GamesUiState.Skill
 import com.alad1nks.oquturbo.resources.AppResource
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -55,43 +63,73 @@ private fun GamesScreen(
     var skillName by rememberSaveable { mutableStateOf(initialSkill?.name) }
     val skill = skillName?.let { Skill.valueOf(it) }
     val games = uiState.catalog(skill)
-    Box(modifier = modifier.fillMaxSize().appBackground()) {
-        LazyColumn(
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    val firstFilter = remember { FocusRequester() }
+    BoxWithConstraints(modifier = modifier.fillMaxSize().appBackground()) {
+        val wide = maxWidth >= 800.dp
+        val gap = if (wide) OquTurboLayout.sectionGap else OquTurboLayout.gap
+        val gutter = if (wide) 40.dp else OquTurboLayout.pageGutter
+        val pageWidth = if (wide) 1200.dp else OquTurboLayout.pageMaxWidth
+        val cardWidth =
+            with(LocalDensity.current) {
+                val content = minOf(constraints.maxWidth, pageWidth.roundToPx()) - 2 * gutter.roundToPx()
+                val width = if (wide) (content - gap.roundToPx()) / 2 else content
+                width.coerceAtLeast(0).toDp()
+            }
+        Column(
             modifier =
                 Modifier.align(Alignment.TopCenter)
-                    .widthIn(max = OquTurboLayout.pageMaxWidth)
+                    .widthIn(max = pageWidth)
                     .fillMaxWidth()
-                    .statusBarsPadding(),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .statusBarsPadding()
+                    .verticalScroll(scroll)
+                    .padding(horizontal = gutter, vertical = OquTurboLayout.pageGutter),
+            verticalArrangement = Arrangement.spacedBy(gap),
         ) {
-            item {
-                GamesHeader()
-            }
-            item {
-                SkillFilters(skill) { skillName = it?.name }
-            }
+            GamesHeader()
+            SkillFilters(skill, firstFilter) { skillName = it?.name }
             if (skill != null) {
-                item {
-                    Text(
-                        stringResource(
-                            AppResource.String.library_count,
-                            stringResource(skill.titleResource()),
-                            games.size,
-                        ),
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.semantics { heading() },
-                    )
+                Text(
+                    stringResource(
+                        AppResource.String.library_count,
+                        stringResource(skill.titleResource()),
+                        games.size,
+                    ),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
+            // Keep each card in the same composition as its position changes across the breakpoint.
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                maxItemsInEachRow = if (wide) 2 else 1,
+                horizontalArrangement = Arrangement.spacedBy(gap),
+                verticalArrangement = Arrangement.spacedBy(gap),
+            ) {
+                for (game in games) {
+                    key(game) {
+                        val copy = game.libraryCopy()
+                        GameMenuItem(
+                            tile = stringResource(copy.tile),
+                            skill = stringResource(copy.skill),
+                            title = stringResource(game.titleResource()),
+                            rule = stringResource(copy.rule),
+                            onClick = { onGameClick(game) },
+                            modifier = Modifier.width(cardWidth),
+                        )
+                    }
                 }
             }
-            items(games, key = { it.name }) { game ->
-                val copy = game.libraryCopy()
-                GameMenuItem(
-                    tile = stringResource(copy.tile),
-                    skill = stringResource(copy.skill),
-                    title = stringResource(game.titleResource()),
-                    rule = stringResource(copy.rule),
-                    onClick = { onGameClick(game) },
+            if (skill != null) {
+                AppButton(
+                    label = stringResource(AppResource.String.library_all),
+                    onClick = {
+                        skillName = null
+                        firstFilter.requestFocus()
+                        scope.launch { scroll.scrollTo(0) }
+                    },
+                    modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = 350.dp).fillMaxWidth(),
                 )
             }
         }
@@ -120,7 +158,7 @@ private fun GamesHeader() {
 }
 
 @Composable
-private fun SkillFilters(skill: Skill?, onSelect: (Skill?) -> Unit) {
+private fun SkillFilters(skill: Skill?, firstFilter: FocusRequester, onSelect: (Skill?) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
@@ -130,6 +168,7 @@ private fun SkillFilters(skill: Skill?, onSelect: (Skill?) -> Unit) {
         AppButton(
             label = stringResource(AppResource.String.library_all),
             selected = skill == null,
+            modifier = Modifier.focusRequester(firstFilter),
             onClick = { onSelect(null) },
         )
         AppButton(
@@ -342,4 +381,18 @@ private fun MemoryFilterLargePreview() {
 @Composable
 private fun WideCatalogPreview() {
     OquTurboTheme(darkTheme = true) { GamesScreen(GamesUiState(), {}) }
+}
+
+@Preview(name = "Games tablet", widthDp = 800, heightDp = 1000, locale = "en")
+@ScreenshotPreview
+@Composable
+private fun TabletCatalogPreview() {
+    OquTurboTheme { GamesScreen(GamesUiState(), {}) }
+}
+
+@Preview(name = "Games desktop memory", widthDp = 1440, heightDp = 860, locale = "en")
+@ScreenshotPreview
+@Composable
+private fun DesktopMemoryPreview() {
+    OquTurboTheme { GamesScreen(GamesUiState(), {}, initialSkill = Skill.Memory) }
 }
