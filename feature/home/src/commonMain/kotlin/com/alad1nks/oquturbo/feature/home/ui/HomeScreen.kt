@@ -44,6 +44,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -51,6 +52,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -74,6 +76,7 @@ import com.alad1nks.oquturbo.core.ui.component.AppCardTone
 import com.alad1nks.oquturbo.core.ui.component.appBackground
 import com.alad1nks.oquturbo.core.ui.preview.ScreenshotPreview
 import com.alad1nks.oquturbo.resources.AppResource
+import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
@@ -124,46 +127,50 @@ internal fun HomeScreen(
 ) {
     var childReturnIndex by rememberSaveable { mutableIntStateOf(-1) }
     var childReturnOffset by rememberSaveable { mutableIntStateOf(0) }
-    // Removing the bottom bar can enlarge the outgoing Home viewport and clamp its list
-    // before navigation saves it. Restore the user's pre-navigation anchor only on return.
-    val restoredChildPosition = remember { childReturnIndex to childReturnOffset }
-    LaunchedEffect(Unit) {
-        if (restoredChildPosition.first >= 0) {
-            listState.scrollToItem(restoredChildPosition.first, restoredChildPosition.second)
-            childReturnIndex = -1
-            childReturnOffset = 0
-        }
-    }
+    var childSection by rememberSaveable { mutableIntStateOf(0) }
+    var childWidth by rememberSaveable { mutableIntStateOf(0) }
+    // Removing the bottom bar can enlarge the outgoing Home viewport and clamp its list.
+    // Restore the exact anchor on return, or the originating section if the width changed.
+    val returning = remember { childReturnIndex >= 0 }
+    BoxWithConstraints(modifier = modifier.fillMaxSize().appBackground()) {
+        val wide = maxWidth >= 800.dp
+        val width = constraints.maxWidth
+        val gutter = if (wide) 40.dp else OquTurboLayout.pageGutter
+        val limit = if (wide) 1120.dp + gutter * 2 else OquTurboLayout.pageMaxWidth
+        var practiceHeight by remember { mutableIntStateOf(0) }
+        val gapPx = with(LocalDensity.current) { OquTurboLayout.gap.roundToPx() }
 
-    fun captureChildReturnPosition() {
-        if (childReturnIndex < 0) {
-            childReturnIndex = listState.firstVisibleItemIndex
-            childReturnOffset = listState.firstVisibleItemScrollOffset
+        LaunchedEffect(Unit) {
+            if (returning) {
+                when {
+                    childWidth == width -> listState.scrollToItem(childReturnIndex, childReturnOffset)
+                    !wide -> listState.scrollToItem(childSection)
+                    else -> {
+                        listState.scrollToItem(1)
+                        if (childSection == 3) {
+                            val height = snapshotFlow { practiceHeight }.first { it > 0 }
+                            listState.scrollToItem(1, height + gapPx)
+                        }
+                    }
+                }
+                childReturnIndex = -1
+            }
         }
-    }
-    Box(modifier = modifier.fillMaxSize().appBackground()) {
-        LazyColumn(
-            state = listState,
-            modifier =
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .widthIn(max = OquTurboLayout.pageMaxWidth)
-                    .fillMaxWidth()
-                    .statusBarsPadding(),
-            contentPadding =
-                PaddingValues(
-                    start = OquTurboLayout.pageGutter,
-                    top = 24.dp,
-                    end = OquTurboLayout.pageGutter,
-                    bottom = 32.dp,
-                ),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            val welcome =
-                uiState.noActivity && uiState.personalResult is PersonalResultState.Loaded &&
-                    uiState.dailyTraining?.completedCount == 0 && !uiState.trainingLoadFailed
-            item { TodayHeader(uiState, welcome) }
-            item {
+
+        fun captureChildReturnPosition(section: Int) {
+            if (childReturnIndex < 0) {
+                childReturnIndex = listState.firstVisibleItemIndex
+                childReturnOffset = listState.firstVisibleItemScrollOffset
+                childSection = section
+                childWidth = width
+            }
+        }
+
+        val welcome =
+            uiState.noActivity && uiState.personalResult is PersonalResultState.Loaded &&
+                uiState.dailyTraining?.completedCount == 0 && !uiState.trainingLoadFailed
+        val training: @Composable () -> Unit =
+            {
                 TrainingCard(
                     welcome = welcome,
                     training = uiState.dailyTraining,
@@ -176,25 +183,54 @@ internal fun HomeScreen(
                     onStartTrainingClick = onStartTrainingClick,
                 )
             }
-            item(key = "practice-rhythm") {
+        val practice: @Composable () -> Unit =
+            {
                 PracticeRhythmCard(uiState.practiceRhythm, onRetryPracticeHistoryClick) {
-                    captureChildReturnPosition()
+                    captureChildReturnPosition(2)
                     onWeeklyReviewClick()
                 }
             }
-            item(key = "personal-result") {
+        val result: @Composable () -> Unit =
+            {
                 PersonalResultCard(
                     state = uiState.personalResult,
                     onRetryClick = onRetryPersonalResultClick,
                     onModeStatisticsClick = { series ->
-                        captureChildReturnPosition()
+                        captureChildReturnPosition(3)
                         onModeStatisticsClick(series)
                     },
                 )
             }
-            item {
-                RecentRecords(records = uiState.recentRecords)
+        LazyColumn(
+            state = listState,
+            modifier =
+                Modifier.align(Alignment.TopCenter).widthIn(max = limit).fillMaxWidth().statusBarsPadding(),
+            contentPadding = PaddingValues(start = gutter, top = 24.dp, end = gutter, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(OquTurboLayout.gap),
+        ) {
+            item { TodayHeader(uiState, welcome) }
+            if (wide) {
+                item {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(OquTurboLayout.sectionGap),
+                    ) {
+                        Box(Modifier.weight(1f)) { training() }
+                        Column(
+                            Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(OquTurboLayout.gap),
+                        ) {
+                            Box(Modifier.onSizeChanged { practiceHeight = it.height }) { practice() }
+                            result()
+                        }
+                    }
+                }
+            } else {
+                item { training() }
+                item(key = "practice-rhythm") { practice() }
+                item(key = "personal-result") { result() }
             }
+            item(key = "recent-records") { RecentRecords(records = uiState.recentRecords) }
         }
     }
 }
@@ -887,7 +923,21 @@ private fun HomeErrorKazakhPreview() {
 @ScreenshotPreview
 @Composable
 private fun HomeWideTrainingPreview() {
-    TrainingStatePreview(completedCount = 1)
+    TrainingStatePreview(completedCount = 1, showWeek = true)
+}
+
+@Preview(name = "Home desktop training", widthDp = 1440, heightDp = 1000)
+@ScreenshotPreview
+@Composable
+private fun HomeDesktopTrainingPreview() {
+    TrainingStatePreview(completedCount = 1, showWeek = true)
+}
+
+@Preview(name = "Home wide large text", widthDp = 800, heightDp = 1800, locale = "ru", fontScale = 1.5f)
+@ScreenshotPreview
+@Composable
+private fun HomeWideLargeTextPreview() {
+    TrainingStatePreview(completedCount = 1, returning = true)
 }
 
 @Preview(name = "Home dark error", widthDp = 390, heightDp = 1000)
@@ -900,7 +950,12 @@ private fun HomeDarkErrorPreview() {
 }
 
 @Composable
-private fun TrainingStatePreview(completedCount: Int, starting: Boolean = false, returning: Boolean = false) {
+private fun TrainingStatePreview(
+    completedCount: Int,
+    starting: Boolean = false,
+    returning: Boolean = false,
+    showWeek: Boolean = returning,
+) {
     val training = previewDailyTraining(completed = false)
     OquTurboTheme(darkTheme = returning) {
         HomeScreen(
@@ -908,7 +963,7 @@ private fun TrainingStatePreview(completedCount: Int, starting: Boolean = false,
                 HomeUiState(
                     personalResult = previewNoRecentResult(),
                     noActivity = completedCount == 0 && !returning,
-                    practiceRhythm = if (returning) previewPractice() else PracticeRhythmState.Loading,
+                    practiceRhythm = if (showWeek) previewPractice() else PracticeRhythmState.Loading,
                     currentLevelXp =
                         when {
                             returning -> 470

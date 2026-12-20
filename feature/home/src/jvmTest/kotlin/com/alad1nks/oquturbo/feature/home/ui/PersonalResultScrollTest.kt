@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.NavigationBar
@@ -20,14 +21,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -51,6 +57,62 @@ import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class PersonalResultScrollTest {
+    @Test
+    fun shortWideHomeKeepsActionsReachableAndReturnsToResultAcrossWidths() {
+        val original = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.ENGLISH)
+            runDesktopComposeUiTest(width = 800, height = 320) {
+                var launches = 0
+                val width = mutableStateOf(800.dp)
+                val visible = mutableStateOf(true)
+                val comparison = ProgressComparison.InsufficientData(19_973, 20_000, series, 9)
+                val ready =
+                    HomeUiState(
+                        dailyTraining = previewDailyTraining(false),
+                        practiceRhythm = previewPractice(),
+                        personalResult = PersonalResultState.Loaded(comparison),
+                    )
+                setContent {
+                    OquTurboTheme {
+                        val saved = rememberSaveableStateHolder()
+                        if (visible.value) {
+                            saved.SaveableStateProvider("home") {
+                                HomeScreen(
+                                    ready,
+                                    onStartTrainingClick = { launches++ },
+                                    onModeStatisticsClick = { visible.value = false },
+                                    modifier = Modifier.width(width.value),
+                                )
+                            }
+                        }
+                    }
+                }
+                onRoot().performKeyInput { pressKey(Key.Tab) }
+                onNodeWithText("Resume Wide Eye").assertIsFocused().assertIsDisplayed()
+                onRoot().performKeyInput { pressKey(Key.Enter) }
+                assertEquals(1, launches)
+                onRoot().performKeyInput { pressKey(Key.Tab) }
+                onNodeWithText("7-day review").assertIsFocused().assertIsDisplayed()
+                onRoot().performKeyInput { pressKey(Key.Tab) }
+                onNodeWithText("Mode statistics").assertIsFocused().assertIsDisplayed()
+                for (nextWidth in listOf(800.dp, 320.dp, 800.dp)) {
+                    val widthBefore = width.value
+                    onNodeWithText("Mode statistics").performScrollTo().assertIsDisplayed().performClick()
+                    onNodeWithText("Mode statistics").assertDoesNotExist()
+                    runOnIdle {
+                        width.value = nextWidth
+                        visible.value = true
+                    }
+                    val restored = if (nextWidth == widthBefore) "Mode statistics" else "Personal result"
+                    onNodeWithText(restored).assertIsDisplayed()
+                }
+            }
+        } finally {
+            Locale.setDefault(original)
+        }
+    }
+
     @Test
     fun backRestoresInsufficientCardPositionThroughFreshLoading() =
         verifyLoadingPosition(
