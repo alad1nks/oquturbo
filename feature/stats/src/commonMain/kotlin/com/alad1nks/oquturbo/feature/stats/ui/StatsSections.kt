@@ -88,6 +88,7 @@ internal fun SummarySection(
     summary: StatsSummary,
     lifetime: Boolean,
     modifier: Modifier = Modifier,
+    periodControls: (@Composable () -> Unit)? = null,
 ) {
     val minutes = pluralStringResource(AppResource.Plural.stats_minutes_count, summary.minutes, summary.minutes)
     val games = stringResource(AppResource.String.stats_progress_journal, summary.games)
@@ -99,15 +100,22 @@ internal fun SummarySection(
         )
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(if (periodControls == null) 8.dp else 12.dp),
+            ) {
                 Text(if (lifetime) correct else minutes, style = MaterialTheme.typography.titleLarge)
                 if (!lifetime) {
                     Text(games)
                     Text(correct)
+                } else if (periodControls != null) {
+                    Text(minutes)
+                    Text(pluralStringResource(AppResource.Plural.stats_games_count, summary.games, summary.games))
                 }
+                periodControls?.invoke()
             }
         }
-        if (lifetime) {
+        if (lifetime && periodControls == null) {
             AppCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     Text(minutes, style = MaterialTheme.typography.titleLarge)
@@ -124,9 +132,16 @@ internal fun ActivitySection(
     selectedDay: StatsDayActivity?,
     onDaySelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    showRecentLabel: Boolean = false,
 ) {
     AppCard(modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (showRecentLabel) {
+                Text(
+                    stringResource(AppResource.String.stats_progress_recent),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+            }
             val complete = days.count { it.status == ActivityStatus.DailyComplete }
             Text(
                 stringResource(AppResource.String.stats_progress_plans, complete),

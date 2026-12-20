@@ -431,3 +431,24 @@ private fun ReverseHistoryPreview(scores: List<Int>) {
         )
     }
 }
+
+@Preview(name = "Progress tablet", widthDp = 800, heightDp = 800, locale = "en")
+@ScreenshotPreview
+@Composable
+private fun ProgressTabletPreview() {
+    StatsPreview(DemoStatsFixtures.populated())
+}
+
+@Preview(name = "Progress desktop", widthDp = 1440, heightDp = 860, locale = "en")
+@ScreenshotPreview
+@Composable
+private fun ProgressDesktopPreview() {
+    StatsPreview(DemoStatsFixtures.populated())
+}
+
+@Preview(name = "Progress tablet large text", widthDp = 800, heightDp = 1200, locale = "ru", fontScale = 1.5f)
+@ScreenshotPreview
+@Composable
+private fun ProgressTabletLargePreview() {
+    StatsPreview(DemoStatsFixtures.populated())
+}
