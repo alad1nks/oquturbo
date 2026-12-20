@@ -57,9 +57,10 @@ fun AppButton(
     val outlined = selected == false && state == AppButtonState.Default
     // Cap the radius at the two-line pill size so longer translations clear the curved ends.
     val shape = if (selected == null) RoundedCornerShape(36.dp) else MaterialTheme.shapes.small
+    val solidFocus = focused && enabled && (!outlined || pressed)
     val border =
         when {
-            focused && enabled && pressed -> BorderStroke(OquTurboLayout.focusStroke, colors.primary)
+            solidFocus -> null
             focused && enabled -> appFocusBorder()
             outlined && !pressed -> BorderStroke(1.dp, colors.outline)
             else -> null
@@ -96,10 +97,20 @@ fun AppButton(
                     role = Role.Button,
                     enabled = enabled,
                     onClick = { if (enabled) onClick() },
-                ).padding(12.dp),
+                ),
         contentAlignment = Alignment.Center,
     ) {
+        if (solidFocus) {
+            // Keep fill on both sides of the ring, even when the surrounding surface matches onPrimary.
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .padding(2.dp)
+                    .border(OquTurboLayout.focusStroke, colors.onPrimary, shape),
+            )
+        }
         Text(
+            modifier = Modifier.padding(12.dp),
             text =
                 when {
                     state == AppButtonState.Loading -> stringResource(AppResource.String.practice_loading_short)
