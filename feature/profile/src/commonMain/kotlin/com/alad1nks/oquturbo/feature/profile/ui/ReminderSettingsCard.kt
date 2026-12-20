@@ -1,9 +1,11 @@
 package com.alad1nks.oquturbo.feature.profile.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -296,33 +298,46 @@ internal fun ReminderAction(
     val observation = rememberReminderActionObservation(observer, scrollObservation)
     val source = observation?.source ?: remember { MutableInteractionSource() }
     val colors = MaterialTheme.colorScheme
-    Button(
-        interactionSource = source,
-        border =
-            when {
-                source.collectIsFocusedAsState().value -> BorderStroke(OquTurboLayout.focusStroke, colors.onSurface)
-                secondary -> BorderStroke(1.dp, colors.outline)
-                else -> null
+    val focused = source.collectIsFocusedAsState().value
+    val shape = if (secondary) MaterialTheme.shapes.small else MaterialTheme.shapes.extraLarge
+    Box(propagateMinConstraints = true) {
+        Button(
+            interactionSource = source,
+            border =
+                when {
+                    secondary && focused -> BorderStroke(OquTurboLayout.focusStroke, colors.onSurface)
+                    secondary -> BorderStroke(1.dp, colors.outline)
+                    else -> null
+                },
+            colors =
+                if (secondary) {
+                    ButtonDefaults.buttonColors(containerColor = colors.surface, contentColor = colors.onSurface)
+                } else {
+                    ButtonDefaults.buttonColors()
+                },
+            shape = shape,
+            contentPadding = PaddingValues(12.dp),
+            onClick = {
+                observation?.record("picker-ui-click")
+                onClick()
             },
-        colors =
-            if (secondary) {
-                ButtonDefaults.buttonColors(containerColor = colors.surface, contentColor = colors.onSurface)
-            } else {
-                ButtonDefaults.buttonColors()
-            },
-        shape = if (secondary) MaterialTheme.shapes.small else MaterialTheme.shapes.extraLarge,
-        contentPadding = PaddingValues(12.dp),
-        onClick = {
-            observation?.record("picker-ui-click")
-            onClick()
-        },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).then(observation.actionBounds()),
-    ) {
-        Text(
-            stringResource(label),
-            Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.labelLarge,
-            textAlign = TextAlign.Center,
-        )
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).then(observation.actionBounds()),
+        ) {
+            Text(
+                stringResource(label),
+                Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+            )
+        }
+        if (focused && !secondary) {
+            // Keep the fill visible on both sides and draw above the Material focus overlay.
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .padding(2.dp)
+                    .border(OquTurboLayout.focusStroke, colors.onPrimary, shape),
+            )
+        }
     }
 }
