@@ -2,8 +2,7 @@ package com.alad1nks.oquturbo.feature.baspagame.ui
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,11 +37,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -208,8 +216,27 @@ private fun BaspaGameUiState.title(): String {
 
 @Composable
 private fun Play(state: BaspaGameUiState, pause: () -> Unit, tap: () -> Unit) {
-    val interactions = remember { MutableInteractionSource() }
-    val focused by interactions.collectIsFocusedAsState()
+    var focused by remember { mutableStateOf(false) }
+    // Keep one focus target through feedback. Repeats must not re-arm a key held across rounds.
+    val held = remember { mutableMapOf<Key, Long?>() }
+    val keyboard =
+        Modifier.onKeyEvent { event ->
+            val key = event.key
+            if (!focused) return@onKeyEvent false
+            when (key) {
+                Key.Spacebar, Key.Enter, Key.NumPadEnter, Key.DirectionCenter -> Unit
+                else -> return@onKeyEvent false
+            }
+            val round = state.stimulusRoundId.takeIf { state.stimulus.isNotEmpty() }
+            when (event.type) {
+                KeyEventType.KeyDown -> if (key !in held) held[key] = round
+                KeyEventType.KeyUp -> if (held.remove(key) == round && round != null) tap()
+            }
+            true
+        }.onFocusChanged {
+            focused = it.isFocused
+            if (!focused) held.clear()
+        }.focusable()
     val ring =
         if (focused) {
             Modifier.border(
@@ -224,15 +251,15 @@ private fun Play(state: BaspaGameUiState, pause: () -> Unit, tap: () -> Unit) {
         if (state.stimulus.isEmpty()) {
             Modifier
         } else {
-            Modifier.clickable(
-                interactionSource = interactions,
+            Modifier.focusProperties { canFocus = false }.clickable(
+                interactionSource = null,
                 indication = null,
                 onClickLabel = stringResource(AppResource.String.baspa_game_tap_hint),
                 onClick = tap,
             )
         }
     BoxWithConstraints(
-        Modifier.fillMaxSize().then(ring).then(response).padding(horizontal = 20.dp),
+        Modifier.fillMaxSize().then(ring).then(keyboard).then(response).padding(horizontal = 20.dp),
         contentAlignment = Alignment.Center,
     ) {
         val compact = maxHeight < 640.dp || LocalDensity.current.fontScale > 1.2f
