@@ -58,6 +58,74 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class PersonalResultScrollTest {
     @Test
+    fun delayedWeekAfterResizeKeepsResultVisible() = verifyDelayedWeek(scrollAway = false)
+
+    @Test
+    fun delayedWeekAfterResizeRespectsUserScroll() = verifyDelayedWeek(scrollAway = true)
+
+    private fun verifyDelayedWeek(scrollAway: Boolean) {
+        val original = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.ENGLISH)
+            runDesktopComposeUiTest(width = 800, height = 320) {
+                val width = mutableStateOf(320.dp)
+                val visible = mutableStateOf(true)
+                val comparison = ProgressComparison.InsufficientData(19_973, 20_000, series, 9)
+                val ready =
+                    HomeUiState(
+                        dailyTraining = previewDailyTraining(false),
+                        practiceRhythm = previewPractice(),
+                        personalResult = PersonalResultState.Loaded(comparison),
+                    )
+                val state = mutableStateOf(ready)
+                lateinit var list: LazyListState
+                lateinit var scope: CoroutineScope
+                setContent {
+                    OquTurboTheme {
+                        val saved = rememberSaveableStateHolder()
+                        if (visible.value) {
+                            saved.SaveableStateProvider("home") {
+                                scope = rememberCoroutineScope()
+                                list = rememberLazyListState()
+                                HomeScreen(
+                                    state.value,
+                                    onStartTrainingClick = {},
+                                    onModeStatisticsClick = { visible.value = false },
+                                    modifier = Modifier.width(width.value),
+                                    listState = list,
+                                )
+                            }
+                        }
+                    }
+                }
+                runOnIdle { scope.launch { list.scrollToItem(3) } }
+                onNodeWithText("Mode statistics").performScrollTo().performClick()
+                onNodeWithText("Mode statistics").assertDoesNotExist()
+                runOnIdle {
+                    width.value = 800.dp
+                    state.value =
+                        ready.copy(
+                            practiceRhythm = PracticeRhythmState.Loading,
+                            personalResult = PersonalResultState.Loading,
+                        )
+                    visible.value = true
+                }
+                onNodeWithText("Loading result…").assertIsDisplayed()
+                if (scrollAway) runOnIdle { scope.launch { list.scrollToItem(0) } }
+                runOnIdle { state.value = ready.copy(practiceRhythm = PracticeRhythmState.Loading) }
+                runOnIdle { state.value = ready }
+                if (scrollAway) {
+                    assertEquals(0 to 0, runOnIdle { list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset })
+                } else {
+                    onNodeWithText("Personal result").assertIsDisplayed()
+                }
+            }
+        } finally {
+            Locale.setDefault(original)
+        }
+    }
+
+    @Test
     fun shortWideHomeKeepsActionsReachableAndReturnsToResultAcrossWidths() {
         val original = Locale.getDefault()
         try {

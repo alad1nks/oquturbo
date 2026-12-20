@@ -52,7 +52,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -138,22 +138,37 @@ internal fun HomeScreen(
         val gutter = if (wide) 40.dp else OquTurboLayout.pageGutter
         val limit = if (wide) 1120.dp + gutter * 2 else OquTurboLayout.pageMaxWidth
         var practiceHeight by remember { mutableIntStateOf(0) }
+        var settledPracticeHeight by remember { mutableIntStateOf(0) }
         val gapPx = with(LocalDensity.current) { OquTurboLayout.gap.roundToPx() }
 
         LaunchedEffect(Unit) {
             if (returning) {
+                val savedIndex = childReturnIndex
+                childReturnIndex = -1
                 when {
-                    childWidth == width -> listState.scrollToItem(childReturnIndex, childReturnOffset)
+                    childWidth == width -> listState.scrollToItem(savedIndex, childReturnOffset)
                     !wide -> listState.scrollToItem(childSection)
                     else -> {
                         listState.scrollToItem(1)
                         if (childSection == 3) {
                             val height = snapshotFlow { practiceHeight }.first { it > 0 }
                             listState.scrollToItem(1, height + gapPx)
+                            // A resized loading card cannot reserve its previous height. Follow its first
+                            // settled measurement only while the user stays at our temporary anchor.
+                            val index = listState.firstVisibleItemIndex
+                            val offset = listState.firstVisibleItemScrollOffset
+
+                            fun atAnchor() =
+                                !listState.isScrollInProgress && listState.firstVisibleItemIndex == index &&
+                                    listState.firstVisibleItemScrollOffset == offset
+
+                            snapshotFlow { settledPracticeHeight > 0 || !atAnchor() }.first { it }
+                            if (atAnchor() && settledPracticeHeight > 0 && settledPracticeHeight != height) {
+                                listState.scrollToItem(1, settledPracticeHeight + gapPx)
+                            }
                         }
                     }
                 }
-                childReturnIndex = -1
             }
         }
 
@@ -220,7 +235,14 @@ internal fun HomeScreen(
                             Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(OquTurboLayout.gap),
                         ) {
-                            Box(Modifier.onSizeChanged { practiceHeight = it.height }) { practice() }
+                            Box(
+                                Modifier.onGloballyPositioned {
+                                    practiceHeight = it.size.height
+                                    if (uiState.practiceRhythm != PracticeRhythmState.Loading) {
+                                        settledPracticeHeight = it.size.height
+                                    }
+                                },
+                            ) { practice() }
                             result()
                         }
                     }
