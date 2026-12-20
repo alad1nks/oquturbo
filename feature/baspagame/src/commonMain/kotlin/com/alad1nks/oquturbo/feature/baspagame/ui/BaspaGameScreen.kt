@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,7 +43,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -57,6 +57,11 @@ import com.alad1nks.oquturbo.core.data.model.DailyTrainingEntry
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboType
+import com.alad1nks.oquturbo.core.designsystem.theme.stimulusBlue
+import com.alad1nks.oquturbo.core.designsystem.theme.stimulusGreen
+import com.alad1nks.oquturbo.core.designsystem.theme.stimulusPurple
+import com.alad1nks.oquturbo.core.designsystem.theme.stimulusRed
+import com.alad1nks.oquturbo.core.designsystem.theme.stimulusYellow
 import com.alad1nks.oquturbo.core.ui.component.AppBackButton
 import com.alad1nks.oquturbo.core.ui.component.AppButton
 import com.alad1nks.oquturbo.core.ui.component.AppButtonState
@@ -314,7 +319,7 @@ private fun Stimulus(state: BaspaGameUiState, modifier: Modifier) {
                 text = state.stimulus.ifEmpty { state.previousStimulus },
                 style =
                     MaterialTheme.typography.headlineLarge.copy(
-                        color = stimulusColor(state),
+                        color = MaterialTheme.colorScheme.stimulusColor(state.stimulusColorId),
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         lineHeight = 1.22.em,
@@ -523,23 +528,15 @@ private fun BaspaGameMode.ruleResource(): StringResource =
 private fun BaspaGameMode.usesCompactStimulusText(): Boolean =
     this == BaspaGameMode.TrueFalse || this == BaspaGameMode.Math
 
-@Composable
-private fun stimulusColor(uiState: BaspaGameUiState): Color =
-    when (uiState.stimulusColorId) {
-        "red" -> themeAwareColor(light = Color(0xFFB71C1C), dark = Color(0xFFFF8A80))
-        "blue" -> themeAwareColor(light = Color(0xFF0D47A1), dark = Color(0xFF82B1FF))
-        "green" -> themeAwareColor(light = Color(0xFF1B5E20), dark = Color(0xFF69F0AE))
-        "yellow" -> themeAwareColor(light = Color(0xFF745900), dark = Color(0xFFFFD740))
-        "purple" -> themeAwareColor(light = Color(0xFF6A1B9A), dark = Color(0xFFD1A7FF))
-        else -> MaterialTheme.colorScheme.onSurface
+internal fun ColorScheme.stimulusColor(id: String): Color =
+    when (id) {
+        "red" -> stimulusRed
+        "blue" -> stimulusBlue
+        "green" -> stimulusGreen
+        "yellow" -> stimulusYellow
+        "purple" -> stimulusPurple
+        else -> onSurface
     }
-
-@Composable
-private fun themeAwareColor(
-    light: Color,
-    dark: Color,
-): Color =
-    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) dark else light
 
 @Preview(
     name = "Don't Tap — initial",

@@ -275,7 +275,6 @@
     <string name="profile_settings_system_default">Системный язык</string>
     <string name="profile_privacy_description">Информация о политике конфиденциальности появится здесь</string>
     <string name="profile_about_description">Oqu Turbo — короткие игры для развития памяти, внимания, реакции, визуального восприятия и навыков чтения</string>
-    <string name="baspa_game_record">Рекорд: %1$d</string>
     <string name="baspa_game_record_label">Рекорд</string>
     <string name="baspa_game_rule_categories">Нажимай только на %1$s</string>
     <string name="baspa_game_rule_categories_accent">%1$s</string>
@@ -291,7 +290,6 @@
     <string name="baspa_game_rule_seen_accent">которые уже встречались</string>
     <string name="baspa_game_rule_true">Нажимай только на верные утверждения</string>
     <string name="baspa_game_rule_true_accent">верные утверждения</string>
-    <string name="baspa_game_score">Счёт: %1$d</string>
     <string name="baspa_game_score_label">Счёт</string>
     <string name="baspa_game_speed">Скорость: %1$s сек</string>
     <string name="baspa_game_tap_hint">Тапни по экрану, если подходит</string>
