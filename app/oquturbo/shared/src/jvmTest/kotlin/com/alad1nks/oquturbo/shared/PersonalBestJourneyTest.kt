@@ -34,6 +34,7 @@ import com.alad1nks.oquturbo.core.data.repository.GameActivityRepository
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
 import com.alad1nks.oquturbo.core.storage.common.AppPreferences
 import com.alad1nks.oquturbo.core.storage.common.StorageImpl
+import com.alad1nks.oquturbo.feature.home.ui.HomeViewModel
 import com.alad1nks.oquturbo.feature.memorygrid.model.MemoryGridGame
 import com.alad1nks.oquturbo.feature.memorygrid.model.MemoryGridGameMode
 import com.alad1nks.oquturbo.feature.memorygrid.model.MemoryGridPhase
@@ -64,13 +65,22 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class PersonalBestJourneyTest {
     private val preferences = JourneyPreferences()
     private val storage = StorageImpl(preferences)
     private val activity = GameActivityRepository(storage)
-    private val training = DailyTrainingRepository(storage)
+
+    // Keep the same training day if the journey crosses UTC midnight.
+    private val trainingClock =
+        object : Clock {
+            private val started = Clock.System.now()
+
+            override fun now() = started
+        }
+    private val training = DailyTrainingRepository(storage, trainingClock)
     private val reverse = GameModeId.MemoryGridReverse
 
     private suspend fun seed() {
@@ -122,6 +132,8 @@ class PersonalBestJourneyTest {
                     listOf(
                         module {
                             single<AppPreferences> { preferences }
+                            single { DailyTrainingRepository(get(), trainingClock) }
+                            viewModel { HomeViewModel(get(), get(), trainingClock) }
                             viewModel { parameters ->
                                 val mode = parameters.get<MemoryGridGameMode>()
                                 val game = MemoryGridGame({ _, length, _ -> sequence(length) }, mode)
@@ -248,7 +260,7 @@ class PersonalBestJourneyTest {
             )
             assertEquals(4L, reloaded.observeTotals().first().sessionCount)
             assertEquals(PlayerProgress(2571, 2571, 6, 71), reloaded.observeProgress().first())
-            assertEquals(plan, DailyTrainingRepository(storage).observeTodayTraining().first())
+            assertEquals(plan, DailyTrainingRepository(storage, trainingClock).observeTodayTraining().first())
         }
     }
 
