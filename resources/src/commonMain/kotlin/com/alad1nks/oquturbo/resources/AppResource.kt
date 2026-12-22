@@ -146,6 +146,10 @@ import oquturbo.resources.generated.resources.focus_scheduled
 import oquturbo.resources.generated.resources.focus_select
 import oquturbo.resources.generated.resources.focus_setting_title
 import oquturbo.resources.generated.resources.focus_today_preserved
+import oquturbo.resources.generated.resources.game_exit_cancel
+import oquturbo.resources.generated.resources.game_exit_leave
+import oquturbo.resources.generated.resources.game_exit_message
+import oquturbo.resources.generated.resources.game_exit_title
 import oquturbo.resources.generated.resources.games_coming_soon_title
 import oquturbo.resources.generated.resources.games_dont_tap_description
 import oquturbo.resources.generated.resources.games_dual_focus_description
@@ -1109,6 +1113,10 @@ object AppResource {
         val focus_scheduled = Res.string.focus_scheduled
         val focus_active = Res.string.focus_active
         val focus_expired = Res.string.focus_expired
+        val game_exit_title = Res.string.game_exit_title
+        val game_exit_message = Res.string.game_exit_message
+        val game_exit_cancel = Res.string.game_exit_cancel
+        val game_exit_leave = Res.string.game_exit_leave
         val focus_cancel = Res.string.focus_cancel
         val focus_disable = Res.string.focus_disable
         val focus_reselect = Res.string.focus_reselect

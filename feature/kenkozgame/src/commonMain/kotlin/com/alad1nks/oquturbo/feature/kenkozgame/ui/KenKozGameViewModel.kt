@@ -8,12 +8,12 @@ import com.alad1nks.oquturbo.core.data.model.GameModeId
 import com.alad1nks.oquturbo.core.data.repository.DailyTrainingRepository
 import com.alad1nks.oquturbo.core.data.repository.GameActivityRepository
 import com.alad1nks.oquturbo.core.data.repository.KenKozGameRepository
+import com.alad1nks.oquturbo.core.ui.component.ExposureTimer
 import com.alad1nks.oquturbo.feature.kenkozgame.model.KenKozGameMode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -67,6 +67,14 @@ internal class KenKozGameViewModel(
         }
     }
 
+    private val exposure = ExposureTimer(timeSource)
+    val exitPending = exposure.paused
+
+    fun onConfirmationChanged(visible: Boolean) {
+        val elapsed = exposure.setPaused(visible)
+        sessionStartMark = sessionStartMark?.plus(elapsed)
+    }
+
     fun start() {
         currentAttemptId++
         showingDurationMillis = INITIAL_SHOWING_DURATION_MILLIS
@@ -86,6 +94,7 @@ internal class KenKozGameViewModel(
     }
 
     fun selectAnswer(answer: String) {
+        if (exitPending.value) return
         val state = _uiState.value
         if (state.phase != KenKozGameUiState.Phase.Answering) return
 
@@ -206,7 +215,7 @@ internal class KenKozGameViewModel(
         roundJob?.cancel()
         roundJob =
             viewModelScope.launch {
-                delay(showingDurationMillis.milliseconds)
+                exposure.waitForExposure(showingDurationMillis.milliseconds)
                 _uiState.update { it.copy(phase = KenKozGameUiState.Phase.Answering) }
             }
     }

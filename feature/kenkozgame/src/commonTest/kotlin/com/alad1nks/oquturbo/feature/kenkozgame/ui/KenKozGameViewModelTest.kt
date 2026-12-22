@@ -37,6 +37,29 @@ import kotlin.time.ExperimentalTime
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class KenKozGameViewModelTest {
     @Test
+    fun exitDialogSuspendsExposureUntilCancellation() =
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            try {
+                val vm = createViewModel(mode = KenKozGameMode.Words, storage = RecordingStorage())
+                vm.start()
+                runCurrent()
+                val showing = vm.uiState.value
+                advanceTimeBy(500)
+                vm.onConfirmationChanged(true)
+                advanceTimeBy(4000)
+                assertEquals(showing, vm.uiState.value)
+                vm.onConfirmationChanged(false)
+                advanceTimeBy(1500)
+                assertEquals(showing, vm.uiState.value)
+                runCurrent()
+                assertEquals(KenKozGameUiState.Phase.Answering, vm.uiState.value.phase)
+            } finally {
+                Dispatchers.resetMain()
+            }
+        }
+
+    @Test
     fun displayedExposureMatchesActualRoundTimingAndResetsOnRetry() =
         runTest {
             Dispatchers.setMain(StandardTestDispatcher(testScheduler))

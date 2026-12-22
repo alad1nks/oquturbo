@@ -9,8 +9,8 @@ import com.alad1nks.oquturbo.core.data.model.GameSession
 import com.alad1nks.oquturbo.core.data.repository.DailyTrainingRepository
 import com.alad1nks.oquturbo.core.data.repository.GameActivityRepository
 import com.alad1nks.oquturbo.core.data.repository.RememberNumberRepository
+import com.alad1nks.oquturbo.core.ui.component.ExposureTimer
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -146,9 +146,9 @@ internal class RememberNumberViewModel(
                     }
                     is RememberNumberUiState.Reading -> {
                         val readingAttemptId = currentAttemptId
-                        delay(delay.milliseconds)
+                        exposure.waitForExposure(delay.milliseconds)
                         if (isFirstNumber) {
-                            delay(700.milliseconds)
+                            exposure.waitForExposure(700.milliseconds)
                             isFirstNumber = false
                         }
                         if (readingAttemptId != currentAttemptId || _uiState.value != uiState) return@collect
@@ -163,6 +163,14 @@ internal class RememberNumberViewModel(
                 }
             }
         }
+    }
+
+    private val exposure = ExposureTimer(timeSource)
+    val exitPending = exposure.paused
+
+    fun onConfirmationChanged(visible: Boolean) {
+        val elapsed = exposure.setPaused(visible)
+        sessionStartMark = sessionStartMark?.plus(elapsed)
     }
 
     fun start() {
@@ -183,6 +191,7 @@ internal class RememberNumberViewModel(
     }
 
     fun writeText(edit: (String) -> String) {
+        if (exitPending.value) return
         val uiState = uiState.value
         if (uiState is RememberNumberUiState.Writing && uiState.text.length < maxLength) {
             _uiState.value = uiState.copy(text = edit(uiState.text).take(maxLength))

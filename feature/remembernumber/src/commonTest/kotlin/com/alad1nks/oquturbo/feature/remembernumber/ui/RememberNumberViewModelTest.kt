@@ -34,6 +34,29 @@ import kotlin.time.TimeSource
 @OptIn(ExperimentalCoroutinesApi::class)
 class RememberNumberViewModelTest {
     @Test
+    fun exitDialogSuspendsExposureUntilCancellation() =
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            try {
+                val vm = createViewModel(TestStorage(), timeSource = testScheduler.timeSource)
+                vm.start()
+                runCurrent()
+                val showing = vm.uiState.value
+                advanceTimeBy(500)
+                vm.onConfirmationChanged(true)
+                advanceTimeBy(4000)
+                assertEquals(showing, vm.uiState.value)
+                vm.onConfirmationChanged(false)
+                advanceTimeBy(1200)
+                assertEquals(showing, vm.uiState.value)
+                runCurrent()
+                assertIs<RememberNumberUiState.Writing>(vm.uiState.value)
+            } finally {
+                Dispatchers.resetMain()
+            }
+        }
+
+    @Test
     fun onlyTheLastDigitSubmitsAndEachAttemptFinishesOnce() =
         runTest {
             Dispatchers.setMain(StandardTestDispatcher(testScheduler))

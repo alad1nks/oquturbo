@@ -1069,4 +1069,8 @@
         <item quantity="one">%1$d минут</item>
         <item quantity="other">%1$d минут</item>
     </plurals>
+    <string name="game_exit_title">Ойыннан шығасыз ба?</string>
+    <string name="game_exit_message">Бұл талпыныс есепке алынбайды.</string>
+    <string name="game_exit_cancel">Бас тарту</string>
+    <string name="game_exit_leave">Шығу</string>
 </resources>

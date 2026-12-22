@@ -70,6 +70,7 @@ import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
 import com.alad1nks.oquturbo.core.ui.component.AppBackButton
 import com.alad1nks.oquturbo.core.ui.component.AppButton
 import com.alad1nks.oquturbo.core.ui.component.AppButtonState
+import com.alad1nks.oquturbo.core.ui.component.GameExitHandler
 import com.alad1nks.oquturbo.core.ui.component.GameFeedback
 import com.alad1nks.oquturbo.core.ui.component.GameHeader
 import com.alad1nks.oquturbo.core.ui.component.GameHeaderActionButton
@@ -116,13 +117,21 @@ internal fun WordFlowRoute(
     onBackClick: (() -> Unit)?,
 ) {
     val state by viewModel.uiState.collectAsState()
+    val exit = wordFlowBackAction(onBackClick, viewModel::abandon)
+    GameExitHandler(
+        enabled = state.game.phase != WordFlowPhase.Ready && state.game.phase != WordFlowPhase.Result,
+        onExit = exit,
+        paused = state.game.phase == WordFlowPhase.Paused,
+        onPause = if (state.game.phase == WordFlowPhase.Active) viewModel::pause else null,
+        onResume = viewModel::resume,
+    )
     WordFlowScreen(
         state = state,
         onStartClick = viewModel::start,
         onChoiceClick = viewModel.answerCallback(),
         onPauseClick = viewModel::pause,
         onResumeClick = viewModel::resume,
-        onBackClick = wordFlowBackAction(onBackClick, viewModel::abandon),
+        onBackClick = exit,
     )
 }
 

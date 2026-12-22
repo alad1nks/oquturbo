@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
@@ -54,6 +55,7 @@ import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboType
 import com.alad1nks.oquturbo.core.ui.component.AppBackButton
 import com.alad1nks.oquturbo.core.ui.component.AppButton
 import com.alad1nks.oquturbo.core.ui.component.AppButtonState
+import com.alad1nks.oquturbo.core.ui.component.GameExitHandler
 import com.alad1nks.oquturbo.core.ui.component.GameHeader
 import com.alad1nks.oquturbo.core.ui.component.GameResultCard
 import com.alad1nks.oquturbo.core.ui.component.GameStage
@@ -75,13 +77,19 @@ internal fun KenKozGameRoute(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
+    val exitPending by viewModel.exitPending.collectAsState()
+    GameExitHandler(
+        onConfirmationChanged = viewModel::onConfirmationChanged,
+        enabled = uiState.phase in listOf(KenKozGameUiState.Phase.Showing, KenKozGameUiState.Phase.Answering),
+        onExit = onBackClick,
+    )
     KenKozGameScreen(
         uiState = uiState,
         onBackClick = onBackClick,
         onStartClick = viewModel::start,
         onTrainingContinueClick = { viewModel.continueTraining(onTrainingContinue) },
         onAnswerClick = viewModel::selectAnswer,
-        modifier = modifier,
+        modifier = modifier.alpha(if (exitPending) 0f else 1f),
     )
 }
 
@@ -506,7 +514,7 @@ private fun directionLabel(direction: KenKozGameUiState.Direction): String {
 }
 
 @Preview(
-    name = "Wide Eye — initial",
+    name = "Wide Eye â€” initial",
     widthDp = 390,
     heightDp = 844,
 )
@@ -525,7 +533,7 @@ private fun KenKozGameScreenInitialPreview() {
 }
 
 @Preview(
-    name = "Wide Eye — answering",
+    name = "Wide Eye â€” answering",
     widthDp = 390,
     heightDp = 844,
 )
@@ -553,7 +561,7 @@ private fun KenKozGameScreenAnsweringPreview() {
 }
 
 @Preview(
-    name = "Wide Eye — mistake",
+    name = "Wide Eye â€” mistake",
     widthDp = 390,
     heightDp = 844,
 )
@@ -582,7 +590,7 @@ private fun KenKozGameScreenMistakePreview() {
 }
 
 @Preview(
-    name = "Wide Eye — new record",
+    name = "Wide Eye â€” new record",
     widthDp = 390,
     heightDp = 844,
 )

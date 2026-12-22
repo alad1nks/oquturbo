@@ -30,18 +30,35 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import com.alad1nks.oquturbo.core.data.repository.DailyTrainingRepository
 import com.alad1nks.oquturbo.core.storage.common.AppPreferences
+import com.alad1nks.oquturbo.feature.baspagame.model.BaspaGameMode
+import com.alad1nks.oquturbo.feature.baspagame.navigation.navigateToBaspaGame
+import com.alad1nks.oquturbo.feature.baspagamemenu.navigation.BaspaGameMenuRoute
+import com.alad1nks.oquturbo.feature.dualfocus.navigation.navigateToDualFocus
 import com.alad1nks.oquturbo.feature.games.navigation.GamesRoute
 import com.alad1nks.oquturbo.feature.home.navigation.DailyTrainingCompleteRoute
 import com.alad1nks.oquturbo.feature.home.navigation.HomeRoute
+import com.alad1nks.oquturbo.feature.kenkozgame.model.KenKozGameMode
+import com.alad1nks.oquturbo.feature.kenkozgame.navigation.navigateToKenKozGame
+import com.alad1nks.oquturbo.feature.kenkozgamemenu.navigation.KenKozGameMenuRoute
+import com.alad1nks.oquturbo.feature.memorygrid.model.MemoryGridGameMode
+import com.alad1nks.oquturbo.feature.memorygrid.navigation.navigateToMemoryGrid
+import com.alad1nks.oquturbo.feature.memorygridmenu.navigation.MemoryGridMenuRoute
+import com.alad1nks.oquturbo.feature.numbertrail.navigation.navigateToNumberTrail
 import com.alad1nks.oquturbo.feature.profile.navigation.ProfileRoute
 import com.alad1nks.oquturbo.feature.profile.navigation.ProfileSettingsRoute
 import com.alad1nks.oquturbo.feature.remembernumber.navigation.RememberNumberRoute
+import com.alad1nks.oquturbo.feature.remembernumber.navigation.navigateToRememberNumber
 import com.alad1nks.oquturbo.feature.remembernumber.navigation.navigateToRememberNumberTraining
 import com.alad1nks.oquturbo.feature.remembernumbermenu.navigation.RememberNumberMenuRoute
+import com.alad1nks.oquturbo.feature.rotationmatch.navigation.navigateToRotationMatch
+import com.alad1nks.oquturbo.feature.ruleswitch.navigation.navigateToRuleSwitch
 import com.alad1nks.oquturbo.feature.stats.navigation.StatsRoute
+import com.alad1nks.oquturbo.feature.symbolcount.navigation.navigateToSymbolCount
+import com.alad1nks.oquturbo.feature.wordflow.navigation.navigateToWordFlow
 import com.alad1nks.oquturbo.shared.reminders.ReminderHomeActions
 import com.alad1nks.oquturbo.shared.reminders.ReminderHomeNavigation
 import com.alad1nks.oquturbo.shared.ui.OquTurboAppState
@@ -151,6 +168,108 @@ class TabNavigationTest {
                 runOnIdle { reminders.offer() }
                 runOnIdle { assertSame(home, controller.currentBackStackEntry) }
                 item("Today").assertIsSelected()
+            }
+        } finally {
+            owner.viewModelStore.clear()
+            stopKoin()
+            Locale.setDefault(original)
+        }
+    }
+
+    @Test
+    fun escapeCancelsOrLeavesEachGameWithoutCredit() {
+        val original = Locale.getDefault()
+        val owner =
+            object : ViewModelStoreOwner {
+                override val viewModelStore = ViewModelStore()
+            }
+        try {
+            stopKoin()
+            Locale.setDefault(Locale.ENGLISH)
+            runDesktopComposeUiTest(width = 1440, height = 900) {
+                val preferences = Preferences()
+                val platform = listOf(module { single<AppPreferences> { preferences } })
+                val common = getCommonModules()
+                lateinit var state: OquTurboAppState
+                setContent {
+                    CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                        state = rememberOquTurboAppState()
+                        App(state, common, platform)
+                    }
+                }
+                val controller = runOnIdle { state.navController }
+                waitUntil(timeoutMillis = 10_000) {
+                    onAllNodes(hasText("Start Training")).fetchSemanticsNodes().isNotEmpty()
+                }
+                val before = preferences.snapshot()
+
+                fun escape() {
+                    if (onAllNodes(isFocused()).fetchSemanticsNodes().isEmpty()) {
+                        onRoot().performKeyInput { pressKey(Key.Tab) }
+                    }
+                    onRoot().performKeyInput { pressKey(Key.Escape) }
+                    onNodeWithText("Cancel").assertIsFocused()
+                }
+
+                fun exercise(start: String = "Start", trail: Boolean = false, launch: NavController.() -> Unit) {
+                    val caller = runOnIdle { controller.currentBackStackEntry!! }
+                    runOnIdle { controller.launch() }
+                    val game = runOnIdle { controller.currentBackStackEntry!! }
+                    if (trail) {
+                        onRoot().performKeyInput {
+                            pressKey(Key.Tab)
+                            pressKey(Key.Escape)
+                        }
+                        onAllNodes(hasText("Cancel")).assertCountEquals(0)
+                    }
+                    onNodeWithText(start).performClick()
+                    val tile = if (trail) onNode(isFocused()).fetchSemanticsNode().boundsInRoot else null
+                    escape()
+                    if (trail) {
+                        onNodeWithText("Resume").assertExists()
+                        onNodeWithText("Cancel").performKeyInput { pressKey(Key.Escape) }
+                        onAllNodes(hasText("Cancel")).assertCountEquals(0)
+                        assertEquals(tile, onNode(isFocused()).fetchSemanticsNode().boundsInRoot)
+                    } else {
+                        onNodeWithText("Cancel").performClick()
+                    }
+                    runOnIdle { assertSame(game, controller.currentBackStackEntry) }
+                    onAllNodes(hasText(start)).assertCountEquals(0)
+                    escape()
+                    onNodeWithText("Leave").performClick()
+                    runOnIdle { assertSame(caller, controller.currentBackStackEntry) }
+                    assertEquals(before, preferences.snapshot())
+                }
+
+                onNodeWithText("Games").performClick()
+                exercise(trail = true) { navigateToNumberTrail() }
+                exercise { navigateToDualFocus() }
+                exercise { navigateToRotationMatch() }
+                exercise { navigateToRuleSwitch() }
+                exercise { navigateToWordFlow() }
+                exercise { navigateToSymbolCount() }
+                runOnIdle { controller.navigate(MemoryGridMenuRoute) }
+                exercise { navigateToMemoryGrid(MemoryGridGameMode.Reverse) }
+                runOnIdle {
+                    controller.popBackStack()
+                    controller.navigate(RememberNumberMenuRoute)
+                }
+                exercise("Start Game!") { navigateToRememberNumber(4, "01") }
+                runOnIdle {
+                    controller.popBackStack()
+                    controller.navigate(KenKozGameMenuRoute)
+                }
+                exercise("Start Game!") { navigateToKenKozGame(KenKozGameMode.Words) }
+                runOnIdle {
+                    controller.popBackStack()
+                    controller.navigate(BaspaGameMenuRoute)
+                }
+                exercise("Start Game!") { navigateToBaspaGame(BaspaGameMode.Letter) }
+                runOnIdle {
+                    controller.popBackStack()
+                    controller.popBackStack()
+                }
+                exercise("Start Game!") { navigateToRememberNumberTraining(4, "01", "daily", 12) }
             }
         } finally {
             owner.viewModelStore.clear()

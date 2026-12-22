@@ -7,6 +7,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import com.alad1nks.oquturbo.core.data.model.DailyTrainingEntry
 import com.alad1nks.oquturbo.core.data.model.GameId
 import com.alad1nks.oquturbo.core.data.model.GameModeId
+import com.alad1nks.oquturbo.core.ui.component.GameExitHost
 import com.alad1nks.oquturbo.feature.baspagame.model.BaspaGameMode
 import com.alad1nks.oquturbo.feature.baspagame.navigation.BaspaGameRoute
 import com.alad1nks.oquturbo.feature.baspagame.navigation.baspaGameScreen
@@ -109,6 +110,19 @@ internal fun App(
             )
         }
     }
+    GameExitHost {
+        HubNavigation(appState, commonModules, platformModules, suppliedApplication, navigation)
+    }
+}
+
+@Composable
+private fun HubNavigation(
+    appState: OquTurboAppState,
+    commonModules: List<Module>,
+    platformModules: List<Module>,
+    suppliedApplication: org.koin.core.KoinApplication?,
+    navigation: @Composable (Boolean) -> Unit,
+) {
     MainScreen(
         commonModules = commonModules,
         suppliedApplication = suppliedApplication,

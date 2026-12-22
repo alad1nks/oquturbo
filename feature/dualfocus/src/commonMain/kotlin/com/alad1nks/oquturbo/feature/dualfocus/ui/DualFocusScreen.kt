@@ -76,6 +76,7 @@ import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
 import com.alad1nks.oquturbo.core.designsystem.theme.success
 import com.alad1nks.oquturbo.core.ui.component.AppButton
 import com.alad1nks.oquturbo.core.ui.component.AppButtonState
+import com.alad1nks.oquturbo.core.ui.component.GameExitHandler
 import com.alad1nks.oquturbo.core.ui.component.GameResultAction
 import com.alad1nks.oquturbo.core.ui.component.GameResultActions
 import com.alad1nks.oquturbo.core.ui.component.GameResultCard
@@ -105,11 +106,19 @@ internal fun dualFocusBackAction(onBackClick: (() -> Unit)?, onAbandon: () -> Un
 @Composable
 internal fun DualFocusRoute(viewModel: DualFocusViewModel, onBackClick: (() -> Unit)?) {
     val state by viewModel.uiState.collectAsState()
+    val exit = dualFocusBackAction(onBackClick, viewModel::abandon)
+    GameExitHandler(
+        enabled = state.game.phase != DualFocusPhase.Ready && state.game.phase != DualFocusPhase.Result,
+        onExit = exit,
+        paused = state.game.phase == DualFocusPhase.Paused,
+        onPause = viewModel::pause,
+        onResume = viewModel::resume,
+    )
     DualFocusScreen(
         state,
         viewModel::start,
         viewModel::tap,
-        dualFocusBackAction(onBackClick, viewModel::abandon),
+        exit,
         onPauseClick = viewModel::pause,
         onResumeClick = viewModel::resume,
     )

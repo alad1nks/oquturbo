@@ -73,6 +73,7 @@ import com.alad1nks.oquturbo.core.designsystem.theme.stimulusYellow
 import com.alad1nks.oquturbo.core.ui.component.AppBackButton
 import com.alad1nks.oquturbo.core.ui.component.AppButton
 import com.alad1nks.oquturbo.core.ui.component.AppButtonState
+import com.alad1nks.oquturbo.core.ui.component.GameExitHandler
 import com.alad1nks.oquturbo.core.ui.component.GameFeedback
 import com.alad1nks.oquturbo.core.ui.component.GameHeaderActionButton
 import com.alad1nks.oquturbo.core.ui.component.GameOutcome
@@ -93,6 +94,13 @@ internal fun BaspaGameRoute(
     onTrainingContinue: (DailyTrainingEntry?) -> Unit,
 ) {
     val uiState = viewModel.uiState.collectAsState().value
+    GameExitHandler(
+        enabled = uiState.phase == BaspaGameUiState.Phase.Playing || uiState.phase == BaspaGameUiState.Phase.Paused,
+        onExit = onBackClick,
+        paused = uiState.phase == BaspaGameUiState.Phase.Paused,
+        onPause = viewModel::togglePause,
+        onResume = viewModel::togglePause,
+    )
     BaspaGameScreen(
         uiState = uiState,
         onBackClick = onBackClick,
