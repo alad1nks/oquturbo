@@ -383,7 +383,7 @@ internal fun RememberNumberScreen(
 }
 
 @Preview(
-    name = "Number Sprint â€” initial",
+    name = "Number Sprint — initial",
     widthDp = 390,
     heightDp = 844,
     showBackground = true,
@@ -404,7 +404,7 @@ private fun RememberNumberScreenInitialPreview() {
 }
 
 @Preview(
-    name = "Number Sprint â€” reading",
+    name = "Number Sprint — reading",
     widthDp = 390,
     heightDp = 844,
     showBackground = true,
@@ -425,7 +425,7 @@ private fun RememberNumberScreenReadingPreview() {
 }
 
 @Preview(
-    name = "Number Sprint â€” writing",
+    name = "Number Sprint — writing",
     widthDp = 390,
     heightDp = 844,
     showBackground = true,
@@ -446,7 +446,7 @@ private fun RememberNumberScreenWritingPreview() {
 }
 
 @Preview(
-    name = "Number Sprint â€” mistake",
+    name = "Number Sprint — mistake",
     widthDp = 390,
     heightDp = 844,
     showBackground = true,
@@ -467,7 +467,7 @@ private fun RememberNumberScreenMistakePreview() {
 }
 
 @Preview(
-    name = "Number Sprint â€” new record",
+    name = "Number Sprint — new record",
     widthDp = 390,
     heightDp = 844,
     showBackground = true,
@@ -496,7 +496,7 @@ private fun RememberNumberScreenNewRecordPreview() {
 }
 
 @Preview(
-    name = "Number Sprint â€” 10-digit mistake",
+    name = "Number Sprint — 10-digit mistake",
     widthDp = 390,
     heightDp = 1000,
     showBackground = true,
@@ -553,7 +553,7 @@ internal fun rememberNumberDurationText(durationMillis: Long): String =
         }
     }
 
-@Preview(name = "Number Sprint â€” duration Ordinary", widthDp = 390, heightDp = 844, locale = "en")
+@Preview(name = "Number Sprint — duration Ordinary", widthDp = 390, heightDp = 844, locale = "en")
 @ScreenshotPreview
 @Composable
 private fun RememberNumberDurationOrdinaryPreview() {
@@ -580,7 +580,7 @@ private fun RememberNumberDurationOrdinaryPreview() {
     }
 }
 
-@Preview(name = "Number Sprint â€” duration Subsecond", widthDp = 390, heightDp = 844, locale = "en")
+@Preview(name = "Number Sprint — duration Subsecond", widthDp = 390, heightDp = 844, locale = "en")
 @ScreenshotPreview
 @Composable
 private fun RememberNumberDurationSubsecondPreview() {
@@ -607,7 +607,7 @@ private fun RememberNumberDurationSubsecondPreview() {
     }
 }
 
-@Preview(name = "Number Sprint â€” duration ExactMinute", widthDp = 390, heightDp = 844, locale = "en")
+@Preview(name = "Number Sprint — duration ExactMinute", widthDp = 390, heightDp = 844, locale = "en")
 @ScreenshotPreview
 @Composable
 private fun RememberNumberDurationExactMinutePreview() {
@@ -634,7 +634,7 @@ private fun RememberNumberDurationExactMinutePreview() {
     }
 }
 
-@Preview(name = "Number Sprint â€” duration CompactRussian", widthDp = 320, heightDp = 1100, locale = "ru")
+@Preview(name = "Number Sprint — duration CompactRussian", widthDp = 320, heightDp = 1100, locale = "ru")
 @ScreenshotPreview
 @Composable
 private fun RememberNumberDurationCompactRussianPreview() {
@@ -661,7 +661,7 @@ private fun RememberNumberDurationCompactRussianPreview() {
     }
 }
 
-@Preview(name = "Number Sprint â€” duration CompactKazakhReached", widthDp = 320, heightDp = 1100, locale = "kk")
+@Preview(name = "Number Sprint — duration CompactKazakhReached", widthDp = 320, heightDp = 1100, locale = "kk")
 @ScreenshotPreview
 @Composable
 private fun RememberNumberDurationCompactKazakhReachedPreview() {
@@ -688,7 +688,7 @@ private fun RememberNumberDurationCompactKazakhReachedPreview() {
     }
 }
 
-@Preview(name = "Number Sprint â€” duration TrainingPending", widthDp = 320, heightDp = 1000, locale = "ru")
+@Preview(name = "Number Sprint — duration TrainingPending", widthDp = 320, heightDp = 1000, locale = "ru")
 @ScreenshotPreview
 @Composable
 private fun RememberNumberDurationTrainingPendingPreview() {

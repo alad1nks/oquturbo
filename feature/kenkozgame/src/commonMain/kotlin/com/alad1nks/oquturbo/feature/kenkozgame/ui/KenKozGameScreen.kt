@@ -514,7 +514,7 @@ private fun directionLabel(direction: KenKozGameUiState.Direction): String {
 }
 
 @Preview(
-    name = "Wide Eye â€” initial",
+    name = "Wide Eye — initial",
     widthDp = 390,
     heightDp = 844,
 )
@@ -533,7 +533,7 @@ private fun KenKozGameScreenInitialPreview() {
 }
 
 @Preview(
-    name = "Wide Eye â€” answering",
+    name = "Wide Eye — answering",
     widthDp = 390,
     heightDp = 844,
 )
@@ -561,7 +561,7 @@ private fun KenKozGameScreenAnsweringPreview() {
 }
 
 @Preview(
-    name = "Wide Eye â€” mistake",
+    name = "Wide Eye — mistake",
     widthDp = 390,
     heightDp = 844,
 )
@@ -590,7 +590,7 @@ private fun KenKozGameScreenMistakePreview() {
 }
 
 @Preview(
-    name = "Wide Eye â€” new record",
+    name = "Wide Eye — new record",
     widthDp = 390,
     heightDp = 844,
 )
