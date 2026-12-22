@@ -65,6 +65,7 @@ import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
 import com.alad1nks.oquturbo.core.ui.component.AppBackButton
 import com.alad1nks.oquturbo.core.ui.component.AppButton
 import com.alad1nks.oquturbo.core.ui.component.AppButtonState
+import com.alad1nks.oquturbo.core.ui.component.GameExitHandler
 import com.alad1nks.oquturbo.core.ui.component.GameFeedback
 import com.alad1nks.oquturbo.core.ui.component.GameHeaderActionButton
 import com.alad1nks.oquturbo.core.ui.component.GameOutcome
@@ -114,13 +115,21 @@ internal fun RotationMatchRoute(
     onBackClick: (() -> Unit)?,
 ) {
     val state by viewModel.uiState.collectAsState()
+    val exit = rotationMatchBackAction(onBackClick, viewModel::abandon)
+    GameExitHandler(
+        enabled = state.game.phase != RotationMatchPhase.Ready && state.game.phase != RotationMatchPhase.Result,
+        onExit = exit,
+        paused = state.game.phase == RotationMatchPhase.Paused,
+        onPause = if (state.game.phase == RotationMatchPhase.Active) viewModel::pause else null,
+        onResume = viewModel::resume,
+    )
     RotationMatchScreen(
         state = state,
         onStartClick = viewModel::start,
         onAnswerClick = viewModel::selectAnswer,
         onPauseClick = viewModel::pause,
         onResumeClick = viewModel::resume,
-        onBackClick = rotationMatchBackAction(onBackClick, viewModel::abandon),
+        onBackClick = exit,
     )
 }
 

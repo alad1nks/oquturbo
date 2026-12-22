@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
@@ -41,6 +42,7 @@ import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboLayout
 import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboTheme
 import com.alad1nks.oquturbo.core.ui.component.AnimatedGameStateOverlay
 import com.alad1nks.oquturbo.core.ui.component.AppBackButton
+import com.alad1nks.oquturbo.core.ui.component.GameExitHandler
 import com.alad1nks.oquturbo.core.ui.component.GameHeader
 import com.alad1nks.oquturbo.core.ui.component.GameResultCard
 import com.alad1nks.oquturbo.core.ui.component.GameStateOverlay
@@ -61,6 +63,12 @@ internal fun RememberNumberRoute(
     val focusEvent by viewModel.focusEvent.collectAsState()
     val record by viewModel.record.collectAsState()
 
+    val exitPending by viewModel.exitPending.collectAsState()
+    GameExitHandler(
+        onConfirmationChanged = viewModel::onConfirmationChanged,
+        enabled = uiState is RememberNumberUiState.Reading || uiState is RememberNumberUiState.Writing,
+        onExit = onBackClick,
+    )
     RememberNumberScreen(
         uiState = uiState,
         focusEvent = focusEvent,
@@ -72,7 +80,7 @@ internal fun RememberNumberRoute(
         onBackClick = onBackClick,
         trainingRequiredScore = viewModel.trainingRequiredScore,
         onTrainingContinueClick = { viewModel.continueTraining(onTrainingContinue) },
-        modifier = modifier,
+        modifier = modifier.alpha(if (exitPending) 0f else 1f),
     )
 }
 
@@ -375,7 +383,7 @@ internal fun RememberNumberScreen(
 }
 
 @Preview(
-    name = "Number Sprint — initial",
+    name = "Number Sprint â€” initial",
     widthDp = 390,
     heightDp = 844,
     showBackground = true,
@@ -396,7 +404,7 @@ private fun RememberNumberScreenInitialPreview() {
 }
 
 @Preview(
-    name = "Number Sprint — reading",
+    name = "Number Sprint â€” reading",
     widthDp = 390,
     heightDp = 844,
     showBackground = true,
@@ -417,7 +425,7 @@ private fun RememberNumberScreenReadingPreview() {
 }
 
 @Preview(
-    name = "Number Sprint — writing",
+    name = "Number Sprint â€” writing",
     widthDp = 390,
     heightDp = 844,
     showBackground = true,
@@ -438,7 +446,7 @@ private fun RememberNumberScreenWritingPreview() {
 }
 
 @Preview(
-    name = "Number Sprint — mistake",
+    name = "Number Sprint â€” mistake",
     widthDp = 390,
     heightDp = 844,
     showBackground = true,
@@ -459,7 +467,7 @@ private fun RememberNumberScreenMistakePreview() {
 }
 
 @Preview(
-    name = "Number Sprint — new record",
+    name = "Number Sprint â€” new record",
     widthDp = 390,
     heightDp = 844,
     showBackground = true,
@@ -488,7 +496,7 @@ private fun RememberNumberScreenNewRecordPreview() {
 }
 
 @Preview(
-    name = "Number Sprint — 10-digit mistake",
+    name = "Number Sprint â€” 10-digit mistake",
     widthDp = 390,
     heightDp = 1000,
     showBackground = true,
@@ -545,7 +553,7 @@ internal fun rememberNumberDurationText(durationMillis: Long): String =
         }
     }
 
-@Preview(name = "Number Sprint — duration Ordinary", widthDp = 390, heightDp = 844, locale = "en")
+@Preview(name = "Number Sprint â€” duration Ordinary", widthDp = 390, heightDp = 844, locale = "en")
 @ScreenshotPreview
 @Composable
 private fun RememberNumberDurationOrdinaryPreview() {
@@ -572,7 +580,7 @@ private fun RememberNumberDurationOrdinaryPreview() {
     }
 }
 
-@Preview(name = "Number Sprint — duration Subsecond", widthDp = 390, heightDp = 844, locale = "en")
+@Preview(name = "Number Sprint â€” duration Subsecond", widthDp = 390, heightDp = 844, locale = "en")
 @ScreenshotPreview
 @Composable
 private fun RememberNumberDurationSubsecondPreview() {
@@ -599,7 +607,7 @@ private fun RememberNumberDurationSubsecondPreview() {
     }
 }
 
-@Preview(name = "Number Sprint — duration ExactMinute", widthDp = 390, heightDp = 844, locale = "en")
+@Preview(name = "Number Sprint â€” duration ExactMinute", widthDp = 390, heightDp = 844, locale = "en")
 @ScreenshotPreview
 @Composable
 private fun RememberNumberDurationExactMinutePreview() {
@@ -626,7 +634,7 @@ private fun RememberNumberDurationExactMinutePreview() {
     }
 }
 
-@Preview(name = "Number Sprint — duration CompactRussian", widthDp = 320, heightDp = 1100, locale = "ru")
+@Preview(name = "Number Sprint â€” duration CompactRussian", widthDp = 320, heightDp = 1100, locale = "ru")
 @ScreenshotPreview
 @Composable
 private fun RememberNumberDurationCompactRussianPreview() {
@@ -653,7 +661,7 @@ private fun RememberNumberDurationCompactRussianPreview() {
     }
 }
 
-@Preview(name = "Number Sprint — duration CompactKazakhReached", widthDp = 320, heightDp = 1100, locale = "kk")
+@Preview(name = "Number Sprint â€” duration CompactKazakhReached", widthDp = 320, heightDp = 1100, locale = "kk")
 @ScreenshotPreview
 @Composable
 private fun RememberNumberDurationCompactKazakhReachedPreview() {
@@ -680,7 +688,7 @@ private fun RememberNumberDurationCompactKazakhReachedPreview() {
     }
 }
 
-@Preview(name = "Number Sprint — duration TrainingPending", widthDp = 320, heightDp = 1000, locale = "ru")
+@Preview(name = "Number Sprint â€” duration TrainingPending", widthDp = 320, heightDp = 1000, locale = "ru")
 @ScreenshotPreview
 @Composable
 private fun RememberNumberDurationTrainingPendingPreview() {

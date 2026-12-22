@@ -78,6 +78,7 @@ import com.alad1nks.oquturbo.core.designsystem.theme.success
 import com.alad1nks.oquturbo.core.ui.component.AppBackButton
 import com.alad1nks.oquturbo.core.ui.component.AppButton
 import com.alad1nks.oquturbo.core.ui.component.AppButtonState
+import com.alad1nks.oquturbo.core.ui.component.GameExitHandler
 import com.alad1nks.oquturbo.core.ui.component.GameHeaderActionButton
 import com.alad1nks.oquturbo.core.ui.component.GameResultCard
 import com.alad1nks.oquturbo.core.ui.component.GameResultSummary
@@ -111,16 +112,25 @@ internal fun SymbolCountRoute(viewModel: SymbolCountViewModel, onBackClick: (() 
             viewModel.setForeground(false)
         }
     }
+    val exit =
+        onBackClick?.let { back ->
+            {
+                viewModel.abandon()
+                back()
+            }
+        }
+    GameExitHandler(
+        enabled = state.game.phase != SymbolCountPhase.Ready && state.game.phase != SymbolCountPhase.Result,
+        onExit = exit,
+        paused = state.game.phase == SymbolCountPhase.Paused,
+        onPause = viewModel::pause,
+        onResume = viewModel::resume,
+    )
     SymbolCountScreen(
         state,
         viewModel::start,
         viewModel::selectAnswer,
-        onBackClick?.let {
-            {
-                viewModel.abandon()
-                it()
-            }
-        },
+        exit,
         onPauseClick = viewModel::pause,
         onResumeClick = viewModel::resume,
         onReloadClick = viewModel::loadRecord,

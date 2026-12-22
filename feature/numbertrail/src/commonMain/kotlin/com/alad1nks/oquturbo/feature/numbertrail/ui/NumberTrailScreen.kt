@@ -81,6 +81,7 @@ import com.alad1nks.oquturbo.core.designsystem.theme.success
 import com.alad1nks.oquturbo.core.ui.component.AppBackButton
 import com.alad1nks.oquturbo.core.ui.component.AppButton
 import com.alad1nks.oquturbo.core.ui.component.AppButtonState
+import com.alad1nks.oquturbo.core.ui.component.GameExitHandler
 import com.alad1nks.oquturbo.core.ui.component.GameHeaderActionButton
 import com.alad1nks.oquturbo.core.ui.component.GameResultAction
 import com.alad1nks.oquturbo.core.ui.component.GameResultActions
@@ -115,16 +116,25 @@ internal fun NumberTrailRoute(viewModel: NumberTrailViewModel, onBackClick: (() 
             viewModel.setForeground(false)
         }
     }
+    val exit =
+        onBackClick?.let { back ->
+            {
+                viewModel.abandon()
+                back()
+            }
+        }
+    GameExitHandler(
+        enabled = state.game.phase != NumberTrailPhase.Ready && state.game.phase != NumberTrailPhase.Result,
+        onExit = exit,
+        paused = state.game.phase == NumberTrailPhase.Paused,
+        onPause = viewModel::pause,
+        onResume = viewModel::resume,
+    )
     NumberTrailScreen(
         state,
         viewModel::start,
         viewModel::selectAnswer,
-        onBackClick?.let {
-            {
-                viewModel.abandon()
-                it()
-            }
-        },
+        exit,
         onPauseClick = viewModel::pause,
         onResumeClick = viewModel::resume,
         onReloadClick = viewModel::loadRecord,

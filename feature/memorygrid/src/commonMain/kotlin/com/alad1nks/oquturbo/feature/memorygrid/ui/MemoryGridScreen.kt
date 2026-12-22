@@ -88,6 +88,7 @@ import com.alad1nks.oquturbo.core.designsystem.theme.OquTurboType
 import com.alad1nks.oquturbo.core.designsystem.theme.decorativeAccent
 import com.alad1nks.oquturbo.core.ui.component.AppBackButton
 import com.alad1nks.oquturbo.core.ui.component.AppButton
+import com.alad1nks.oquturbo.core.ui.component.GameExitHandler
 import com.alad1nks.oquturbo.core.ui.component.GameFeedback
 import com.alad1nks.oquturbo.core.ui.component.GameOutcome
 import com.alad1nks.oquturbo.core.ui.component.GameResultAction
@@ -113,6 +114,13 @@ internal fun MemoryGridRoute(
     LifecycleResumeEffect(viewModel) {
         onPauseOrDispose { viewModel.interrupt() }
     }
+    GameExitHandler(
+        enabled = state.phase != MemoryGridPhase.Ready && state.phase != MemoryGridPhase.GameOver,
+        onExit = onBackClick,
+        paused = state.interrupted,
+        onPause = viewModel::interrupt,
+        onResume = viewModel::resume,
+    )
     MemoryGridScreen(
         state,
         viewModel.mode,

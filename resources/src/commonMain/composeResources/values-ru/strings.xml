@@ -1120,4 +1120,8 @@
         <item quantity="many">%1$d минут</item>
         <item quantity="other">%1$d минуты</item>
     </plurals>
+    <string name="game_exit_title">Выйти из игры?</string>
+    <string name="game_exit_message">Эта попытка не засчитается.</string>
+    <string name="game_exit_cancel">Отмена</string>
+    <string name="game_exit_leave">Выйти</string>
 </resources>

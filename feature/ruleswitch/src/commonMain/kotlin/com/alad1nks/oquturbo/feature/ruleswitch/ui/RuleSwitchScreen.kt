@@ -85,6 +85,7 @@ import com.alad1nks.oquturbo.core.designsystem.theme.success
 import com.alad1nks.oquturbo.core.ui.component.AppBackButton
 import com.alad1nks.oquturbo.core.ui.component.AppButton
 import com.alad1nks.oquturbo.core.ui.component.AppButtonState
+import com.alad1nks.oquturbo.core.ui.component.GameExitHandler
 import com.alad1nks.oquturbo.core.ui.component.GameHeaderActionButton
 import com.alad1nks.oquturbo.core.ui.component.GameResultAction
 import com.alad1nks.oquturbo.core.ui.component.GameResultActions
@@ -126,6 +127,13 @@ internal fun RuleSwitchRoute(viewModel: RuleSwitchViewModel, onBackClick: (() ->
     val blocked = state.game.phase == RuleSwitchPhase.Result && state.saveStatus != RuleSwitchSaveStatus.Saved
     val exit: () -> Unit = { exitRuleSwitch(viewModel, onBackClick) }
     BackHandler(enabled = unfinished || blocked) { exit() }
+    GameExitHandler(
+        enabled = unfinished,
+        onExit = exit,
+        paused = state.game.phase == RuleSwitchPhase.Paused,
+        onPause = viewModel::pause,
+        onResume = viewModel::resume,
+    )
     RuleSwitchScreen(
         state,
         viewModel::start,
