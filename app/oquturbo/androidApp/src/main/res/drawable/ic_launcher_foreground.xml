@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TodaySun in a 162-unit viewport scales the 86-unit mark to 57⅓ dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="162"
+    android:viewportHeight="162">
+    <group
+        android:translateX="81"
+        android:translateY="81">
+        <path
+            android:strokeColor="#FF834A"
+            android:strokeWidth="12"
+            android:strokeLineCap="round"
+            android:pathData="M0,-37 V-25
+                M18.5,-32.043 L12.5,-21.651
+                M32.043,-18.5 L21.651,-12.5
+                M37,0 H25
+                M32.043,18.5 L21.651,12.5
+                M18.5,32.043 L12.5,21.651
+                M0,37 V25
+                M-18.5,32.043 L-12.5,21.651
+                M-32.043,18.5 L-21.651,12.5
+                M-37,0 H-25
+                M-32.043,-18.5 L-21.651,-12.5
+                M-18.5,-32.043 L-12.5,-21.651" />
+        <!-- Cutouts keep the eyes visible when Android tints the silhouette. -->
+        <path
+            android:fillColor="#271C45"
+            android:fillType="evenOdd"
+            android:pathData="M-25,0 a25,25 0,1 0,50 0 a25,25 0,1 0,-50 0 Z
+                M-11.5,-1 a3.5,5.5 0,1 0,7 0 a3.5,5.5 0,1 0,-7 0 Z
+                M4.5,-1 a3.5,5.5 0,1 0,7 0 a3.5,5.5 0,1 0,-7 0 Z" />
+    </group>
+</vector>
